@@ -10,6 +10,7 @@ import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.StringUtils;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
@@ -28,8 +29,10 @@ public class HolidaysDepartureCustomerServiceImpl implements IHolidaysDepartureC
 
     @Override
     public List<DepartureItemVo> queryDepartureListByTourId(Long tourId, String month) {
+        // Departures that have already left can't be booked, so the website never lists them
         var wrapper = Wrappers.lambdaQuery(HolidaysDeparture.class)
             .eq(HolidaysDeparture::getTourId, tourId)
+            .ge(HolidaysDeparture::getDepartureDate, LocalDate.now())
             .orderByAsc(HolidaysDeparture::getDepartureDate)
             .orderByAsc(HolidaysDeparture::getId);
         if (StringUtils.isNotBlank(month)) {
