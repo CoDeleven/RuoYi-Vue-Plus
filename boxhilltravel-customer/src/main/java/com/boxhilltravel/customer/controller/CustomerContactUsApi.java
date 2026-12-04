@@ -3,6 +3,8 @@ package com.boxhilltravel.customer.controller;
 import cn.dev33.satoken.annotation.SaIgnore;
 import com.boxhilltravel.core.domain.bo.CustomerContactUsBo;
 import com.boxhilltravel.customer.service.ICustomerContactUsService;
+import com.boxhilltravel.customer.service.TurnstileVerifier;
+import org.dromara.common.core.exception.ServiceException;
 import lombok.RequiredArgsConstructor;
 import org.dromara.common.core.domain.R;
 import org.dromara.common.core.validate.AddGroup;
@@ -25,11 +27,18 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1/contact-us")
 public class CustomerContactUsApi extends BaseController {
 
-    private final ICustomerContactUsService contactUsService;
+    private static final int FORBIDDEN = 403;
 
-    @RepeatSubmit
+    private final ICustomerContactUsService contactUsService;
+    private final TurnstileVerifier turnstileVerifier;
+
+    @RepeatSubmit(message = "Your request was already sent. Please wait a moment before sending it again.")
     @PostMapping
     public R<Void> submit(@Validated(AddGroup.class) @RequestBody CustomerContactUsBo bo) {
-        return toAjax(contactUsService.submit(bo, ServletUtils.getClientIP()));
+        String clientIp = ServletUtils.getClientIP();
+        if (!turnstileVerifier.verify(bo.getTurnstileToken(), clientIp)) {
+            throw new ServiceException("Verification failed. Please try again.", FORBIDDEN);
+        }
+        return toAjax(contactUsService.submit(bo, clientIp));
     }
 }

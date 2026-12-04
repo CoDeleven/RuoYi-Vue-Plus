@@ -16,6 +16,7 @@ import org.dromara.common.core.utils.file.FileUtils;
 import org.dromara.common.json.utils.JsonUtils;
 import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.common.mybatis.core.query.QueryBuilder;
+import org.dromara.common.oss.config.OssClientConfig;
 import org.dromara.common.oss.client.OssClient;
 import org.dromara.common.oss.enums.AccessPolicy;
 import org.dromara.common.oss.factory.OssFactory;
@@ -326,6 +327,9 @@ public class SysOssServiceImpl implements ISysOssService, OssService {
         // 仅修改桶类型为 private 的URL，临时URL时长为120s
         if (instance.verifyConfig(config -> AccessPolicy.PRIVATE.equals(config.accessControlPolicyConfig().accessPolicy()))) {
             oss.setUrl(instance.presignGetUrl(oss.getFileName(), Duration.ofDays(1)));
+        } else if (StringUtils.startsWith(oss.getUrl(), "http://") && instance.verifyConfig(OssClientConfig::useHttps)) {
+            // Public files uploaded before https was switched on were stored with http://; serve them as https
+            oss.setUrl("https://" + oss.getUrl().substring("http://".length()));
         }
         return oss;
     }

@@ -26,6 +26,7 @@ import org.dromara.common.json.utils.JsonUtils;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
@@ -55,11 +56,12 @@ public class CheckoutServiceImpl implements ICheckoutService {
             throw new ServiceException("Tour not found");
         }
         List<DepartureItemVo> departures = queryDepartures(tourId);
-        Long selectedDepartureId = departureId != null ? departureId : departures.stream().findFirst().map(DepartureItemVo::getId).orElse(null);
+        // A saved link may point at a date that has already left; open the next upcoming date instead
         DepartureItemVo selectedDeparture = departures.stream()
-            .filter(item -> item.getId().equals(selectedDepartureId))
+            .filter(item -> item.getId().equals(departureId))
             .findFirst()
-            .orElse(null);
+            .orElse(departures.isEmpty() ? null : departures.get(0));
+        Long selectedDepartureId = selectedDeparture == null ? null : selectedDeparture.getId();
 
         CheckoutBootstrapVo vo = new CheckoutBootstrapVo();
         vo.setTour(tour);
@@ -168,6 +170,7 @@ public class CheckoutServiceImpl implements ICheckoutService {
     private List<DepartureItemVo> queryDepartures(Long tourId) {
         return departureMapper.selectList(Wrappers.lambdaQuery(HolidaysDeparture.class)
                 .eq(HolidaysDeparture::getTourId, tourId)
+                .ge(HolidaysDeparture::getDepartureDate, LocalDate.now())
                 .orderByAsc(HolidaysDeparture::getDepartureDate)
                 .orderByAsc(HolidaysDeparture::getId))
             .stream().map(this::toDepartureItemVo).toList();
@@ -199,6 +202,9 @@ public class CheckoutServiceImpl implements ICheckoutService {
         }
         if (!Integer.valueOf(1).equals(departure.getStatus())) {
             throw new ServiceException("Departure is not available");
+        }
+        if (departure.getDepartureDate() == null || departure.getDepartureDate().isBefore(LocalDate.now())) {
+            throw new ServiceException("This departure date has already passed. Please choose another date.");
         }
         if (departure.getAvailableCount() == null) {
             throw new ServiceException("Departure inventory is not configured");
