@@ -34,17 +34,20 @@ public class CustomerContactUsServiceImpl implements ICustomerContactUsService {
         normalize(add);
         add.setIpAddress(StringUtils.trim(ipAddress));
         add.setReadStatus(READ_STATUS_UNREAD);
+        add.setReadTime(null);
         LocalDateTime now = LocalDateTime.now();
         add.setCreateTime(now);
         add.setUpdateTime(now);
         return contactUsMapper.insert(add) > 0;
     }
 
+    // email_address, phone_number and enquiry_type are NOT NULL columns, but only one contact
+    // channel is required, so a missing value is stored as an empty string
     private void normalize(CustomerContactUs add) {
         add.setFullName(StringUtils.trim(add.getFullName()));
-        add.setEmailAddress(StringUtils.trim(add.getEmailAddress()));
-        add.setPhoneNumber(StringUtils.trim(add.getPhoneNumber()));
-        add.setEnquiryType(StringUtils.trim(add.getEnquiryType()));
+        add.setEmailAddress(StringUtils.blankToDefault(StringUtils.trim(add.getEmailAddress()), ""));
+        add.setPhoneNumber(StringUtils.blankToDefault(StringUtils.trim(add.getPhoneNumber()), ""));
+        add.setEnquiryType(StringUtils.blankToDefault(StringUtils.trim(add.getEnquiryType()), ""));
         add.setMessage(StringUtils.trim(add.getMessage()));
     }
 }

@@ -5,6 +5,7 @@ import cn.hutool.core.util.RandomUtil;
 import cn.hutool.http.HttpStatus;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import lombok.extern.slf4j.Slf4j;
@@ -14,6 +15,7 @@ import org.dromara.common.core.exception.SseException;
 import org.dromara.common.core.exception.base.BaseException;
 import org.dromara.common.core.utils.SpringUtils;
 import org.dromara.common.core.utils.StreamUtils;
+import org.dromara.common.core.utils.StringUtils;
 import org.dromara.common.json.utils.JsonUtils;
 import org.springframework.boot.json.JsonParseException;
 import org.springframework.context.MessageSourceResolvable;
@@ -44,13 +46,26 @@ import java.io.IOException;
 public class GlobalExceptionHandler {
 
     /**
+     * The public website API answers in English with a matching HTTP status; the admin API is unchanged
+     */
+    private static final String PUBLIC_API_PREFIX = "/api/v1/";
+
+    private static boolean isPublicApi(HttpServletRequest request) {
+        return StringUtils.startsWith(request.getRequestURI(), PUBLIC_API_PREFIX);
+    }
+
+    /**
      * 请求方式不支持
      */
     @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
     public R<Void> handleHttpRequestMethodNotSupported(HttpRequestMethodNotSupportedException e,
-                                                       HttpServletRequest request) {
+                                                       HttpServletRequest request, HttpServletResponse response) {
         String requestURI = request.getRequestURI();
         log.error("请求地址'{}',不支持'{}'请求", requestURI, e.getMethod());
+        if (isPublicApi(request)) {
+            response.setStatus(HttpStatus.HTTP_BAD_METHOD);
+            return R.fail(HttpStatus.HTTP_BAD_METHOD, "Method " + e.getMethod() + " is not allowed for this endpoint.");
+        }
         return R.fail(HttpStatus.HTTP_BAD_METHOD, e.getMessage());
     }
 
@@ -79,9 +94,26 @@ public class GlobalExceptionHandler {
      * servlet异常
      */
     @ExceptionHandler(ServletException.class)
-    public R<Void> handleServletException(ServletException e, HttpServletRequest request) {
+    public R<Void> handleServletException(ServletException e, HttpServletRequest request, HttpServletResponse response) {
         String requestURI = request.getRequestURI();
         log.error("请求地址'{}',发生未知异常.", requestURI, e);
+        // e.g. a wrong content type (415) before any website API method was chosen
+        if (isPublicApi(request) && e instanceof org.springframework.web.ErrorResponse errorResponse
+            && errorResponse.getStatusCode().is4xxClientError()) {
+            int status = errorResponse.getStatusCode().value();
+            response.setStatus(status);
+            String message = switch (status) {
+                case HttpStatus.HTTP_UNSUPPORTED_TYPE -> "Unsupported content type. Please send JSON.";
+                case HttpStatus.HTTP_NOT_ACCEPTABLE -> "The requested response format is not available.";
+                case HttpStatus.HTTP_NOT_FOUND -> "Endpoint not found.";
+                default -> "The request is not valid.";
+            };
+            return R.fail(status, message);
+        }
+        if (isPublicApi(request)) {
+            response.setStatus(HttpStatus.HTTP_INTERNAL_ERROR);
+            return R.fail(HttpStatus.HTTP_INTERNAL_ERROR, "Something went wrong. Please try again.");
+        }
         return R.fail("发生未知异常，请联系管理员");
     }
 
@@ -118,9 +150,14 @@ public class GlobalExceptionHandler {
      * 找不到路由
      */
     @ExceptionHandler(NoHandlerFoundException.class)
-    public R<Void> handleNoHandlerFoundException(NoHandlerFoundException e, HttpServletRequest request) {
+    public R<Void> handleNoHandlerFoundException(NoHandlerFoundException e, HttpServletRequest request,
+                                                 HttpServletResponse response) {
         String requestURI = request.getRequestURI();
         log.error("请求地址'{}'不存在.", requestURI);
+        if (isPublicApi(request)) {
+            response.setStatus(HttpStatus.HTTP_NOT_FOUND);
+            return R.fail(HttpStatus.HTTP_NOT_FOUND, "Endpoint not found.");
+        }
         return R.fail(HttpStatus.HTTP_NOT_FOUND, "请求地址不存在");
     }
 
