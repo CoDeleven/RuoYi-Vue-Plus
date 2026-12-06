@@ -11,6 +11,8 @@ import com.boxhilltravel.customer.service.ICustomerAccountService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.dromara.common.core.domain.R;
+import org.dromara.common.redis.annotation.RateLimiter;
+import org.dromara.common.redis.enums.LimitType;
 import org.dromara.common.web.core.BaseController;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -45,6 +47,8 @@ public class CustomerAccountApi extends BaseController {
         return R.ok(customerAccountService.getSecurity());
     }
 
+    @RateLimiter(time = 3600, count = 5, limitType = LimitType.IP,
+        message = "Too many verification codes requested. Please try again later.")
     @PostMapping("/email/code")
     public R<Void> sendEmailCode(@Valid @RequestBody CustomerEmailCodeBo bo) {
         customerAccountService.sendEmailCode(bo);
@@ -57,6 +61,8 @@ public class CustomerAccountApi extends BaseController {
         return R.ok();
     }
 
+    @RateLimiter(time = 300, count = 10, limitType = LimitType.IP,
+        message = "Too many password change attempts. Please wait a few minutes and try again.")
     @PutMapping("/password")
     public R<Void> updatePassword(@Valid @RequestBody UpdateCustomerPasswordBo bo) {
         customerAccountService.updatePassword(bo);

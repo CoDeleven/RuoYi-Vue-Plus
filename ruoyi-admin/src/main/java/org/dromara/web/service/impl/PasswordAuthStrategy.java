@@ -10,6 +10,7 @@ import org.dromara.common.core.constant.Constants;
 import org.dromara.common.core.constant.GlobalConstants;
 import org.dromara.common.core.constant.SystemConstants;
 import org.dromara.common.core.enums.LoginType;
+import org.dromara.common.core.enums.UserType;
 import org.dromara.common.core.exception.user.CaptchaException;
 import org.dromara.common.core.exception.user.CaptchaExpireException;
 import org.dromara.common.core.exception.user.UserException;
@@ -30,6 +31,8 @@ import org.dromara.web.domain.vo.LoginVo;
 import org.dromara.web.service.IAuthStrategy;
 import org.dromara.web.service.SysLoginService;
 import org.springframework.stereotype.Service;
+
+import java.util.List;
 
 /**
  * 密码认证策略
@@ -61,12 +64,18 @@ public class PasswordAuthStrategy implements IAuthStrategy {
         String code = loginBody.getCode();
         String uuid = loginBody.getUuid();
 
-        boolean captchaEnabled = captchaProperties.getEnable();
-        // 验证码开关
-        if (captchaEnabled) {
+        boolean captchaEnabled = Boolean.TRUE.equals(captchaProperties.getEnable());
+        boolean captchaExempt = captchaEnabled && isCaptchaExemptClient(client);
+        // 验证码开关（官网前台等豁免客户端除外）
+        if (captchaEnabled && !captchaExempt) {
             validateCaptcha(username, code, uuid);
         }
         SysUserVo user = loadUserByUsername(username);
+        // 豁免验证码的客户端只允许前台客户账号，避免绕过验证码爆破后台账号
+        if (captchaExempt && !UserType.APP_USER.getUserType().equals(user.getUserType())) {
+            log.info("登录用户：{} 不是前台客户账号，不能通过免验证码客户端 {} 登录.", username, client.getClientId());
+            throw new UserException("user.not.exists", username);
+        }
         loginService.checkLogin(LoginType.PASSWORD, username, () -> !BCrypt.checkpw(password, user.getPassword()));
         // 此处可根据登录用户的数据不同 自行创建 loginUser
         LoginUser loginUser = loginService.buildLoginUser(user);
@@ -81,6 +90,18 @@ public class PasswordAuthStrategy implements IAuthStrategy {
         loginVo.setExpireIn(StpUtil.getTokenTimeout());
         loginVo.setClientId(client.getClientId());
         return loginVo;
+    }
+
+    /**
+     * 判断客户端是否在免图片验证码名单内。
+     *
+     * @param client 当前客户端配置
+     * @return 是否免验证码
+     */
+    private boolean isCaptchaExemptClient(SysClientVo client) {
+        List<String> exempt = captchaProperties.getExemptClientIds();
+        return client != null && exempt != null && StringUtils.isNotBlank(client.getClientId())
+            && exempt.stream().anyMatch(id -> StringUtils.equals(StringUtils.trim(id), client.getClientId()));
     }
 
     /**

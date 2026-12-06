@@ -335,3 +335,8 @@ justauth:
         - openid
         - email
         - profile
+
+--- # 官网表单安全（Turnstile）
+# 本地/开发环境不强制 Turnstile：没有 TURNSTILE_SECRET_KEY 时表单照常提交
+turnstile:
+  required: ${TURNSTILE_REQUIRED:false}
