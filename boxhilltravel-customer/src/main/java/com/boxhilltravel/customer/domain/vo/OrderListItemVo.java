@@ -34,6 +34,12 @@ public class OrderListItemVo implements Serializable {
 
     private Integer travelerCount;
 
+    private Integer singleRooms;
+
+    private Boolean roomShare;
+
+    private BigDecimal singleSupplementAmount;
+
     private String currency;
 
     private BigDecimal totalAmount;

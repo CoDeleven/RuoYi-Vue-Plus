@@ -376,6 +376,22 @@ class StripePaymentRecoveryTest {
     }
 
     @Test
+    void checkoutShowsSingleRoomSupplementAsSeparateLine() throws Exception {
+        db.update("UPDATE holidays_order SET payment_deadline=?, single_rooms=2, single_supplement=490.00, "
+            + "single_supplement_amount=980.00, total_amount=1080.00 WHERE id=101", LOCAL_NOW.plusMinutes(5));
+        db.update("UPDATE holidays_order_payment SET status='PENDING', stripe_checkout_session_id=NULL WHERE id=201");
+        paymentService.createCheckoutSession(101L, 55L);
+        ArgumentCaptor<SessionCreateParams> params = ArgumentCaptor.forClass(SessionCreateParams.class);
+        verify(stripe.v1().checkout().sessions()).create(params.capture(), any(RequestOptions.class));
+        List<SessionCreateParams.LineItem> items = params.getValue().getLineItems();
+        assertEquals(2, items.size());
+        assertEquals(10000L, items.get(0).getPriceData().getUnitAmount());
+        assertEquals("Single room supplement × 2", items.get(1).getPriceData().getProductData().getName());
+        assertEquals(98000L, items.get(1).getPriceData().getUnitAmount());
+        assertEquals(108000L, items.stream().mapToLong(item -> item.getPriceData().getUnitAmount() * item.getQuantity()).sum());
+    }
+
+    @Test
     void failedSessionClosureIsRetriedAndOnlyClearedAfterRemoteClosure() throws Exception {
         paymentService.expireOrder(101L);
         when(stripe.v1().checkout().sessions().retrieve(SESSION_ID))

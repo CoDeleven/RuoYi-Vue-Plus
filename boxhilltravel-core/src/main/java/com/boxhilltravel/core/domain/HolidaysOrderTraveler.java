@@ -32,6 +32,11 @@ public class HolidaysOrderTraveler extends BaseEntity {
 
     private String title;
 
+    /**
+     * MALE / FEMALE / OTHER. Optional; required for the room-share traveller.
+     */
+    private String gender;
+
     private String firstName;
 
     private String middleName;
