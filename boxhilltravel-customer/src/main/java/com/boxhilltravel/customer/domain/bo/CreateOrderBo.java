@@ -117,6 +117,12 @@ public class CreateOrderBo extends CheckoutQuoteBo {
         @Size(max = 20, message = "Title cannot exceed 20 characters")
         private String title;
 
+        /**
+         * MALE / FEMALE / OTHER (case-insensitive). Optional; required for the room-share traveller.
+         */
+        @Pattern(regexp = "(?i)^(MALE|FEMALE|OTHER)$", message = "Gender must be MALE, FEMALE or OTHER")
+        private String gender;
+
         @NotBlank(message = "First name is required")
         @Size(max = 100, message = "First name cannot exceed 100 characters")
         private String firstName;

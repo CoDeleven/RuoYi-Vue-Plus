@@ -42,6 +42,7 @@ public class CheckoutServiceImpl implements ICheckoutService {
 
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd");
     private static final BigDecimal ZERO = BigDecimal.ZERO;
+    static final String SINGLE_SUPPLEMENT_TITLE = "Single room supplement";
 
     private final IHolidaysTourCustomerService tourCustomerService;
     private final HolidaysTourMapper tourMapper;
@@ -85,8 +86,12 @@ public class CheckoutServiceImpl implements ICheckoutService {
         vo.setCurrency(context.currency());
         vo.setUnitPrice(context.unitPrice());
         vo.setTourAmount(context.tourAmount());
+        vo.setSingleRooms(context.singleRooms());
+        vo.setRoomShare(context.roomShare());
+        vo.setSingleSupplement(context.singleSupplement());
+        vo.setSingleSupplementAmount(context.singleSupplementAmount());
         vo.setExtrasAmount(context.extrasAmount());
-        vo.setTotalAmount(context.tourAmount().add(context.extrasAmount()));
+        vo.setTotalAmount(context.totalAmount());
         vo.setTaxesIncluded(true);
         vo.setLineItems(context.lineItems());
         return vo;
@@ -111,7 +116,9 @@ public class CheckoutServiceImpl implements ICheckoutService {
         if (unitPrice == null) {
             unitPrice = ZERO;
         }
-        BigDecimal tourAmount = unitPrice.multiply(BigDecimal.valueOf(travelerCount));
+        // Discounts stay on the per-person price only (sale price); the single supplement is charged as configured.
+        RoomPricing.Result rooms = RoomPricing.calculate(travelerCount, bo.getSingleRooms(), unitPrice, tour.getSingleSupplement());
+        BigDecimal tourAmount = rooms.tourAmount();
         List<QuoteLineItemVo> lineItems = new ArrayList<>();
         QuoteLineItemVo tourLine = new QuoteLineItemVo();
         tourLine.setType("TOUR");
@@ -119,10 +126,19 @@ public class CheckoutServiceImpl implements ICheckoutService {
         tourLine.setQuantity(travelerCount);
         tourLine.setAmount(tourAmount);
         lineItems.add(tourLine);
+        if (rooms.singleRooms() > 0) {
+            QuoteLineItemVo supplementLine = new QuoteLineItemVo();
+            supplementLine.setType("SINGLE_SUPPLEMENT");
+            supplementLine.setTitle(SINGLE_SUPPLEMENT_TITLE);
+            supplementLine.setQuantity(rooms.singleRooms());
+            supplementLine.setAmount(rooms.singleSupplementAmount());
+            lineItems.add(supplementLine);
+        }
 
         BigDecimal extrasAmount = ZERO;
         return new QuoteContext(tour, departure, travelerCount, tour.getCurrency(),
-            unitPrice, tourAmount, extrasAmount, lineItems);
+            unitPrice, tourAmount, rooms.singleRooms(), rooms.roomShare(), rooms.singleSupplement(),
+            rooms.singleSupplementAmount(), extrasAmount, lineItems);
     }
 
     private List<TourExtraDayOptionVo> queryTourExtraOptions(Long tourId) {
@@ -215,8 +231,13 @@ public class CheckoutServiceImpl implements ICheckoutService {
     }
 
     record QuoteContext(HolidaysTour tour, HolidaysDeparture departure, int travelerCount, String currency,
-                        BigDecimal unitPrice, BigDecimal tourAmount, BigDecimal extrasAmount,
+                        BigDecimal unitPrice, BigDecimal tourAmount, int singleRooms, boolean roomShare,
+                        BigDecimal singleSupplement, BigDecimal singleSupplementAmount, BigDecimal extrasAmount,
                         List<QuoteLineItemVo> lineItems) {
+
+        BigDecimal totalAmount() {
+            return tourAmount.add(singleSupplementAmount).add(extrasAmount);
+        }
     }
 
 }

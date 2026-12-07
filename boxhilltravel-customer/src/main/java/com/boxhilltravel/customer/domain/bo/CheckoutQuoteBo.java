@@ -31,6 +31,14 @@ public class CheckoutQuoteBo implements Serializable {
     @Max(value = 10, message = "Traveler count cannot exceed 10")
     private Integer travelerCount;
 
+    /**
+     * Number of single rooms (0..travelerCount). Optional; omitted means 0 (all twin share).
+     * Each single room is charged the tour's single supplement.
+     */
+    @Min(value = 0, message = "Single rooms cannot be negative")
+    @Max(value = 10, message = "Single rooms cannot exceed 10")
+    private Integer singleRooms;
+
     @Valid
     private List<SelectedExtraBo> tourExtras;
 
