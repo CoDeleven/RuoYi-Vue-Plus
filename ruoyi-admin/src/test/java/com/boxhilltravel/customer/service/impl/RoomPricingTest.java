@@ -7,6 +7,7 @@ import com.boxhilltravel.core.mapper.HolidaysTourItineraryActivityMapper;
 import com.boxhilltravel.core.mapper.HolidaysTourItineraryMapper;
 import com.boxhilltravel.core.mapper.HolidaysTourMapper;
 import com.boxhilltravel.customer.domain.bo.CheckoutQuoteBo;
+import com.boxhilltravel.customer.domain.bo.CreateOrderBo;
 import com.boxhilltravel.customer.domain.vo.CheckoutQuoteVo;
 import com.boxhilltravel.customer.domain.vo.QuoteLineItemVo;
 import com.boxhilltravel.customer.service.IHolidaysTourCustomerService;
@@ -114,6 +115,53 @@ class RoomPricingTest {
         assertEquals(0, quote.getSingleRooms());
         assertTrue(quote.getRoomShare());
         assertEquals(1, quote.getLineItems().size());
+    }
+
+    /**
+     * Owner's rule (2026-12-09): the single supplement is never added by default. A solo or
+     * odd-numbered booking that does not choose a single room pays twin share only, even when
+     * the tour has a supplement configured.
+     */
+    @ParameterizedTest(name = "{0} travellers, singleRooms={1} -> no supplement")
+    @CsvSource({
+        "1, ",
+        "1, 0",
+        "3, ",
+        "3, 0",
+        "5, 0",
+    })
+    void soloAndOddBookingsNeverGetTheSupplementByDefault(int travellers, Integer singles) {
+        CheckoutQuoteVo quote = checkoutService(new BigDecimal("2000.00"), null).quote(quoteBo(travellers, singles));
+
+        BigDecimal twinShareOnly = new BigDecimal("2000.00").multiply(BigDecimal.valueOf(travellers));
+        assertEquals(0, twinShareOnly.compareTo(quote.getTotalAmount()));
+        assertEquals(0, BigDecimal.ZERO.compareTo(quote.getSingleSupplementAmount()));
+        assertEquals(0, quote.getSingleRooms());
+        assertTrue(quote.getRoomShare());
+        assertTrue(quote.getLineItems().stream().noneMatch(item -> "SINGLE_SUPPLEMENT".equals(item.getType())));
+    }
+
+    @Test
+    void orderTotalForSoloTravellerOnlyIncludesSupplementWhenSingleRoomChosen() {
+        CheckoutServiceImpl service = checkoutService(new BigDecimal("2000.00"), null);
+
+        // the order is priced from this same context (CustomerOrderServiceImpl.create)
+        CreateOrderBo sharing = new CreateOrderBo();
+        sharing.setTourId(1L);
+        sharing.setDepartureId(10L);
+        sharing.setTravelerCount(1);
+        CheckoutServiceImpl.QuoteContext shared = service.buildQuoteContext(sharing);
+        assertEquals(0, new BigDecimal("2000.00").compareTo(shared.totalAmount()));
+        assertTrue(shared.roomShare());
+
+        CreateOrderBo ownRoom = new CreateOrderBo();
+        ownRoom.setTourId(1L);
+        ownRoom.setDepartureId(10L);
+        ownRoom.setTravelerCount(1);
+        ownRoom.setSingleRooms(1);
+        CheckoutServiceImpl.QuoteContext single = service.buildQuoteContext(ownRoom);
+        assertEquals(0, new BigDecimal("2490.00").compareTo(single.totalAmount()));
+        assertFalse(single.roomShare());
     }
 
     private static CheckoutQuoteBo quoteBo(int travellers, Integer singles) {
