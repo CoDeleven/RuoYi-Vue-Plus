@@ -11,6 +11,7 @@ import org.dromara.common.oss.model.GetObjectResult;
 import org.dromara.common.oss.model.HandleAsyncResult;
 import org.dromara.common.oss.model.Options;
 import org.dromara.common.oss.model.PutObjectResult;
+import org.dromara.common.oss.util.OssKeyNames;
 import software.amazon.awssdk.core.ResponseInputStream;
 import software.amazon.awssdk.core.async.AsyncRequestBody;
 import software.amazon.awssdk.core.async.AsyncResponseTransformer;
@@ -213,8 +214,10 @@ public abstract class AbstractOssClientImpl implements OssClient {
         String mergedPrefix = mergePrefix(defaultPrefix, businessPrefix);
         String suffix = suffix(fileName);
         String datePath = DateUtils.format(new Date(), "yyyy/MM/dd");
-        String uuid = IdUtil.fastSimpleUUID();
-        String path = mergedPrefix.isEmpty() ? datePath + StringUtils.SLASH + uuid : mergedPrefix + StringUtils.SLASH + datePath + StringUtils.SLASH + uuid;
+        String shortId = IdUtil.fastSimpleUUID().substring(0, 8);
+        String slug = OssKeyNames.slug(fileName);
+        String objectName = slug.isEmpty() ? shortId : slug + "-" + shortId;
+        String path = mergedPrefix.isEmpty() ? datePath + StringUtils.SLASH + objectName : mergedPrefix + StringUtils.SLASH + datePath + StringUtils.SLASH + objectName;
         return path + suffix;
     }
 
