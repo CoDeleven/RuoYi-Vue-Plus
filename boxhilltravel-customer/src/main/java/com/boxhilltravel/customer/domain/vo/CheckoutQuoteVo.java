@@ -22,6 +22,26 @@ public class CheckoutQuoteVo implements Serializable {
 
     private BigDecimal tourAmount;
 
+    /**
+     * Number of single rooms priced in this quote.
+     */
+    private Integer singleRooms;
+
+    /**
+     * True when one traveller will share a room (guaranteed same-gender match, no extra cost).
+     */
+    private Boolean roomShare;
+
+    /**
+     * Single supplement per single room.
+     */
+    private BigDecimal singleSupplement;
+
+    /**
+     * singleRooms x singleSupplement.
+     */
+    private BigDecimal singleSupplementAmount;
+
     private BigDecimal extrasAmount;
 
     private BigDecimal totalAmount;

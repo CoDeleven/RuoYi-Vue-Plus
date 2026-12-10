@@ -5,6 +5,7 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
@@ -73,6 +74,12 @@ public class CreateOrderBo extends CheckoutQuoteBo {
         private Boolean primaryTraveler;
 
         private String title;
+
+        /**
+         * MALE / FEMALE / OTHER (case-insensitive). Optional; required for the room-share traveller.
+         */
+        @Pattern(regexp = "(?i)^(MALE|FEMALE|OTHER)$", message = "Gender must be MALE, FEMALE or OTHER")
+        private String gender;
 
         @NotBlank(message = "First name is required")
         private String firstName;

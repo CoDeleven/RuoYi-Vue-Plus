@@ -77,6 +77,9 @@ public class CustomerOrderServiceImpl implements ICustomerOrderService {
         }
         validateCreateOrder(bo);
         CheckoutServiceImpl.QuoteContext quote = checkoutService.buildQuoteContext(bo);
+        // roomShare is always computed server-side; any client value is ignored
+        RoomPricing.validateRoomShareGender(quote.roomShare(),
+            bo.getTravelers().stream().map(CreateOrderBo.TravelerBo::getGender).toList());
         reserveDepartureSeats(quote);
 
         HolidaysOrder order = new HolidaysOrder();
@@ -95,8 +98,12 @@ public class CustomerOrderServiceImpl implements ICustomerOrderService {
         order.setCurrency(quote.currency());
         order.setUnitPrice(quote.unitPrice());
         order.setTourAmount(quote.tourAmount());
+        order.setSingleRooms(quote.singleRooms());
+        order.setRoomShare(quote.roomShare());
+        order.setSingleSupplement(quote.singleSupplement());
+        order.setSingleSupplementAmount(quote.singleSupplementAmount());
         order.setExtrasAmount(quote.extrasAmount());
-        order.setTotalAmount(quote.tourAmount().add(quote.extrasAmount()));
+        order.setTotalAmount(quote.totalAmount());
         order.setPaidAmount(BigDecimal.ZERO);
         order.setRefundedAmount(BigDecimal.ZERO);
         order.setStatus(ORDER_STATUS_PENDING_PAYMENT);
@@ -197,6 +204,7 @@ public class CustomerOrderServiceImpl implements ICustomerOrderService {
             traveler.setTravelerNo(travelerNo);
             traveler.setPrimaryTraveler(Boolean.TRUE.equals(item.getPrimaryTraveler()) || travelerNo == 1);
             traveler.setTitle(StringUtils.trim(item.getTitle()));
+            traveler.setGender(RoomPricing.normalizeGender(item.getGender()));
             traveler.setFirstName(StringUtils.trim(item.getFirstName()));
             traveler.setMiddleName(StringUtils.trim(item.getMiddleName()));
             traveler.setLastName(StringUtils.trim(item.getLastName()));
@@ -293,6 +301,9 @@ public class CustomerOrderServiceImpl implements ICustomerOrderService {
         vo.setTourCoverImage(order.getTourCoverImage());
         vo.setDepartureDate(order.getDepartureDate());
         vo.setTravelerCount(order.getTravelerCount());
+        vo.setSingleRooms(order.getSingleRooms());
+        vo.setRoomShare(order.getRoomShare());
+        vo.setSingleSupplementAmount(order.getSingleSupplementAmount());
         vo.setCurrency(order.getCurrency());
         vo.setTotalAmount(order.getTotalAmount());
         vo.setStatus(order.getStatus());
