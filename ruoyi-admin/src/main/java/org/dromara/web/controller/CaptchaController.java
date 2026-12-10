@@ -88,6 +88,8 @@ public class CaptchaController {
      * @param email 邮箱
      * @return 操作结果
      */
+    @RateLimiter(time = 3600, count = 5, limitType = LimitType.IP,
+        message = "Too many verification codes requested. Please try again later.")
     @GetMapping("/resource/email/code")
     public R<Void> emailCode(@NotBlank(message = "{user.email.not.blank}") String email) {
         if (!mailProperties.getEnabled()) {
