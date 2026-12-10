@@ -31,6 +31,8 @@ public class TourCardVo implements Serializable {
     @Translation(type = TransConstant.OSS_ID_TO_URL)
     private String coverImage;
 
+    private List<String> images;
+
     private Integer durationDays;
 
     private Integer travelStyle;
@@ -46,6 +48,10 @@ public class TourCardVo implements Serializable {
     private Integer tripType;
 
     private String upcomingDepartureDate;
+
+    private String earliestDepartureTime;
+
+    private String latestArrivalTime;
 
     private List<String> destinations;
 
