@@ -18,6 +18,12 @@ public class CustomerTourQuery {
 
     private Integer maxDurationDays;
 
+    private List<Integer> physicalRatingList;
+
+    private List<Integer> serviceLevelList;
+
+    private List<Integer> tripTypeList;
+
     private List<Long> destinationIds;
 
     private String sortDirection;

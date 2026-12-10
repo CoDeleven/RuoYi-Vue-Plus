@@ -16,6 +16,12 @@ public class QueryTourBo {
 
     private List<Integer> durationList;
 
+    private List<Integer> physicalRatingList;
+
+    private List<Integer> serviceLevelList;
+
+    private List<Integer> tripTypeList;
+
     private Integer pageNum;
 
     private Integer pageSize;

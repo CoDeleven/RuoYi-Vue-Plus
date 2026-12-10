@@ -145,6 +145,9 @@ public class HolidaysTourCustomerServiceImpl implements IHolidaysTourCustomerSer
         CustomerTourQuery query = new CustomerTourQuery();
         query.setTravelStyleList(bo.getTravelStyleList());
         query.setCollectionList(bo.getCollectionList());
+        query.setPhysicalRatingList(bo.getPhysicalRatingList());
+        query.setServiceLevelList(bo.getServiceLevelList());
+        query.setTripTypeList(bo.getTripTypeList());
         applyDurationRange(query, bo.getDurationList());
         if (bo.getDestinationId() != null) {
             query.setDestinationIds(new ArrayList<>(collectDestinationIds(bo.getDestinationId())));

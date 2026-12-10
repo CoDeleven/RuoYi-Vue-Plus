@@ -67,6 +67,24 @@
                     #{code}
                 </foreach>
             </if>
+            <if test="query != null and query.physicalRatingList != null and query.physicalRatingList.size() > 0">
+                and physical_rating in
+                <foreach collection="query.physicalRatingList" item="code" open="(" separator="," close=")">
+                    #{code}
+                </foreach>
+            </if>
+            <if test="query != null and query.serviceLevelList != null and query.serviceLevelList.size() > 0">
+                and service_level in
+                <foreach collection="query.serviceLevelList" item="code" open="(" separator="," close=")">
+                    #{code}
+                </foreach>
+            </if>
+            <if test="query != null and query.tripTypeList != null and query.tripTypeList.size() > 0">
+                and trip_type in
+                <foreach collection="query.tripTypeList" item="code" open="(" separator="," close=")">
+                    #{code}
+                </foreach>
+            </if>
             <if test="query != null and query.collectionList != null and query.collectionList.size() > 0">
                 and exists (
                     select 1
