@@ -19,7 +19,9 @@ import org.springframework.transaction.annotation.Transactional;
 import com.boxhilltravel.core.domain.bo.HolidaysTourItineraryBo;
 import com.boxhilltravel.core.domain.vo.HolidaysTourItineraryVo;
 import com.boxhilltravel.core.domain.HolidaysTourItinerary;
+import com.boxhilltravel.core.domain.HolidaysTourItineraryActivity;
 import com.boxhilltravel.core.mapper.HolidaysTourItineraryMapper;
+import com.boxhilltravel.core.mapper.HolidaysTourItineraryActivityMapper;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -41,6 +43,7 @@ import java.util.stream.Collectors;
 public class HolidaysTourItineraryServiceImpl implements IHolidaysTourItineraryService {
 
     private final HolidaysTourItineraryMapper holidaysTourItineraryMapper;
+    private final HolidaysTourItineraryActivityMapper holidaysTourItineraryActivityMapper;
     private final ApplicationEventPublisher eventPublisher;
 
 /**
@@ -155,6 +158,8 @@ public class HolidaysTourItineraryServiceImpl implements IHolidaysTourItineraryS
             .map(HolidaysTourItinerary::getTourId)
             .filter(Objects::nonNull)
             .collect(Collectors.toSet());
+        holidaysTourItineraryActivityMapper.delete(Wrappers.lambdaQuery(HolidaysTourItineraryActivity.class)
+            .in(HolidaysTourItineraryActivity::getItineraryId, ids));
         boolean flag = holidaysTourItineraryMapper.deleteByIds(ids) > 0;
         if (flag) {
             tourIds.forEach(this::publishTourSearchRebuild);

@@ -51,4 +51,6 @@ public class HolidaysDeparture extends BaseEntity {
 
     private Integer status;
 
+    private String remark;
+
 }

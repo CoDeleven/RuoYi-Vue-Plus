@@ -110,7 +110,13 @@ public class HolidaysDepartureServiceImpl implements IHolidaysDepartureService {
     public Boolean updateByBo(HolidaysDepartureBo bo) {
         HolidaysDeparture update = MapstructUtils.convert(bo, HolidaysDeparture.class);
         update.setBookedCount(null);
-        update.setAvailableCount(null);
+        HolidaysDeparture existing = holidaysDepartureMapper.selectById(bo.getId());
+        if (existing != null && bo.getMaxCapacity() != null) {
+            long bookedCount = existing.getBookedCount() == null ? 0L : existing.getBookedCount();
+            update.setAvailableCount(Math.max(0L, bo.getMaxCapacity() - bookedCount));
+        } else {
+            update.setAvailableCount(null);
+        }
         validEntityBeforeSave(update);
         return holidaysDepartureMapper.updateById(update) > 0;
     }

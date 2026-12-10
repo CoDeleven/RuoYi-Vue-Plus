@@ -47,4 +47,6 @@ public class HolidaysDepartureVo implements Serializable {
 
     private Integer status;
 
+    private String remark;
+
 }
