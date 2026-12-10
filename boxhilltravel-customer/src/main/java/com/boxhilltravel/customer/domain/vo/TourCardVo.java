@@ -49,6 +49,10 @@ public class TourCardVo implements Serializable {
 
     private String upcomingDepartureDate;
 
+    private String earliestDepartureTime;
+
+    private String latestArrivalTime;
+
     private List<String> destinations;
 
 }

@@ -241,6 +241,8 @@ public class HolidaysTourCustomerServiceImpl implements IHolidaysTourCustomerSer
         vo.setCurrency(tour.getCurrency());
         vo.setTripType(toInteger(tour.getTripType()));
         vo.setUpcomingDepartureDate(resolveUpcomingDepartureDate(tour.getId()));
+        vo.setEarliestDepartureTime(tour.getEarliestDepartureTime());
+        vo.setLatestArrivalTime(tour.getLatestArrivalTime());
         vo.setDestinations(queryDestinationsByTourId(tour.getId()).stream().map(DestinationVo::getName).toList());
     }
 
