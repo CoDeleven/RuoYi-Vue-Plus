@@ -10,6 +10,7 @@ import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.mybatis.core.page.PageQuery;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import org.dromara.common.mybatis.core.query.QueryBuilder;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -118,7 +119,17 @@ public class HolidaysTourItineraryServiceImpl implements IHolidaysTourItineraryS
     public Boolean updateByBo(HolidaysTourItineraryBo bo) {
         HolidaysTourItinerary update = MapstructUtils.convert(bo, HolidaysTourItinerary.class);
         validEntityBeforeSave(update);
-        boolean flag = holidaysTourItineraryMapper.updateById(update) > 0;
+        // From/To destination can be cleared in the admin editor. The global field strategy (not_null)
+        // skips null fields in updateById, so write these two columns explicitly, null included.
+        Integer fromDestinationId = update.getFromDestinationId();
+        Integer toDestinationId = update.getToDestinationId();
+        update.setFromDestinationId(null);
+        update.setToDestinationId(null);
+        LambdaUpdateWrapper<HolidaysTourItinerary> wrapper = Wrappers.lambdaUpdate(HolidaysTourItinerary.class)
+            .eq(HolidaysTourItinerary::getId, update.getId())
+            .set(HolidaysTourItinerary::getFromDestinationId, fromDestinationId)
+            .set(HolidaysTourItinerary::getToDestinationId, toDestinationId);
+        boolean flag = holidaysTourItineraryMapper.update(update, wrapper) > 0;
         if (flag) {
             publishTourSearchRebuild(update.getTourId());
         }
