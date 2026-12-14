@@ -35,6 +35,7 @@ import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.common.satoken.utils.LoginHelper;
 import org.dromara.system.domain.vo.SysUserVo;
 import org.dromara.system.service.ISysUserService;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -84,7 +85,6 @@ public class CustomerOrderServiceImpl implements ICustomerOrderService {
         reserveDepartureSeats(quote);
 
         HolidaysOrder order = new HolidaysOrder();
-        order.setOrderNo(generateOrderNo());
         order.setCustomerUserId(userId);
         order.setCustomerUsername(user.getUserName());
         order.setCustomerEmail(StringUtils.isNotBlank(user.getEmail()) ? user.getEmail() : user.getUserName());
@@ -108,7 +108,7 @@ public class CustomerOrderServiceImpl implements ICustomerOrderService {
         fillContact(order, bo.getContact());
         order.setTermsAccepted(bo.getTermsAccepted());
         order.setRemark(StringUtils.trim(bo.getRemark()));
-        orderMapper.insert(order);
+        insertOrderWithUniqueNo(order);
 
         insertTravelers(order.getId(), bo.getTravelers());
         insertExtras(order.getId(), bo.getTravelExtras(), quote.departure().getDepartureDate(), quote.departure().getReturnDate());
@@ -302,6 +302,22 @@ public class CustomerOrderServiceImpl implements ICustomerOrderService {
         vo.setStatus(order.getStatus());
         vo.setCreateTime(order.getCreateTime());
         return vo;
+    }
+
+    // Pre-checking the DB and then inserting would leave a gap for two concurrent requests to pick
+    // the same reference, so the real uniqueness guard is the retry-on-insert in insertOrderWithUniqueNo;
+    // this pre-check just avoids a wasted insert attempt in the common case.
+    private void insertOrderWithUniqueNo(HolidaysOrder order) {
+        for (int attempt = 0; attempt < ORDER_NO_MAX_ATTEMPTS; attempt++) {
+            order.setOrderNo(generateOrderNo());
+            try {
+                orderMapper.insert(order);
+                return;
+            } catch (DuplicateKeyException ignored) {
+                // order_no collided with a concurrent insert; try again with a fresh one
+            }
+        }
+        throw new ServiceException("Could not generate a unique booking reference. Please try again.");
     }
 
     private String generateOrderNo() {
