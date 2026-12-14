@@ -126,6 +126,12 @@ public class HolidaysTourVo implements Serializable {
      */
     @Translation(type = TransConstant.OSS_ID_TO_URL)
     private String mapImageUrl;
+
+    /**
+     * 视频URL(YouTube/Vimeo/mp4)
+     */
+    private String videoUrl;
+
     /**
      * 图册(多图，OSS id 用逗号分隔)
      */

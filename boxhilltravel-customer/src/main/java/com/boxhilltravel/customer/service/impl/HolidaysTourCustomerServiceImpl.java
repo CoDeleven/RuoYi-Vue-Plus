@@ -215,6 +215,7 @@ public class HolidaysTourCustomerServiceImpl implements IHolidaysTourCustomerSer
         vo.setCoverImage(tour.getCoverImage());
         vo.setMapImage(tour.getMapImage());
         vo.setImages(resolveImageUrls(tour.getImages()));
+        vo.setVideoUrl(tour.getVideoUrl());
         vo.setNotes(tour.getNotes());
         vo.setLatestArrivalTime(tour.getLatestArrivalTime());
         vo.setEarliestDepartureTime(tour.getEarliestDepartureTime());

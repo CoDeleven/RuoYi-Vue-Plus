@@ -54,6 +54,8 @@ public class TourDetailVo implements Serializable {
 
     private List<String> images;
 
+    private String videoUrl;
+
     private String notes;
 
     private String latestArrivalTime;

@@ -139,6 +139,11 @@ public class HolidaysTourBo implements Serializable {
     private String images;
 
     /**
+     * 视频URL(YouTube/Vimeo/mp4)
+     */
+    private String videoUrl;
+
+    /**
      * ????
      */
     private String notes;

@@ -130,6 +130,11 @@ public class HolidaysTour extends BaseEntity {
     private String images;
 
     /**
+     * 视频URL(YouTube/Vimeo/mp4)
+     */
+    private String videoUrl;
+
+    /**
      * ????
      */
     private String notes;
