@@ -124,7 +124,7 @@ public class HolidaysTourServiceImpl implements IHolidaysTourService {
     private LambdaQueryWrapper<HolidaysTour> buildQueryWrapper(HolidaysTourBo bo) {
         Map<String, Object> params = bo.getParams();
         LambdaQueryWrapper<HolidaysTour> lqw = QueryBuilder.lambda(HolidaysTour.class)
-            .eqIfText(HolidaysTour::getCode, bo.getCode())
+            .likeIfText(HolidaysTour::getCode, bo.getCode())
             .likeIfText(HolidaysTour::getName, bo.getName())
             .eqIfText(HolidaysTour::getDescription, bo.getDescription())
             .eqIfPresent(HolidaysTour::getDurationDays, bo.getDurationDays())
