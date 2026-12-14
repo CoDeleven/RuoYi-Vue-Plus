@@ -39,12 +39,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.security.SecureRandom;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * Customer order service implementation.
@@ -54,7 +53,12 @@ import java.util.concurrent.ThreadLocalRandom;
 public class CustomerOrderServiceImpl implements ICustomerOrderService {
 
     private static final Integer ORDER_STATUS_PENDING_PAYMENT = 0;
-    private static final DateTimeFormatter ORDER_NO_TIME = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
+
+    // Uppercase letters and digits without easily-confused characters (0/O, 1/I/L, 5/S, 2/Z, 8/B)
+    private static final String ORDER_NO_ALPHABET = "34679ACDEFGHJKMNPQRTUVWXY";
+    private static final int ORDER_NO_LENGTH = 6;
+    private static final int ORDER_NO_MAX_ATTEMPTS = 10;
+    private static final SecureRandom ORDER_NO_RANDOM = new SecureRandom();
 
     private final CheckoutServiceImpl checkoutService;
     private final ISysUserService userService;
@@ -301,7 +305,22 @@ public class CustomerOrderServiceImpl implements ICustomerOrderService {
     }
 
     private String generateOrderNo() {
-        return "BH" + LocalDateTime.now().format(ORDER_NO_TIME) + ThreadLocalRandom.current().nextInt(1000, 10000);
+        for (int attempt = 0; attempt < ORDER_NO_MAX_ATTEMPTS; attempt++) {
+            String candidate = "BH-" + randomOrderNoSuffix();
+            if (orderMapper.selectCount(Wrappers.lambdaQuery(HolidaysOrder.class)
+                .eq(HolidaysOrder::getOrderNo, candidate)) == 0) {
+                return candidate;
+            }
+        }
+        throw new ServiceException("Could not generate a unique booking reference. Please try again.");
+    }
+
+    private String randomOrderNoSuffix() {
+        StringBuilder suffix = new StringBuilder(ORDER_NO_LENGTH);
+        for (int i = 0; i < ORDER_NO_LENGTH; i++) {
+            suffix.append(ORDER_NO_ALPHABET.charAt(ORDER_NO_RANDOM.nextInt(ORDER_NO_ALPHABET.length())));
+        }
+        return suffix.toString();
     }
 
 }
