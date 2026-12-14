@@ -3,15 +3,18 @@ package com.boxhilltravel.manager.controller;
 import cn.dev33.satoken.annotation.SaCheckPermission;
 import com.boxhilltravel.core.domain.bo.HolidaysOrderBo;
 import com.boxhilltravel.core.domain.vo.HolidaysOrderVo;
+import com.boxhilltravel.manager.domain.excel.HolidaysOrderExportVo;
 import com.boxhilltravel.manager.service.IHolidaysOrderService;
 import com.boxhilltravel.payment.domain.bo.RefundOrderBo;
 import com.boxhilltravel.payment.domain.vo.RefundVo;
 import com.boxhilltravel.payment.service.StripeRefundService;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.core.domain.R;
+import org.dromara.common.excel.utils.ExcelBuilder;
 import org.dromara.common.log.annotation.Log;
 import org.dromara.common.log.enums.BusinessType;
 import org.dromara.common.mybatis.core.page.PageQuery;
@@ -36,13 +39,31 @@ import java.util.List;
 @RequestMapping("/boxhilltravel_manager/order")
 public class HolidaysOrderController extends BaseController {
 
+    /**
+     * Defense-in-depth cap on /list page size: holding {@code boxhilltravel_manager:order:export}
+     * is required to bulk-export customer PII, so a {@code :list}-only holder shouldn't be able
+     * to reach the same result by paging through a very large page size.
+     */
+    private static final int MAX_LIST_PAGE_SIZE = 200;
+
     private final IHolidaysOrderService holidaysOrderService;
     private final StripeRefundService stripeRefundService;
 
     @SaCheckPermission("boxhilltravel_manager:order:list")
     @GetMapping("/list")
     public R<PageResult<HolidaysOrderVo>> list(HolidaysOrderBo bo, PageQuery pageQuery) {
+        if (pageQuery.getPageSize() != null && pageQuery.getPageSize() > MAX_LIST_PAGE_SIZE) {
+            pageQuery.setPageSize(MAX_LIST_PAGE_SIZE);
+        }
         return R.ok(holidaysOrderService.queryPageList(bo, pageQuery));
+    }
+
+    @SaCheckPermission("boxhilltravel_manager:order:export")
+    @Log(title = "Order export", businessType = BusinessType.EXPORT)
+    @PostMapping("/export")
+    public void export(HolidaysOrderBo bo, HttpServletResponse response) {
+        List<HolidaysOrderExportVo> list = holidaysOrderService.queryExportList(bo);
+        ExcelBuilder.of(list, HolidaysOrderExportVo.class).sheetName("Orders").toResponse(response);
     }
 
     @SaCheckPermission("boxhilltravel_manager:order:query")
