@@ -21,8 +21,9 @@ server:
       max: 256
 
 captcha:
-  # 是否启用验证码校验
-  enable: false
+  # 是否启用验证码校验 (admin login image captcha; no DB/sys_config override exists in this
+  # fork, so this tracked default is what actually governs production - keep it true)
+  enable: ${CAPTCHA_ENABLED:true}
   # 验证码类型 math 数组计算 char 字符验证
   type: math
   # 数字验证码位数
@@ -199,6 +200,12 @@ xss:
   excludeUrls:
     - /system/notice
     - /warm-flow/save-json
+
+--- # Cloudflare Turnstile bot-check configuration
+turnstile:
+  # When true, a missing/blank token or a failed Turnstile check rejects the request (prod).
+  # When false, a missing secret key keeps today's permissive behaviour (e.g. local dev without keys).
+  required: ${TURNSTILE_REQUIRED:false}
 
 --- # Stripe payment configuration
 stripe:
