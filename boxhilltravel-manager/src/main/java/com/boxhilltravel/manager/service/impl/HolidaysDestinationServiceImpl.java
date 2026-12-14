@@ -24,6 +24,7 @@ import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.mybatis.core.page.PageQuery;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import org.dromara.common.mybatis.core.query.QueryBuilder;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -178,8 +179,23 @@ public class HolidaysDestinationServiceImpl implements IHolidaysDestinationServi
     @Override
     public Boolean updateByBo(HolidaysDestinationBo bo) {
         HolidaysDestination update = MapstructUtils.convert(bo, HolidaysDestination.class);
+        // An update skips null fields, so the admin clears "In province" with 0 and Type with ""
+        boolean clearAdminParent = bo.getAdminParentId() != null && bo.getAdminParentId() <= 0;
+        boolean clearPlaceType = bo.getPlaceType() != null && StringUtils.isBlank(bo.getPlaceType());
         validEntityBeforeSave(update);
-        return holidaysDestinationMapper.updateById(update) > 0;
+        boolean updated = holidaysDestinationMapper.updateById(update) > 0;
+        if (updated && (clearAdminParent || clearPlaceType)) {
+            LambdaUpdateWrapper<HolidaysDestination> clear = Wrappers.lambdaUpdate(HolidaysDestination.class)
+                .eq(HolidaysDestination::getId, update.getId());
+            if (clearAdminParent) {
+                clear.set(HolidaysDestination::getAdminParentId, null);
+            }
+            if (clearPlaceType) {
+                clear.set(HolidaysDestination::getPlaceType, null);
+            }
+            holidaysDestinationMapper.update(null, clear);
+        }
+        return updated;
     }
 
 
@@ -188,6 +204,9 @@ public class HolidaysDestinationServiceImpl implements IHolidaysDestinationServi
      * 保存前的数据校验
      */
     private void validEntityBeforeSave(HolidaysDestination entity) {
+        if (entity.getPlaceType() != null && StringUtils.isBlank(entity.getPlaceType())) {
+            entity.setPlaceType(null);
+        }
         if (StringUtils.isNotBlank(entity.getPlaceType())) {
             String canonical = DestinationPlaceType.canonical(entity.getPlaceType());
             if (canonical == null) {
