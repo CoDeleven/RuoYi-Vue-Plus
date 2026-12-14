@@ -267,15 +267,15 @@ id,country,action,reason,old_name_en,new_name_en,old_name,new_name,place_type,in
 522,Azerbaijan,keep,,Khojali,Khojali,Khojali,Xocalı,District,,wikidata
 523,Azerbaijan,keep,,Kurdamir,Kurdamir,Kurdamir,Kürdəmir,District,,wikidata
 524,Azerbaijan,keep,,Lachin,Lachin,Lachin,Laçın,District,,wikidata
-525,Azerbaijan,keep,,Lankaran,Lankaran,Lankaran,Lənkəran,Municipality,,wikidata
-526,Azerbaijan,hide,duplicate of #525,Lankaran,Lankaran,Lankaran,Lənkəran,Municipality,,wikidata
+525,Azerbaijan,keep,,Lankaran,Lankaran,Lankaran,Lənkəran,City,,curated
+526,Azerbaijan,keep,,Lankaran,Lankaran District,Lankaran,Lənkəran rayonu,District,,curated
 527,Azerbaijan,keep,,Lerik,Lerik,Lerik,Lerik,District,,wikidata
 528,Azerbaijan,keep,,Martuni,Martuni,Martuni,Xocavənd,District,,wikidata
 529,Azerbaijan,keep,,Masally,Masally,Masally,Masallı,District,,wikidata
 530,Azerbaijan,keep,,Mingachevir,Mingachevir,Mingachevir,Mingəçevir,Municipality,,wikidata
 531,Azerbaijan,keep,,Naftalan,Naftalan,Naftalan,Naftalan,Municipality,,dataset
 532,Azerbaijan,hide,sub-level (municipality) under a country that also has the top level,Nakhchivan,Nakhchivan,Nakhchivan,Naxçıvan,Municipality,,wikidata
-533,Azerbaijan,hide,duplicate of #532,Nakhchivan,Nakhchivan,Nakhchivan,Naxçıvan,Municipality,,wikidata
+533,Azerbaijan,keep,,Nakhchivan,Nakhchivan,Nakhchivan,Naxçıvan,Republic,,dataset
 534,Azerbaijan,keep,,Neftchala,Neftchala,Neftchala,Neftçala,District,,wikidata
 535,Azerbaijan,keep,,Oghuz,Oghuz,Oghuz,Oğuz,District,,wikidata
 536,Azerbaijan,hide,sub-level (district) under a country that also has the top level,Ordubad,Ordubad,Ordubad,Ordubad,District,,wikidata
@@ -292,8 +292,8 @@ id,country,action,reason,old_name_en,new_name_en,old_name,new_name,place_type,in
 547,Azerbaijan,keep,,Samukh,Samukh,Samukh,Samux,District,,wikidata
 548,Azerbaijan,keep,,Shabran,Shabran,Shabran,Şabran,District,,wikidata
 549,Azerbaijan,hide,sub-level (district) under a country that also has the top level,Shahbuz,Shahbuz,Shahbuz,Şahbuz,District,,wikidata
-550,Azerbaijan,keep,,Shaki,Shaki,Shaki,Şəki,Municipality,,wikidata
-551,Azerbaijan,hide,duplicate of #550,Shaki,Shaki,Shaki,Şəki,Municipality,,wikidata
+550,Azerbaijan,keep,,Shaki,Shaki,Shaki,Şəki,City,,curated
+551,Azerbaijan,keep,,Shaki,Shaki District,Shaki,Şəki rayonu,District,,curated
 552,Azerbaijan,keep,,Shamakhi,Shamakhi,Shamakhi,Şamaxı,District,,wikidata
 553,Azerbaijan,keep,,Shamkir,Shamkir,Shamkir,Şəmkir,District,,wikidata
 554,Azerbaijan,hide,sub-level (district) under a country that also has the top level,Sharur,Sharur,Sharur,Şərur,District,,wikidata
@@ -305,8 +305,8 @@ id,country,action,reason,old_name_en,new_name_en,old_name,new_name,place_type,in
 560,Azerbaijan,keep,,Tovuz,Tovuz,Tovuz,Tovuz,District,,wikidata
 561,Azerbaijan,keep,,Ujar,Ujar,Ujar,Ucar,District,,wikidata
 562,Azerbaijan,keep,,Yardymli,Yardymli,Yardymli,Yardımlı,District,,wikidata
-563,Azerbaijan,keep,,Yevlakh,Yevlakh,Yevlakh,Yevlax,District,,wikidata
-564,Azerbaijan,hide,duplicate of #563,Yevlakh,Yevlakh,Yevlakh,Yevlax,District,,wikidata
+563,Azerbaijan,keep,,Yevlakh,Yevlakh District,Yevlakh,Yevlax rayonu,District,,curated
+564,Azerbaijan,keep,,Yevlakh,Yevlakh,Yevlakh,Yevlax,City,,curated
 565,Azerbaijan,keep,,Zangilan,Zangilan,Zangilan,Zəngilan,District,,wikidata
 566,Azerbaijan,keep,,Zaqatala,Zaqatala,Zaqatala,Zaqatala,District,,wikidata
 567,Azerbaijan,keep,,Zardab,Zardab,Zardab,Zərdab,District,,wikidata
@@ -330,7 +330,7 @@ id,country,action,reason,old_name_en,new_name_en,old_name,new_name,place_type,in
 585,Bangladesh,hide,sub-level (district) under a country that also has the top level,Cox's Bazar,Cox's Bazar,Cox's Bazar,কক্সবাজার জেলা,District,,wikidata
 586,Bangladesh,hide,sub-level (district) under a country that also has the top level,Cumilla,Cumilla,Cumilla,কুমিল্লা জেলা,District,,wikidata
 587,Bangladesh,hide,sub-level (district) under a country that also has the top level,Dhaka,Dhaka,Dhaka,ঢাকা জেলা,District,,wikidata
-588,Bangladesh,hide,duplicate of #587,Dhaka ,Dhaka,Dhaka ,ঢাকা জেলা,District,,wikidata
+588,Bangladesh,keep,,Dhaka ,Dhaka,Dhaka ,ঢাকা,Division,,dataset
 589,Bangladesh,hide,sub-level (district) under a country that also has the top level,Dinajpur,Dinajpur,Dinajpur,দিনাজপুর জেলা,District,,wikidata
 590,Bangladesh,hide,sub-level (district) under a country that also has the top level,Faridpur,Faridpur,Faridpur,ফরিদপুর জেলা,District,,wikidata
 591,Bangladesh,hide,sub-level (district) under a country that also has the top level,Feni,Feni,Feni,ফেনী জেলা,District,,wikidata
@@ -345,7 +345,7 @@ id,country,action,reason,old_name_en,new_name_en,old_name,new_name,place_type,in
 600,Bangladesh,hide,sub-level (district) under a country that also has the top level,Joypurhat,Joypurhat,Joypurhat,জয়পুরহাট জেলা,District,,wikidata
 601,Bangladesh,hide,sub-level (district) under a country that also has the top level,Khagrachhari,Khagrachhari,Khagrachhari,খাগড়াছড়ি জেলা,District,,wikidata
 602,Bangladesh,hide,sub-level (district) under a country that also has the top level,Khulna,Khulna,Khulna,খুলনা জেলা,District,,wikidata
-603,Bangladesh,hide,duplicate of #602,Khulna ,Khulna,Khulna ,খুলনা জেলা,District,,wikidata
+603,Bangladesh,keep,,Khulna ,Khulna,Khulna ,খুলনা,Division,,dataset
 604,Bangladesh,hide,sub-level (district) under a country that also has the top level,Kishoreganj,Kishoreganj,Kishoreganj,কিশোরগঞ্জ জেলা,District,,wikidata
 605,Bangladesh,hide,sub-level (district) under a country that also has the top level,Kurigram,Kurigram,Kurigram,কুড়িগ্রাম জেলা,District,,wikidata
 606,Bangladesh,hide,sub-level (district) under a country that also has the top level,Kushtia,Kushtia,Kushtia,কুষ্টিয়া জেলা,District,,dataset
@@ -358,7 +358,7 @@ id,country,action,reason,old_name_en,new_name_en,old_name,new_name,place_type,in
 613,Bangladesh,hide,sub-level (district) under a country that also has the top level,Moulvibazar,Moulvibazar,Moulvibazar,মৌলভীবাজার জেলা,District,,wikidata
 614,Bangladesh,hide,sub-level (district) under a country that also has the top level,Munshiganj,Munshiganj,Munshiganj,মুন্সীগঞ্জ জেলা,District,,wikidata
 615,Bangladesh,hide,sub-level (district) under a country that also has the top level,Mymensingh,Mymensingh,Mymensingh,ময়মনসিংহ জেলা,District,,wikidata
-616,Bangladesh,hide,duplicate of #615,Mymensingh ,Mymensingh,Mymensingh ,ময়মনসিংহ জেলা,District,,wikidata
+616,Bangladesh,keep,,Mymensingh ,Mymensingh,Mymensingh ,মাইমেনসিংহ,Division,,dataset
 617,Bangladesh,hide,sub-level (district) under a country that also has the top level,Naogaon,Naogaon,Naogaon,নওগাঁ জেলা,District,,wikidata
 618,Bangladesh,hide,sub-level (district) under a country that also has the top level,Narail,Narail,Narail,নড়াইল জেলা,District,,wikidata
 619,Bangladesh,hide,sub-level (district) under a country that also has the top level,Narayanganj,Narayanganj,Narayanganj,নারায়ণগঞ্জ জেলা,District,,wikidata
@@ -373,17 +373,17 @@ id,country,action,reason,old_name_en,new_name_en,old_name,new_name,place_type,in
 628,Bangladesh,hide,sub-level (district) under a country that also has the top level,Pirojpur,Pirojpur,Pirojpur,পিরোজপুর জেলা,District,,wikidata
 629,Bangladesh,hide,sub-level (district) under a country that also has the top level,Rajbari,Rajbari,Rajbari,রাজবাড়ী জেলা,District,,wikidata
 630,Bangladesh,hide,sub-level (district) under a country that also has the top level,Rajshahi,Rajshahi,Rajshahi,রাজশাহী জেলা,District,,wikidata
-631,Bangladesh,hide,duplicate of #630,Rajshahi ,Rajshahi,Rajshahi ,রাজশাহী জেলা,District,,wikidata
+631,Bangladesh,keep,,Rajshahi ,Rajshahi,Rajshahi ,রাজশাহী,Division,,dataset
 632,Bangladesh,hide,sub-level (district) under a country that also has the top level,Rangamati,Rangamati,Rangamati,রাঙ্গামাটি জেলা,District,,wikidata
 633,Bangladesh,keep,,Rangpur ,Rangpur,Rangpur ,রংপুর বিভাগ,Division,,wikidata
-634,Bangladesh,hide,duplicate of #633,Rangpur,Rangpur,Rangpur,রংপুর বিভাগ,Division,,wikidata
+634,Bangladesh,hide,sub-level (district) under a country that also has the top level,Rangpur,Rangpur,Rangpur,রংপুর জেলা,District,,dataset
 635,Bangladesh,hide,sub-level (district) under a country that also has the top level,Satkhira,Satkhira,Satkhira,সাতক্ষীরা জেলা,District,,wikidata
 636,Bangladesh,hide,sub-level (district) under a country that also has the top level,Shariatpur,Shariatpur,Shariatpur,শরীয়তপুর জেলা,District,,wikidata
 637,Bangladesh,hide,sub-level (district) under a country that also has the top level,Sherpur,Sherpur,Sherpur,শেরপুর জেলা,District,,wikidata
 638,Bangladesh,hide,sub-level (district) under a country that also has the top level,Sirajganj,Sirajganj,Sirajganj,সিরাজগঞ্জ জেলা,District,,wikidata
 639,Bangladesh,hide,sub-level (district) under a country that also has the top level,Sunamganj,Sunamganj,Sunamganj,সুনামগঞ্জ জেলা,District,,wikidata
 640,Bangladesh,keep,,Sylhet ,Sylhet,Sylhet ,সিলেট বিভাগ,Division,,wikidata
-641,Bangladesh,hide,duplicate of #640,Sylhet,Sylhet,Sylhet,সিলেট বিভাগ,Division,,wikidata
+641,Bangladesh,hide,sub-level (district) under a country that also has the top level,Sylhet,Sylhet,Sylhet,সিলেট জেলা,District,,dataset
 642,Bangladesh,hide,sub-level (district) under a country that also has the top level,Tangail,Tangail,Tangail,টাঙ্গাইল জেলা,District,,wikidata
 643,Bangladesh,hide,sub-level (district) under a country that also has the top level,Thakurgaon,Thakurgaon,Thakurgaon,ঠাকুরগাঁও জেলা,District,,wikidata
 644,Barbados,keep,,Christ Church,Christ Church,Christ Church,Christ Church,Parish,,live
@@ -400,8 +400,8 @@ id,country,action,reason,old_name_en,new_name_en,old_name,new_name,place_type,in
 655,Belarus,keep,,Brest,Brest,Brest,Брэсцкая вобласць,Region,,wikidata
 656,Belarus,keep,,Gomel,Gomel,Gomel,Гомельская вобласць,Region,,wikidata
 657,Belarus,keep,,Grodno,Grodno,Grodno,Гродзенская вобласць,Region,,wikidata
-658,Belarus,keep,,Minsk,Minsk,Minsk,Мінская вобласць,Region,,wikidata
-659,Belarus,hide,duplicate of #658,Minsk,Minsk,Minsk,Мінская вобласць,Region,,wikidata
+658,Belarus,keep,,Minsk,Minsk Region,Minsk,Мінская вобласць,Region,,curated
+659,Belarus,keep,,Minsk,Minsk,Minsk,Мінск,City,,curated
 660,Belarus,keep,,Mogilev,Mogilev,Mogilev,Магілёўская вобласць,Region,,wikidata
 661,Belarus,keep,,Vitebsk,Vitebsk,Vitebsk,Віцебская вобласць,Region,,wikidata
 662,Belgium,hide,sub-level (province) under a country that also has the top level,Antwerp,Antwerp,Antwerp,Antwerpen,Province,,wikidata
@@ -1165,10 +1165,10 @@ id,country,action,reason,old_name_en,new_name_en,old_name,new_name,place_type,in
 1420,Estonia,hide,sub-level (rural municipality) under a country that also has the top level,Hiiumaa,Hiiumaa,Hiiumaa,Hiiumaa vald,Municipality,,wikidata
 1421,Estonia,keep,,Ida-Viru,Ida-Viru,Ida-Viru,Ida-Viru maakond,County,,wikidata
 1422,Estonia,hide,sub-level (rural municipality) under a country that also has the top level,Järva,Jarva,Järva,Järva vald,Municipality,,wikidata
-1423,Estonia,hide,duplicate of #1422,Järva,Jarva,Järva,Järva vald,Municipality,,wikidata
+1423,Estonia,keep,,Järva,Jarva,Järva,Järva,County,,dataset
 1424,Estonia,hide,sub-level (rural municipality) under a country that also has the top level,Joelähtme,Joelahtme,Joelähtme,Jõelähtme vald,Municipality,,wikidata
 1425,Estonia,keep,,Jõgeva,Jogeva,Jõgeva,Jõgeva maakond,County,,wikidata
-1426,Estonia,hide,duplicate of #1425,Jõgeva,Jogeva,Jõgeva,Jõgeva maakond,County,,wikidata
+1426,Estonia,hide,sub-level (rural municipality) under a country that also has the top level,Jõgeva,Jogeva,Jõgeva,Jõgeva,Municipality,,dataset
 1427,Estonia,hide,sub-level (rural municipality) under a country that also has the top level,Jõhvi,Johvi,Jõhvi,Jõhvi vald,Municipality,,dataset
 1428,Estonia,hide,sub-level (rural municipality) under a country that also has the top level,Kadrina,Kadrina,Kadrina,Kadrina,Municipality,,dataset
 1429,Estonia,hide,sub-level (rural municipality) under a country that also has the top level,Kambja,Kambja,Kambja,Kambja,Municipality,,dataset
@@ -1201,20 +1201,20 @@ id,country,action,reason,old_name_en,new_name_en,old_name,new_name,place_type,in
 1456,Estonia,hide,sub-level (rural municipality) under a country that also has the top level,Otepää,Otepaa,Otepää,Otepää vald,Municipality,,wikidata
 1457,Estonia,hide,sub-level (urban municipality) under a country that also has the top level,Paide,Paide,Paide,Paide linn,Municipality,,wikidata
 1458,Estonia,hide,sub-level (urban municipality) under a country that also has the top level,Pärnu,Parnu,Pärnu,Pärnu,Municipality,,dataset
-1459,Estonia,hide,duplicate of #1458,Pärnu,Parnu,Pärnu,Pärnu,Municipality,,dataset
+1459,Estonia,keep,,Pärnu,Parnu,Pärnu,Pärnu,County,,dataset
 1460,Estonia,hide,sub-level (rural municipality) under a country that also has the top level,Peipsiääre,Peipsiaare,Peipsiääre,Peipsiääre vald,Municipality,,wikidata
 1461,Estonia,keep,,Põhja-Pärnu,Pohja-Parnu,Põhja-Pärnu,Põhja-Pärnu,Region,,live
 1462,Estonia,hide,sub-level (rural municipality) under a country that also has the top level,Põhja-Sakala,Pohja-Sakala,Põhja-Sakala,Põhja-Sakala vald,Municipality,,wikidata
 1463,Estonia,hide,sub-level (rural municipality) under a country that also has the top level,Poltsamaa,Poltsamaa,Poltsamaa,Põltsamaa vald,Municipality,,wikidata
 1464,Estonia,hide,sub-level (rural municipality) under a country that also has the top level,Põlva,Polva,Põlva,Põlva,Municipality,,dataset
-1465,Estonia,hide,duplicate of #1464,Põlva,Polva,Põlva,Põlva,Municipality,,dataset
+1465,Estonia,keep,,Põlva,Polva,Põlva,Põlva,County,,dataset
 1466,Estonia,hide,sub-level (rural municipality) under a country that also has the top level,Raasiku,Raasiku,Raasiku,Raasiku,Municipality,,dataset
 1467,Estonia,hide,sub-level (rural municipality) under a country that also has the top level,Rae,Rae,Rae,Rae,Municipality,,dataset
 1468,Estonia,hide,sub-level (urban municipality) under a country that also has the top level,Rakvere,Rakvere,Rakvere,Rakvere linn,Municipality,,wikidata
-1469,Estonia,hide,duplicate of #1468,Rakvere,Rakvere,Rakvere,Rakvere linn,Municipality,,wikidata
+1469,Estonia,hide,sub-level (rural municipality) under a country that also has the top level,Rakvere,Rakvere,Rakvere,Rakvere,Municipality,,dataset
 1470,Estonia,hide,sub-level (rural municipality) under a country that also has the top level,Räpina,Rapina,Räpina,Räpina,Municipality,,dataset
 1471,Estonia,keep,,Rapla,Rapla,Rapla,Rapla maakond,County,,wikidata
-1472,Estonia,hide,duplicate of #1471,Rapla,Rapla,Rapla,Rapla maakond,County,,wikidata
+1472,Estonia,hide,sub-level (rural municipality) under a country that also has the top level,Rapla,Rapla,Rapla,Rapla,Municipality,,dataset
 1473,Estonia,hide,sub-level (rural municipality) under a country that also has the top level,Rõuge,Rouge,Rõuge,Rõuge vald,Municipality,,wikidata
 1474,Estonia,hide,sub-level (rural municipality) under a country that also has the top level,Ruhnu,Ruhnu,Ruhnu,Ruhnu,Municipality,,dataset
 1475,Estonia,hide,sub-level (rural municipality) under a country that also has the top level,Saarde,Saarde,Saarde,Saarde,Municipality,,dataset
@@ -1227,25 +1227,25 @@ id,country,action,reason,old_name_en,new_name_en,old_name,new_name,place_type,in
 1482,Estonia,hide,sub-level (urban municipality) under a country that also has the top level,Tallinn,Tallinn,Tallinn,Tallinn,Municipality,,wikidata
 1483,Estonia,hide,sub-level (rural municipality) under a country that also has the top level,Tapa,Tapa,Tapa,Tapa,Municipality,,dataset
 1484,Estonia,keep,,Tartu,Tartu,Tartu,Tartu maakond,County,,wikidata
-1485,Estonia,hide,duplicate of #1484,Tartu,Tartu,Tartu,Tartu maakond,County,,wikidata
-1486,Estonia,hide,duplicate of #1484,Tartu,Tartu,Tartu,Tartu maakond,County,,wikidata
+1485,Estonia,hide,sub-level (urban municipality) under a country that also has the top level,Tartu,Tartu,Tartu,Tartu,Municipality,,dataset
+1486,Estonia,hide,sub-level (rural municipality) under a country that also has the top level,Tartu,Tartu,Tartu,Tartu,Municipality,,dataset
 1487,Estonia,keep,,Toila,Toila,Toila,Toila,Region,,live
 1488,Estonia,hide,sub-level (rural municipality) under a country that also has the top level,Tori,Tori,Tori,Tori vald,Municipality,,wikidata
 1489,Estonia,hide,sub-level (rural municipality) under a country that also has the top level,Tõrva,Torva,Tõrva,Tõrva,Municipality,,dataset
 1490,Estonia,hide,sub-level (rural municipality) under a country that also has the top level,Türi,Turi,Türi,Türi vald,Municipality,,wikidata
 1491,Estonia,hide,sub-level (rural municipality) under a country that also has the top level,Väike-Maarja,Vaike-Maarja,Väike-Maarja,Väike-Maarja vald,Municipality,,wikidata
 1492,Estonia,hide,sub-level (rural municipality) under a country that also has the top level,Valga,Valga,Valga,Valga vald,Municipality,,wikidata
-1493,Estonia,hide,duplicate of #1492,Valga,Valga,Valga,Valga vald,Municipality,,wikidata
+1493,Estonia,keep,,Valga,Valga,Valga,Valga,County,,dataset
 1494,Estonia,hide,sub-level (rural municipality) under a country that also has the top level,Viimsi,Viimsi,Viimsi,Viimsi,Municipality,,dataset
 1495,Estonia,hide,sub-level (rural municipality) under a country that also has the top level,Viljandi,Viljandi,Viljandi,Viljandi vald,Municipality,,wikidata
-1496,Estonia,hide,duplicate of #1495,Viljandi,Viljandi,Viljandi,Viljandi vald,Municipality,,wikidata
-1497,Estonia,hide,duplicate of #1495,Viljandi,Viljandi,Viljandi,Viljandi vald,Municipality,,wikidata
+1496,Estonia,hide,sub-level (urban municipality) under a country that also has the top level,Viljandi,Viljandi,Viljandi,Viljandi,Municipality,,dataset
+1497,Estonia,keep,,Viljandi,Viljandi,Viljandi,Viljandi,County,,dataset
 1498,Estonia,hide,sub-level (rural municipality) under a country that also has the top level,Vinni,Vinni,Vinni,Vinni,Municipality,,dataset
 1499,Estonia,hide,sub-level (rural municipality) under a country that also has the top level,Viru-Nigula,Viru-Nigula,Viru-Nigula,Viru-Nigula,Municipality,,dataset
 1500,Estonia,hide,sub-level (rural municipality) under a country that also has the top level,Vormsi,Vormsi,Vormsi,Vormsi vald,Municipality,,wikidata
 1501,Estonia,keep,,Võru,Voru,Võru,Võru maakond,County,,wikidata
-1502,Estonia,hide,duplicate of #1501,Võru,Voru,Võru,Võru maakond,County,,wikidata
-1503,Estonia,hide,duplicate of #1501,Võru,Voru,Võru,Võru maakond,County,,wikidata
+1502,Estonia,hide,sub-level (rural municipality) under a country that also has the top level,Võru,Voru,Võru,Võru,Municipality,,dataset
+1503,Estonia,hide,sub-level (urban municipality) under a country that also has the top level,Võru,Voru,Võru,Võru,Municipality,,dataset
 1504,Eswatini,keep,,Hhohho,Hhohho,Hhohho,Hhohho,Region,,live
 1505,Eswatini,keep,,Lubombo,Lubombo,Lubombo,Lubombo,Region,,live
 1506,Eswatini,keep,,Manzini,Manzini,Manzini,Manzini,Region,,live
@@ -1579,7 +1579,7 @@ id,country,action,reason,old_name_en,new_name_en,old_name,new_name,place_type,in
 1834,Guinea,hide,sub-level (prefecture) under a country that also has the top level,Beyla,Beyla,Beyla,région de Beyla,Prefecture,,wikidata
 1835,Guinea,hide,sub-level (prefecture) under a country that also has the top level,Boffa,Boffa,Boffa,préfecture de Boffa,Prefecture,,wikidata
 1836,Guinea,keep,,Boké,Boke,Boké,Boké,Region,,wikidata
-1837,Guinea,hide,duplicate of #1836,Boké,Boke,Boké,Boké,Region,,wikidata
+1837,Guinea,hide,sub-level (prefecture) under a country that also has the top level,Boké,Boke,Boké,Boké,Prefecture,,dataset
 1838,Guinea,keep,,Conakry,Conakry,Conakry,Conakry,Governorate,,wikidata
 1839,Guinea,hide,sub-level (prefecture) under a country that also has the top level,Coyah,Coyah,Coyah,préfecture de Coyah,Prefecture,,wikidata
 1840,Guinea,hide,sub-level (prefecture) under a country that also has the top level,Dabola,Dabola,Dabola,préfecture de Dabola,Prefecture,,wikidata
@@ -1587,31 +1587,31 @@ id,country,action,reason,old_name_en,new_name_en,old_name,new_name,place_type,in
 1842,Guinea,hide,sub-level (prefecture) under a country that also has the top level,Dinguiraye,Dinguiraye,Dinguiraye,préfecture de Dinguiraye,Prefecture,,wikidata
 1843,Guinea,hide,sub-level (prefecture) under a country that also has the top level,Dubréka,Dubreka,Dubréka,préfecture de Dubréka,Prefecture,,wikidata
 1844,Guinea,keep,,Faranah,Faranah,Faranah,Faranah,Region,,wikidata
-1845,Guinea,hide,duplicate of #1844,Faranah,Faranah,Faranah,Faranah,Region,,wikidata
+1845,Guinea,hide,sub-level (prefecture) under a country that also has the top level,Faranah,Faranah,Faranah,Faranah,Prefecture,,dataset
 1846,Guinea,hide,sub-level (prefecture) under a country that also has the top level,Forécariah,Forecariah,Forécariah,préfecture de Forécariah,Prefecture,,wikidata
 1847,Guinea,hide,sub-level (prefecture) under a country that also has the top level,Fria,Fria,Fria,préfecture de Fria,Prefecture,,wikidata
 1848,Guinea,hide,sub-level (prefecture) under a country that also has the top level,Gaoual,Gaoual,Gaoual,préfecture de Gaoual,Prefecture,,wikidata
 1849,Guinea,hide,sub-level (prefecture) under a country that also has the top level,Guéckédou,Gueckedou,Guéckédou,préfecture de Guéckédou,Prefecture,,wikidata
 1850,Guinea,hide,sub-level (prefecture) under a country that also has the top level,Kankan,Kankan,Kankan,préfecture de Kankan,Prefecture,,wikidata
-1851,Guinea,hide,duplicate of #1850,Kankan,Kankan,Kankan,préfecture de Kankan,Prefecture,,wikidata
+1851,Guinea,keep,,Kankan,Kankan,Kankan,Kankan,Region,,live
 1852,Guinea,hide,sub-level (prefecture) under a country that also has the top level,Kérouané,Kerouane,Kérouané,préfecture de Kérouane,Prefecture,,wikidata
 1853,Guinea,keep,,Kindia,Kindia,Kindia,Région de Kindia,Region,,wikidata
-1854,Guinea,hide,duplicate of #1853,Kindia,Kindia,Kindia,Région de Kindia,Region,,wikidata
+1854,Guinea,hide,sub-level (prefecture) under a country that also has the top level,Kindia,Kindia,Kindia,Kindia,Prefecture,,dataset
 1855,Guinea,hide,sub-level (prefecture) under a country that also has the top level,Kissidougou,Kissidougou,Kissidougou,préfecture de Kissidougou,Prefecture,,wikidata
 1856,Guinea,hide,sub-level (prefecture) under a country that also has the top level,Koubia,Koubia,Koubia,préfecture de Koubia,Prefecture,,wikidata
 1857,Guinea,hide,sub-level (prefecture) under a country that also has the top level,Koundara,Koundara,Koundara,préfecture de Koundara,Prefecture,,wikidata
 1858,Guinea,hide,sub-level (prefecture) under a country that also has the top level,Kouroussa,Kouroussa,Kouroussa,préfecture de Kouroussa,Prefecture,,wikidata
 1859,Guinea,hide,sub-level (prefecture) under a country that also has the top level,Labé,Labe,Labé,préfecture de Labé,Prefecture,,wikidata
-1860,Guinea,hide,duplicate of #1859,Labé,Labe,Labé,préfecture de Labé,Prefecture,,wikidata
+1860,Guinea,keep,,Labé,Labe,Labé,Labé,Region,,dataset
 1861,Guinea,hide,sub-level (prefecture) under a country that also has the top level,Lélouma,Lelouma,Lélouma,préfecture de Lélouma,Prefecture,,wikidata
 1862,Guinea,hide,sub-level (prefecture) under a country that also has the top level,Lola,Lola,Lola,préfecture de Lola,Prefecture,,wikidata
 1863,Guinea,hide,sub-level (prefecture) under a country that also has the top level,Macenta,Macenta,Macenta,préfecture de Macenta,Prefecture,,wikidata
 1864,Guinea,hide,sub-level (prefecture) under a country that also has the top level,Mali,Mali,Mali,Mali,Prefecture,,wikidata
 1865,Guinea,keep,,Mamou,Mamou,Mamou,région de Mamou,Region,,wikidata
-1866,Guinea,hide,duplicate of #1865,Mamou,Mamou,Mamou,région de Mamou,Region,,wikidata
+1866,Guinea,hide,sub-level (prefecture) under a country that also has the top level,Mamou,Mamou,Mamou,Maman,Prefecture,,dataset
 1867,Guinea,hide,sub-level (prefecture) under a country that also has the top level,Mandiana,Mandiana,Mandiana,préfecture de Mandiana,Prefecture,,wikidata
 1868,Guinea,keep,,Nzérékoré,Nzerekore,Nzérékoré,Nzérékoré,Region,,wikidata
-1869,Guinea,hide,duplicate of #1868,Nzérékoré,Nzerekore,Nzérékoré,Nzérékoré,Region,,wikidata
+1869,Guinea,hide,sub-level (prefecture) under a country that also has the top level,Nzérékoré,Nzerekore,Nzérékoré,Nzérékor,Prefecture,,dataset
 1870,Guinea,hide,sub-level (prefecture) under a country that also has the top level,Pita,Pita,Pita,préfecture de Pita,Prefecture,,wikidata
 1871,Guinea,hide,sub-level (prefecture) under a country that also has the top level,Siguiri,Siguiri,Siguiri,région de Siguiri,Prefecture,,wikidata
 1872,Guinea,hide,sub-level (prefecture) under a country that also has the top level,Télimélé,Telimele,Télimélé,préfecture de Télimélé,Prefecture,,wikidata
@@ -1857,14 +1857,14 @@ id,country,action,reason,old_name_en,new_name_en,old_name,new_name,place_type,in
 2112,Indonesia,keep,,Kepulauan Bangka Belitung,Bangka Belitung Islands,Kepulauan Bangka Belitung,Kepulauan Bangka Belitung,Province,,wikidata
 2113,Indonesia,keep,,Kepulauan Riau,Riau Islands,Kepulauan Riau,Kepulauan Riau,Province,,wikidata
 2114,Indonesia,keep,,Lampung,Lampung,Lampung,Lampung,Province,,wikidata
-2115,Indonesia,keep,,Maluku,Maluku,Maluku,Maluku,Province,,curated
-2116,Indonesia,hide,duplicate of #2115,Maluku,Maluku,Maluku,Maluku,Province,,wikidata
+2115,Indonesia,hide,"island group, not a province",Maluku,Maluku,Maluku,Maluku,Province,,wikidata
+2116,Indonesia,keep,,Maluku,Maluku,Maluku,Maluku,Province,,dataset
 2117,Indonesia,keep,,Maluku Utara,North Maluku,Maluku Utara,Maluku Utara,Province,,wikidata
 2118,Indonesia,hide,"island group, not a province",Nusa Tenggara,Nusa Tenggara,Nusa Tenggara,Nusa Tenggara,Province,,wikidata
 2119,Indonesia,keep,,Nusa Tenggara Barat,West Nusa Tenggara,Nusa Tenggara Barat,Nusa Tenggara Barat,Province,,wikidata
 2120,Indonesia,keep,,Nusa Tenggara Timur,East Nusa Tenggara,Nusa Tenggara Timur,Nusa Tenggara Timur,Province,,wikidata
 2121,Indonesia,keep,,Papua,Papua,Papua,Papua,Province,,wikidata
-2122,Indonesia,hide,duplicate of #2121,Papua,Papua,Papua,Papua,Province,,wikidata
+2122,Indonesia,hide,"island group, not a province",Papua,Papua,Papua,Papua,Province,,dataset
 2123,Indonesia,keep,,Papua Barat,West Papua,Papua Barat,Papua Barat,Province,,wikidata
 2124,Indonesia,keep,,Papua Barat Daya,Southwest Papua,Papua Barat Daya,Papua Barat Daya,Province,,wikidata
 2125,Indonesia,keep,,Papua Pegunungan,Highland Papua,Papua Pegunungan,Papua Pegunungan,Province,,wikidata
@@ -2195,8 +2195,8 @@ id,country,action,reason,old_name_en,new_name_en,old_name,new_name,place_type,in
 2450,Kazakhstan,keep,,Abai,Abai,Abai,Абай облысы,Region,,wikidata
 2451,Kazakhstan,keep,,Akmola,Akmola,Akmola,Ақмола облысы,Region,,wikidata
 2452,Kazakhstan,keep,,Aktobe,Aktobe,Aktobe,Ақтөбе облысы,Region,,wikidata
-2453,Kazakhstan,keep,,Almaty,Almaty,Almaty,Алматы облысы,Region,,wikidata
-2454,Kazakhstan,hide,duplicate of #2453,Almaty,Almaty,Almaty,Алматы облысы,Region,,wikidata
+2453,Kazakhstan,keep,,Almaty,Almaty Region,Almaty,Алматы облысы,Region,,curated
+2454,Kazakhstan,keep,,Almaty,Almaty,Almaty,Алматы,City,,curated
 2455,Kazakhstan,keep,,Astana,Astana,Astana,Астана,City,,wikidata
 2456,Kazakhstan,keep,,Atyrau,Atyrau,Atyrau,Атырау облысы,Region,,wikidata
 2457,Kazakhstan,keep,,East Kazakhstan,East Kazakhstan,East Kazakhstan,Шығыс Қазақстан облысы,Region,,wikidata
@@ -2281,8 +2281,8 @@ id,country,action,reason,old_name_en,new_name_en,old_name,new_name,place_type,in
 2536,Kyrgyzstan,keep,,Issyk-Kul,Issyk-Kul,Issyk-Kul,Ысык-Көл облусу,Region,,wikidata
 2537,Kyrgyzstan,keep,,Jalal-Abad,Jalal-Abad,Jalal-Abad,Жалал-Абад облусу,Region,,wikidata
 2538,Kyrgyzstan,keep,,Naryn,Naryn,Naryn,Нарын облусу,Region,,wikidata
-2539,Kyrgyzstan,keep,,Osh,Osh,Osh,Ош,City,,wikidata
-2540,Kyrgyzstan,hide,duplicate of #2539,Osh,Osh,Osh,Ош,City,,wikidata
+2539,Kyrgyzstan,keep,,Osh,Osh,Osh,Ош,City,,curated
+2540,Kyrgyzstan,keep,,Osh,Osh Region,Osh,Ош облусу,Region,,curated
 2541,Kyrgyzstan,keep,,Talas,Talas,Talas,Талас облусу,Region,,wikidata
 2542,Laos,keep,,Attapeu,Attapeu,Attapeu,ອັດຕະປື,Province,,wikidata
 2543,Laos,keep,,Bokeo,Bokeo,Bokeo,ບໍ່ແກ້ວ,Province,,wikidata
@@ -2298,8 +2298,8 @@ id,country,action,reason,old_name_en,new_name_en,old_name,new_name,place_type,in
 2553,Laos,keep,,Salavan,Salavan,Salavan,ສາລະວັນ,Province,,wikidata
 2554,Laos,keep,,Savannakhet,Savannakhet,Savannakhet,ສະຫວັນນະເຂດ,Province,,wikidata
 2555,Laos,keep,,Sekong,Sekong,Sekong,ເຊກອງ,Province,,wikidata
-2556,Laos,keep,,Vientiane,Vientiane,Vientiane,ວຽງຈັນ,Province,,wikidata
-2557,Laos,hide,duplicate of #2556,Vientiane,Vientiane,Vientiane,ວຽງຈັນ,Province,,wikidata
+2556,Laos,keep,,Vientiane,Vientiane Province,Vientiane,ແຂວງວຽງຈັນ,Province,,curated
+2557,Laos,keep,,Vientiane,Vientiane Prefecture,Vientiane,ນະຄອນຫຼວງວຽງຈັນ,Prefecture,,curated
 2558,Laos,keep,,Xaisomboun,Xaisomboun,Xaisomboun,ໄຊສົມບູນ,Province,,wikidata
 2559,Laos,keep,,Xiangkhouang,Xiangkhouang,Xiangkhouang,ຊຽງ ຂວາງ,Province,,wikidata
 2560,Latvia,keep,,Ādaži,Adazi,Ādaži,Ādažu novads,Municipality,,wikidata
@@ -2314,8 +2314,8 @@ id,country,action,reason,old_name_en,new_name_en,old_name,new_name,place_type,in
 2569,Latvia,keep,,Dobele,Dobele,Dobele,Dobeles novads,Municipality,,wikidata
 2570,Latvia,keep,,Gulbene,Gulbene,Gulbene,Gulbenes novads,Municipality,,wikidata
 2571,Latvia,keep,,Jēkabpils,Jekabpils,Jēkabpils,Jēkabpils novads,Municipality,,wikidata
-2572,Latvia,keep,,Jelgava,Jelgava,Jelgava,Jelgavas novads,Municipality,,wikidata
-2573,Latvia,hide,duplicate of #2572,Jelgava,Jelgava,Jelgava,Jelgavas novads,Municipality,,wikidata
+2572,Latvia,keep,,Jelgava,Jelgava Municipality,Jelgava,Jelgavas novads,Municipality,,curated
+2573,Latvia,keep,,Jelgava,Jelgava,Jelgava,Jelgava,City,,curated
 2574,Latvia,keep,,Jūrmala,Jurmala,Jūrmala,Jūrmala,State,,wikidata
 2575,Latvia,keep,,Ķekava,Kekava,Ķekava,Ķekavas novads,Municipality,,wikidata
 2576,Latvia,keep,,Krāslava,Kraslava,Krāslava,Krāslavas novads,Municipality,,wikidata
@@ -2329,8 +2329,8 @@ id,country,action,reason,old_name_en,new_name_en,old_name,new_name,place_type,in
 2584,Latvia,keep,,Ogre,Ogre,Ogre,Ogres novads,Municipality,,wikidata
 2585,Latvia,keep,,Olaine,Olaine,Olaine,Olaines novads,Municipality,,wikidata
 2586,Latvia,keep,,Preiļi,Preili,Preiļi,Preiļu novads,Municipality,,wikidata
-2587,Latvia,keep,,Rēzekne,Rezekne,Rēzekne,Rēzeknes novads,Municipality,,wikidata
-2588,Latvia,hide,duplicate of #2587,Rēzekne,Rezekne,Rēzekne,Rēzeknes novads,Municipality,,wikidata
+2587,Latvia,keep,,Rēzekne,Rezekne Municipality,Rēzekne,Rēzeknes novads,Municipality,,curated
+2588,Latvia,keep,,Rēzekne,Rezekne,Rēzekne,Rēzekne,City,,curated
 2589,Latvia,keep,,Riga,Riga,Riga,Rīga,State,,wikidata
 2590,Latvia,keep,,Ropaži,Ropazi,Ropaži,Ropažu novads,Municipality,,wikidata
 2591,Latvia,keep,,Salaspils,Salaspils,Salaspils,Salaspils novads,Municipality,,wikidata
@@ -2343,8 +2343,8 @@ id,country,action,reason,old_name_en,new_name_en,old_name,new_name,place_type,in
 2598,Latvia,keep,,Valka,Valka,Valka,Valkas novads,Municipality,,wikidata
 2599,Latvia,keep,,Valmiera,Valmiera,Valmiera,Valmieras novads,Municipality,,wikidata
 2600,Latvia,keep,,Varakļāni,Varaklani,Varakļāni,Varakļāni,Region,,live
-2601,Latvia,keep,,Ventspils,Ventspils,Ventspils,Ventspils,State,,wikidata
-2602,Latvia,hide,duplicate of #2601,Ventspils,Ventspils,Ventspils,Ventspils,State,,wikidata
+2601,Latvia,keep,,Ventspils,Ventspils,Ventspils,Ventspils,City,,curated
+2602,Latvia,keep,,Ventspils,Ventspils Municipality,Ventspils,Ventspils novads,Municipality,,curated
 2603,Lebanon,keep,,Akkar,Akkar,Akkar,عكار,Governorate,,wikidata
 2604,Lebanon,keep,,Baalbek-Hermel,Baalbek-Hermel,Baalbek-Hermel,بعلبك الهرمل,Governorate,,wikidata
 2605,Lebanon,keep,,Beirut,Beirut,Beirut,بيروت,Governorate,,wikidata
@@ -2413,8 +2413,8 @@ id,country,action,reason,old_name_en,new_name_en,old_name,new_name,place_type,in
 2668,Liechtenstein,keep,,Vaduz,Vaduz,Vaduz,Vaduz,Municipality,,wikidata
 2669,Lithuania,hide,sub-level (district municipality) under a country that also has the top level,Akmenė,Akmene,Akmenė,Akmenės rajono savivaldybė,Municipality,,wikidata
 2670,Lithuania,hide,sub-level (district municipality) under a country that also has the top level,Alytus,Alytus,Alytus,Alytaus rajono savivaldybė,Municipality,,wikidata
-2671,Lithuania,hide,duplicate of #2670,Alytus,Alytus,Alytus,Alytaus rajono savivaldybė,Municipality,,wikidata
-2672,Lithuania,hide,duplicate of #2670,Alytus,Alytus,Alytus,Alytaus rajono savivaldybė,Municipality,,wikidata
+2671,Lithuania,hide,sub-level (district municipality) under a country that also has the top level,Alytus,Alytus,Alytus,Alytus,Municipality,,dataset
+2672,Lithuania,keep,,Alytus,Alytus,Alytus,Alytus,County,,dataset
 2673,Lithuania,hide,sub-level (district municipality) under a country that also has the top level,Anykščiai,Anyksciai,Anykščiai,Anykščių rajono savivaldybė,Municipality,,wikidata
 2674,Lithuania,hide,sub-level (municipality) under a country that also has the top level,Birštonas,Birstonas,Birštonas,Birštono savivaldybė,Municipality,,wikidata
 2675,Lithuania,hide,sub-level (district municipality) under a country that also has the top level,Biržai,Birzai,Biržai,Biržų rajono savivaldybė,Municipality,,wikidata
@@ -2427,19 +2427,19 @@ id,country,action,reason,old_name_en,new_name_en,old_name,new_name,place_type,in
 2682,Lithuania,hide,sub-level (district municipality) under a country that also has the top level,Kaišiadorys,Kaisiadorys,Kaišiadorys,Kaišiadorių rajono savivaldybė,Municipality,,wikidata
 2683,Lithuania,hide,sub-level (municipality) under a country that also has the top level,Kalvarija,Kalvarija,Kalvarija,Kalvarijos savivaldybė,Municipality,,wikidata
 2684,Lithuania,keep,,Kaunas,Kaunas,Kaunas,Kauno apskritis,County,,wikidata
-2685,Lithuania,hide,duplicate of #2684,Kaunas,Kaunas,Kaunas,Kauno apskritis,County,,wikidata
-2686,Lithuania,hide,duplicate of #2684,Kaunas,Kaunas,Kaunas,Kauno apskritis,County,,wikidata
+2685,Lithuania,hide,sub-level (district municipality) under a country that also has the top level,Kaunas,Kaunas,Kaunas,Kaunas,Municipality,,dataset
+2686,Lithuania,hide,sub-level (district municipality) under a country that also has the top level,Kaunas,Kaunas,Kaunas,Kaunas,Municipality,,dataset
 2687,Lithuania,hide,sub-level (municipality) under a country that also has the top level,Kazlų Rūda,Kazlu Ruda,Kazlų Rūda,Kazlų Rūdos savivaldybė,Municipality,,wikidata
 2688,Lithuania,hide,sub-level (district municipality) under a country that also has the top level,Kėdainiai,Kedainiai,Kėdainiai,Kėdainių rajono savivaldybė,Municipality,,wikidata
 2689,Lithuania,hide,sub-level (district municipality) under a country that also has the top level,Kelmė,Kelme,Kelmė,Kelmės rajono savivaldybė,Municipality,,wikidata
 2690,Lithuania,keep,,Klaipėda,Klaipeda,Klaipėda,Klaipėdos apskritis,County,,wikidata
-2691,Lithuania,hide,duplicate of #2690,Klaipėda,Klaipeda,Klaipėda,Klaipėdos apskritis,County,,wikidata
+2691,Lithuania,hide,sub-level (district municipality) under a country that also has the top level,Klaipėda,Klaipeda,Klaipėda,Klaipėda,Municipality,,dataset
 2692,Lithuania,hide,sub-level (city municipality) under a country that also has the top level,Klaipėdos miestas,Klaipedos miestas,Klaipėdos miestas,Klaipėdos miesto savivaldybė,Municipality,,wikidata
 2693,Lithuania,hide,sub-level (district municipality) under a country that also has the top level,Kretinga,Kretinga,Kretinga,Kretingos rajono savivaldybė,Municipality,,wikidata
 2694,Lithuania,hide,sub-level (district municipality) under a country that also has the top level,Kupiškis,Kupiskis,Kupiškis,Kupiškio rajono savivaldybė,Municipality,,wikidata
 2695,Lithuania,hide,sub-level (district municipality) under a country that also has the top level,Lazdijai,Lazdijai,Lazdijai,Lazdijų rajono savivaldybė,Municipality,,wikidata
 2696,Lithuania,hide,sub-level (district municipality) under a country that also has the top level,Marijampolė,Marijampole,Marijampolė,Marijampolės savivaldybė,Municipality,,wikidata
-2697,Lithuania,hide,duplicate of #2696,Marijampolė,Marijampole,Marijampolė,Marijampolės savivaldybė,Municipality,,wikidata
+2697,Lithuania,keep,,Marijampolė,Marijampole,Marijampolė,Marijampolė,County,,dataset
 2698,Lithuania,hide,sub-level (district municipality) under a country that also has the top level,Mažeikiai,Mazeikiai,Mažeikiai,Mažeikių rajono savivaldybė,Municipality,,wikidata
 2699,Lithuania,hide,sub-level (district municipality) under a country that also has the top level,Molėtai,Moletai,Molėtai,Molėtų rajono savivaldybė,Municipality,,wikidata
 2700,Lithuania,hide,sub-level (municipality) under a country that also has the top level,Neringa,Neringa,Neringa,Neringos savivaldybė,Municipality,,wikidata
@@ -2448,7 +2448,7 @@ id,country,action,reason,old_name_en,new_name_en,old_name,new_name,place_type,in
 2703,Lithuania,hide,sub-level (district municipality) under a country that also has the top level,Palanga,Palanga,Palanga,Palangos miesto savivaldybė,Municipality,,wikidata
 2704,Lithuania,hide,sub-level (city municipality) under a country that also has the top level,Panevėžio miestas,Panevezio miestas,Panevėžio miestas,Panevėžio miesto savivaldybė,Municipality,,wikidata
 2705,Lithuania,hide,sub-level (district municipality) under a country that also has the top level,Panevėžys,Panevezys,Panevėžys,Panevėžio rajono savivaldybė,Municipality,,wikidata
-2706,Lithuania,hide,duplicate of #2705,Panevėžys,Panevezys,Panevėžys,Panevėžio rajono savivaldybė,Municipality,,wikidata
+2706,Lithuania,keep,,Panevėžys,Panevezys,Panevėžys,Panevėžys,County,,dataset
 2707,Lithuania,hide,sub-level (district municipality) under a country that also has the top level,Pasvalys,Pasvalys,Pasvalys,Pasvalio rajono savivaldybė,Municipality,,wikidata
 2708,Lithuania,hide,sub-level (district municipality) under a country that also has the top level,Plungė,Plunge,Plungė,Plungės rajono savivaldybė,Municipality,,wikidata
 2709,Lithuania,hide,sub-level (district municipality) under a country that also has the top level,Prienai,Prienai,Prienai,Prienų rajono savivaldybė,Municipality,,wikidata
@@ -2459,26 +2459,26 @@ id,country,action,reason,old_name_en,new_name_en,old_name,new_name,place_type,in
 2714,Lithuania,hide,sub-level (district municipality) under a country that also has the top level,Šakiai,Sakiai,Šakiai,Šakių rajono savivaldybė,Municipality,,wikidata
 2715,Lithuania,hide,sub-level (district municipality) under a country that also has the top level,Šalčininkai,Salcininkai,Šalčininkai,Šalčininkų rajono savivaldybė,Municipality,,wikidata
 2716,Lithuania,keep,,Šiauliai,Siauliai,Šiauliai,Šiaulių apskritis,County,,wikidata
-2717,Lithuania,hide,duplicate of #2716,Šiauliai,Siauliai,Šiauliai,Šiaulių apskritis,County,,wikidata
-2718,Lithuania,hide,duplicate of #2716,Šiauliai,Siauliai,Šiauliai,Šiaulių apskritis,County,,wikidata
+2717,Lithuania,hide,sub-level (district municipality) under a country that also has the top level,Šiauliai,Siauliai,Šiauliai,Šiauliai,Municipality,,dataset
+2718,Lithuania,hide,sub-level (district municipality) under a country that also has the top level,Šiauliai,Siauliai,Šiauliai,Šiauliai,Municipality,,dataset
 2719,Lithuania,hide,sub-level (district municipality) under a country that also has the top level,Šilalė ,Silale,Šilalė ,Šilalės rajono savivaldybė,Municipality,,wikidata
 2720,Lithuania,hide,sub-level (district municipality) under a country that also has the top level,Šilutė,Silute,Šilutė,Šilutės rajono savivaldybė,Municipality,,wikidata
 2721,Lithuania,hide,sub-level (district municipality) under a country that also has the top level,Širvintos,Sirvintos,Širvintos,Širvintų rajono savivaldybė,Municipality,,wikidata
 2722,Lithuania,hide,sub-level (district municipality) under a country that also has the top level,Skuodas,Skuodas,Skuodas,Skuodo rajono savivaldybė,Municipality,,wikidata
 2723,Lithuania,hide,sub-level (district municipality) under a country that also has the top level,Švenčionys,Svencionys,Švenčionys,Švenčionių rajono savivaldybė,Municipality,,wikidata
 2724,Lithuania,keep,,Tauragė,Taurage,Tauragė,Tauragės apskritis,County,,wikidata
-2725,Lithuania,hide,duplicate of #2724,Tauragė,Taurage,Tauragė,Tauragės apskritis,County,,wikidata
+2725,Lithuania,hide,sub-level (district municipality) under a country that also has the top level,Tauragė,Taurage,Tauragė,Tauragė,Municipality,,dataset
 2726,Lithuania,hide,sub-level (district municipality) under a country that also has the top level,Telšiai,Telsiai,Telšiai,Telšių rajono savivaldybė,Municipality,,wikidata
-2727,Lithuania,hide,duplicate of #2726,Telšiai,Telsiai,Telšiai,Telšių rajono savivaldybė,Municipality,,wikidata
+2727,Lithuania,keep,,Telšiai,Telsiai,Telšiai,Telšiai,County,,dataset
 2728,Lithuania,hide,sub-level (district municipality) under a country that also has the top level,Trakai,Trakai,Trakai,Trakų rajono savivaldybė,Municipality,,wikidata
 2729,Lithuania,hide,sub-level (district municipality) under a country that also has the top level,Ukmergė,Ukmerge,Ukmergė,Ukmergės rajono savivaldybė,Municipality,,wikidata
 2730,Lithuania,hide,sub-level (district municipality) under a country that also has the top level,Utena,Utena,Utena,Utenos rajono savivaldybė,Municipality,,wikidata
-2731,Lithuania,hide,duplicate of #2730,Utena,Utena,Utena,Utenos rajono savivaldybė,Municipality,,wikidata
+2731,Lithuania,keep,,Utena,Utena,Utena,Utena,County,,dataset
 2732,Lithuania,hide,sub-level (district municipality) under a country that also has the top level,Varėna,Varena,Varėna,Varėnos rajono savivaldybė,Municipality,,wikidata
 2733,Lithuania,hide,sub-level (district municipality) under a country that also has the top level,Vilkaviškis,Vilkaviskis,Vilkaviškis,Vilkaviškio rajono savivaldybė,Municipality,,wikidata
 2734,Lithuania,hide,sub-level (district municipality) under a country that also has the top level,Vilnius,Vilnius,Vilnius,Vilniaus rajono savivaldybė,Municipality,,wikidata
-2735,Lithuania,hide,duplicate of #2734,Vilnius,Vilnius,Vilnius,Vilniaus rajono savivaldybė,Municipality,,wikidata
-2736,Lithuania,hide,duplicate of #2734,Vilnius,Vilnius,Vilnius,Vilniaus rajono savivaldybė,Municipality,,wikidata
+2735,Lithuania,hide,sub-level (district municipality) under a country that also has the top level,Vilnius,Vilnius,Vilnius,Vilnius,Municipality,,dataset
+2736,Lithuania,keep,,Vilnius,Vilnius,Vilnius,Vilnius,County,,dataset
 2737,Lithuania,hide,sub-level (municipality) under a country that also has the top level,Visaginas,Visaginas,Visaginas,Visagino savivaldybė,Municipality,,wikidata
 2738,Lithuania,hide,sub-level (district municipality) under a country that also has the top level,Zarasai,Zarasai,Zarasai,Zarasų rajono savivaldybė,Municipality,,wikidata
 2739,Luxembourg,keep,,Capellen,Capellen,Capellen,Capellen,Region,,wikidata
@@ -2869,29 +2869,29 @@ id,country,action,reason,old_name_en,new_name_en,old_name,new_name,place_type,in
 3124,Morocco,convert,,Agadir-Ida-Ou-Tanane,Agadir,Agadir-Ida-Ou-Tanane,أكادير,City,3196,curated
 3125,Morocco,hide,sub-level (province) under a country that also has the top level,Al Haouz,Al Haouz,Al Haouz,إقليم الحوز,Province,,wikidata
 3126,Morocco,hide,sub-level (province) under a country that also has the top level,Al Hoceïma,Al Hoceima,Al Hoceïma,إقليم الحسيمة,Province,,wikidata
-3127,Morocco,hide,sub-level (province) under a country that also has the top level,Aousserd (EH),Aousserd (EH),Aousserd (EH),إقليم أوسرد,Province,,wikidata
-3128,Morocco,hide,sub-level (province) under a country that also has the top level,Assa-Zag (EH-partial),Assa-Zag (EH-partial),Assa-Zag (EH-partial),إقليم آسا الزاك,Province,,wikidata
+3127,Morocco,hide,sub-level (province) under a country that also has the top level,Aousserd (EH),Aousserd,Aousserd (EH),إقليم أوسرد,Province,,wikidata
+3128,Morocco,hide,sub-level (province) under a country that also has the top level,Assa-Zag (EH-partial),Assa-Zag,Assa-Zag (EH-partial),إقليم آسا الزاك,Province,,wikidata
 3129,Morocco,hide,sub-level (province) under a country that also has the top level,Azilal,Azilal,Azilal,إقليم أزيلال,Province,,wikidata
 3130,Morocco,hide,sub-level (province) under a country that also has the top level,Béni Mellal,Beni Mellal,Béni Mellal,إقليم بني ملال,Province,,wikidata
 3131,Morocco,keep,,Béni Mellal-Khénifra,Beni Mellal-Khenifra,Béni Mellal-Khénifra,بني ملال-خنيفرة,Region,,wikidata
 3132,Morocco,hide,sub-level (province) under a country that also has the top level,Benslimane,Benslimane,Benslimane,إقليم بنسليمان,Province,,wikidata
 3133,Morocco,hide,sub-level (province) under a country that also has the top level,Berkane,Berkane,Berkane,إقليم بركان,Province,,wikidata
 3134,Morocco,hide,sub-level (province) under a country that also has the top level,Berrechid,Berrechid,Berrechid,إقليم برشيد,Province,,wikidata
-3135,Morocco,hide,sub-level (province) under a country that also has the top level,Boujdour (EH),Boujdour (EH),Boujdour (EH),إقليم بوجدور,Province,,wikidata
+3135,Morocco,hide,sub-level (province) under a country that also has the top level,Boujdour (EH),Boujdour,Boujdour (EH),إقليم بوجدور,Province,,wikidata
 3136,Morocco,hide,sub-level (province) under a country that also has the top level,Boulemane,Boulemane,Boulemane,إقليم بولمان,Province,,wikidata
 3137,Morocco,convert,,Casablanca,Casablanca,Casablanca,الدار البيضاء,City,3138,curated
 3138,Morocco,keep,,Casablanca-Settat,Casablanca-Settat,Casablanca-Settat,الدار البيضاء سطات,Region,,wikidata
 3139,Morocco,convert,,Chefchaouen,Chefchaouen,Chefchaouen,شفشاون,City,3199,curated
 3140,Morocco,hide,sub-level (province) under a country that also has the top level,Chichaoua,Chichaoua,Chichaoua,إقليم شيشاوة,Province,,wikidata
 3141,Morocco,hide,sub-level (province) under a country that also has the top level,Chtouka-Ait Baha,Chtouka-Ait Baha,Chtouka-Ait Baha,إقليم اشتوكة أيت باها,Province,,wikidata
-3142,Morocco,keep,,Dakhla-Oued Ed-Dahab (EH),Dakhla-Oued Ed-Dahab (EH),Dakhla-Oued Ed-Dahab (EH),الداخلة-وادي الذهب,Region,,wikidata
+3142,Morocco,keep,,Dakhla-Oued Ed-Dahab (EH),Dakhla-Oued Ed-Dahab,Dakhla-Oued Ed-Dahab (EH),الداخلة-وادي الذهب,Region,,wikidata
 3143,Morocco,keep,,Drâa-Tafilalet,Draa-Tafilalet,Drâa-Tafilalet,درعة-تافيلالت,Region,,wikidata
 3144,Morocco,hide,sub-level (province) under a country that also has the top level,Driouch,Driouch,Driouch,إقليم الدريوش,Province,,wikidata
 3145,Morocco,hide,sub-level (province) under a country that also has the top level,El Hajeb,El Hajeb,El Hajeb,إقليم الحاجب,Province,,wikidata
 3146,Morocco,hide,sub-level (province) under a country that also has the top level,El Jadida,El Jadida,El Jadida,إقليم الجديدة,Province,,wikidata
 3147,Morocco,hide,sub-level (province) under a country that also has the top level,El Kelâa des Sraghna,El Kelaa des Sraghna,El Kelâa des Sraghna,إقليم قلعة السراغنة,Province,,wikidata
 3148,Morocco,hide,sub-level (province) under a country that also has the top level,Errachidia,Errachidia,Errachidia,إقليم الرشيدية,Province,,wikidata
-3149,Morocco,hide,sub-level (province) under a country that also has the top level,Es-Semara (EH-partial),Es-Semara (EH-partial),Es-Semara (EH-partial),إقليم السمارة,Province,,wikidata
+3149,Morocco,hide,sub-level (province) under a country that also has the top level,Es-Semara (EH-partial),Es-Semara,Es-Semara (EH-partial),إقليم السمارة,Province,,wikidata
 3150,Morocco,convert,,Essaouira,Essaouira,Essaouira,الصويرة,City,3172,curated
 3151,Morocco,hide,sub-level (province) under a country that also has the top level,Fahs-Anjra,Fahs-Anjra,Fahs-Anjra,إقليم الفحص أنجرة,Province,,wikidata
 3152,Morocco,convert,,Fès,Fez,Fès,فاس,City,3153,curated
@@ -2899,7 +2899,7 @@ id,country,action,reason,old_name_en,new_name_en,old_name,new_name,place_type,in
 3154,Morocco,hide,sub-level (province) under a country that also has the top level,Figuig,Figuig,Figuig,إقليم فجيج,Province,,wikidata
 3155,Morocco,hide,sub-level (province) under a country that also has the top level,Fquih Ben Salah,Fquih Ben Salah,Fquih Ben Salah,إقليم الفقيه بن صالح,Province,,wikidata
 3156,Morocco,hide,sub-level (province) under a country that also has the top level,Guelmim,Guelmim,Guelmim,إقليم كلميم,Province,,wikidata
-3157,Morocco,keep,,Guelmim-Oued Noun (EH-partial),Guelmim-Oued Noun (EH-partial),Guelmim-Oued Noun (EH-partial),كلميم-واد نون,Region,,wikidata
+3157,Morocco,keep,,Guelmim-Oued Noun (EH-partial),Guelmim-Oued Noun,Guelmim-Oued Noun (EH-partial),كلميم-واد نون,Region,,wikidata
 3158,Morocco,hide,sub-level (province) under a country that also has the top level,Guercif,Guercif,Guercif,إقليم جرسيف,Province,,wikidata
 3159,Morocco,hide,sub-level (province) under a country that also has the top level,Ifrane,Ifrane,Ifrane,إقليم إفران,Province,,wikidata
 3160,Morocco,hide,sub-level (prefecture) under a country that also has the top level,Inezgane-Ait Melloul,Inezgane-Ait Melloul,Inezgane-Ait Melloul,عمالة إنزكان أيت ملول,Prefecture,,wikidata
@@ -2909,8 +2909,8 @@ id,country,action,reason,old_name_en,new_name_en,old_name,new_name,place_type,in
 3164,Morocco,hide,sub-level (province) under a country that also has the top level,Khénifra,Khenifra,Khénifra,إقليم خنيفرة,Province,,wikidata
 3165,Morocco,hide,sub-level (province) under a country that also has the top level,Khouribga,Khouribga,Khouribga,إقليم خريبكة,Province,,wikidata
 3166,Morocco,keep,,L'Oriental,Oriental,L'Oriental,الشرق,Region,,wikidata
-3167,Morocco,hide,sub-level (province) under a country that also has the top level,Laâyoune (EH),Laayoune (EH),Laâyoune (EH),إقليم العيون,Province,,wikidata
-3168,Morocco,keep,,Laâyoune-Sakia El Hamra (EH-partial),Laayoune-Sakia El Hamra (EH-partial),Laâyoune-Sakia El Hamra (EH-partial),العيون-الساقية الحمراء,Region,,wikidata
+3167,Morocco,hide,sub-level (province) under a country that also has the top level,Laâyoune (EH),Laayoune,Laâyoune (EH),إقليم العيون,Province,,wikidata
+3168,Morocco,keep,,Laâyoune-Sakia El Hamra (EH-partial),Laayoune-Sakia El Hamra,Laâyoune-Sakia El Hamra (EH-partial),العيون-الساقية الحمراء,Region,,wikidata
 3169,Morocco,hide,sub-level (province) under a country that also has the top level,Larache,Larache,Larache,إقليم العرائش,Province,,wikidata
 3170,Morocco,hide,sub-level (prefecture) under a country that also has the top level,M’diq-Fnideq,M'diq-Fnideq,M’diq-Fnideq,المضيق-الفنيدق,Prefecture,,wikidata
 3171,Morocco,convert,,Marrakech,Marrakech,Marrakech,مراكش,City,3172,curated
@@ -2923,7 +2923,7 @@ id,country,action,reason,old_name_en,new_name_en,old_name,new_name,place_type,in
 3178,Morocco,hide,sub-level (province) under a country that also has the top level,Nador,Nador,Nador,إقليم الناظور,Province,,wikidata
 3179,Morocco,hide,sub-level (province) under a country that also has the top level,Nouaceur,Nouaceur,Nouaceur,إقليم النواصر,Province,,wikidata
 3180,Morocco,convert,,Ouarzazate,Ouarzazate,Ouarzazate,ورزازات,City,3143,curated
-3181,Morocco,hide,sub-level (province) under a country that also has the top level,Oued Ed-Dahab (EH),Oued Ed-Dahab (EH),Oued Ed-Dahab (EH),إقليم وادي الذهب,Province,,wikidata
+3181,Morocco,hide,sub-level (province) under a country that also has the top level,Oued Ed-Dahab (EH),Oued Ed-Dahab,Oued Ed-Dahab (EH),إقليم وادي الذهب,Province,,wikidata
 3182,Morocco,hide,sub-level (province) under a country that also has the top level,Ouezzane,Ouezzane,Ouezzane,إقليم وزان,Province,,wikidata
 3183,Morocco,hide,sub-level (prefecture) under a country that also has the top level,Oujda-Angad,Oujda-Angad,Oujda-Angad,وجدة-أنجاد,Prefecture,,wikidata
 3184,Morocco,convert,,Rabat,Rabat,Rabat,الرباط,City,3185,curated
@@ -2939,12 +2939,12 @@ id,country,action,reason,old_name_en,new_name_en,old_name,new_name,place_type,in
 3194,Morocco,hide,sub-level (province) under a country that also has the top level,Sidi Slimane,Sidi Slimane,Sidi Slimane,إقليم سيدي سليمان,Province,,wikidata
 3195,Morocco,hide,sub-level (prefecture) under a country that also has the top level,Skhirate-Témara,Skhirate-Temara,Skhirate-Témara,الصخيرات-تمارة,Prefecture,,wikidata
 3196,Morocco,keep,,Souss-Massa,Souss-Massa,Souss-Massa,سوس-ماسة,Region,,wikidata
-3197,Morocco,hide,sub-level (province) under a country that also has the top level,Tan-Tan (EH-partial),Tan-Tan (EH-partial),Tan-Tan (EH-partial),إقليم طانطان,Province,,wikidata
+3197,Morocco,hide,sub-level (province) under a country that also has the top level,Tan-Tan (EH-partial),Tan-Tan,Tan-Tan (EH-partial),إقليم طانطان,Province,,wikidata
 3198,Morocco,convert,,Tanger-Assilah,Tangier,Tanger-Assilah,طنجة,City,3199,curated
 3199,Morocco,keep,,Tanger-Tétouan-Al Hoceïma,Tanger-Tetouan-Al Hoceima,Tanger-Tétouan-Al Hoceïma,طنجة تطوان الحسيمة,Region,,wikidata
 3200,Morocco,hide,sub-level (province) under a country that also has the top level,Taounate,Taounate,Taounate,إقليم تاونات,Province,,wikidata
 3201,Morocco,hide,sub-level (province) under a country that also has the top level,Taourirt,Taourirt,Taourirt,إقليم تاوريرت,Province,,wikidata
-3202,Morocco,hide,sub-level (province) under a country that also has the top level,Tarfaya (EH-partial),Tarfaya (EH-partial),Tarfaya (EH-partial),إقليم طرفاية,Province,,wikidata
+3202,Morocco,hide,sub-level (province) under a country that also has the top level,Tarfaya (EH-partial),Tarfaya,Tarfaya (EH-partial),إقليم طرفاية,Province,,wikidata
 3203,Morocco,hide,sub-level (province) under a country that also has the top level,Taroudannt,Taroudannt,Taroudannt,إقليم تارودانت,Province,,wikidata
 3204,Morocco,hide,sub-level (province) under a country that also has the top level,Tata,Tata,Tata,إقليم طاطا,Province,,wikidata
 3205,Morocco,hide,sub-level (province) under a country that also has the top level,Taza,Taza,Taza,إقليم تازة,Province,,wikidata
@@ -2957,8 +2957,8 @@ id,country,action,reason,old_name_en,new_name_en,old_name,new_name,place_type,in
 3212,Mozambique,keep,,Gaza,Gaza,Gaza,Província de Gaza,Province,,wikidata
 3213,Mozambique,keep,,Inhambane,Inhambane,Inhambane,Província de Inhambane,Province,,wikidata
 3214,Mozambique,keep,,Manica,Manica,Manica,Província de Manica,Province,,wikidata
-3215,Mozambique,keep,,Maputo,Maputo,Maputo,Província de Maputo,Province,,wikidata
-3216,Mozambique,hide,duplicate of #3215,Maputo,Maputo,Maputo,Província de Maputo,Province,,wikidata
+3215,Mozambique,keep,,Maputo,Maputo Province,Maputo,Província de Maputo,Province,,curated
+3216,Mozambique,keep,,Maputo,Maputo,Maputo,Maputo,City,,curated
 3217,Mozambique,keep,,Nampula,Nampula,Nampula,Província de Nampula,Province,,wikidata
 3218,Mozambique,keep,,Niassa,Niassa,Niassa,Província do Niassa,Province,,wikidata
 3219,Mozambique,keep,,Sofala,Sofala,Sofala,Província de Sofala,Province,,wikidata
@@ -3630,8 +3630,8 @@ id,country,action,reason,old_name_en,new_name_en,old_name,new_name,place_type,in
 3885,Romania,keep,,Vaslui,Vaslui,Vaslui,Vaslui,County,,wikidata
 3886,Romania,keep,,Vrancea,Vrancea,Vrancea,Vrancea,County,,wikidata
 3887,Russia,keep,,Adygea,Adygea,Adygea,Адыгея,Republic,,wikidata
-3888,Russia,keep,,Altai,Altai,Altai,Алтайский край,Territory,,wikidata
-3889,Russia,hide,duplicate of #3888,Altai,Altai,Altai,Алтайский край,Territory,,wikidata
+3888,Russia,keep,,Altai,Altai Krai,Altai,Алтайский край,Territory,,curated
+3889,Russia,keep,,Altai,Altai Republic,Altai,Республика Алтай,Republic,,curated
 3890,Russia,keep,,Amur,Amur,Amur,Амурская область,Region,,wikidata
 3891,Russia,keep,,Arkhangelsk,Arkhangelsk,Arkhangelsk,Архангельская область,Region,,wikidata
 3892,Russia,keep,,Astrakhan,Astrakhan,Astrakhan,Астраханская область,Region,,wikidata
@@ -3671,8 +3671,8 @@ id,country,action,reason,old_name_en,new_name_en,old_name,new_name,place_type,in
 3926,Russia,keep,,Magadan,Magadan,Magadan,Магаданская область,Region,,wikidata
 3927,Russia,keep,,Mari El,Mari El,Mari El,Марий Эл,Republic,,wikidata
 3928,Russia,keep,,Mordovia,Mordovia,Mordovia,Мордовия,Republic,,wikidata
-3929,Russia,keep,,Moscow,Moscow,Moscow,Московская область,Region,,wikidata
-3930,Russia,hide,duplicate of #3929,Moscow,Moscow,Moscow,Московская область,Region,,wikidata
+3929,Russia,keep,,Moscow,Moscow Oblast,Moscow,Московская область,Region,,curated
+3930,Russia,keep,,Moscow,Moscow,Moscow,Москва,City,,curated
 3931,Russia,keep,,Murmansk,Murmansk,Murmansk,Мурманская область,Region,,wikidata
 3932,Russia,keep,,Nenets,Nenets,Nenets,Ненецкий автономный округ,City,,wikidata
 3933,Russia,keep,,Nizhny Novgorod,Nizhny Novgorod,Nizhny Novgorod,Нижегородская область,Region,,wikidata
@@ -4187,7 +4187,7 @@ id,country,action,reason,old_name_en,new_name_en,old_name,new_name,place_type,in
 4442,Spain,hide,sub-level (province) under a country that also has the top level,Cádiz,Cadiz,Cádiz,Cádiz,Province,,wikidata
 4443,Spain,keep,,Canary Islands,Canary Islands,Canary Islands,Canarias,Autonomous community,,wikidata
 4444,Spain,hide,sub-level (province) under a country that also has the top level,Cantabria,Cantabria,Cantabria,Cantabria,Province,,wikidata
-4445,Spain,hide,duplicate of #4444,Cantabria,Cantabria,Cantabria,Cantabria,Province,,wikidata
+4445,Spain,keep,,Cantabria,Cantabria,Cantabria,Cantabria,Autonomous community,,dataset
 4446,Spain,hide,sub-level (province) under a country that also has the top level,Castellón,Castellon,Castellón,Castellón,Province,,wikidata
 4447,Spain,keep,,Castile and Leon,Castile and Leon,Castile and Leon,Castilla y León,Autonomous community,,wikidata
 4448,Spain,keep,,Castilla-La Mancha,Castilla-La Mancha,Castilla-La Mancha,Castilla-La Mancha,Autonomous community,,wikidata
@@ -4208,7 +4208,7 @@ id,country,action,reason,old_name_en,new_name_en,old_name,new_name,place_type,in
 4463,Spain,hide,sub-level (province) under a country that also has the top level,Islas Baleares,Islas Baleares,Islas Baleares,Baleares,Province,,wikidata
 4464,Spain,hide,sub-level (province) under a country that also has the top level,Jaén,Jaen,Jaén,Jaén,Province,,wikidata
 4465,Spain,keep,,La Rioja,La Rioja,La Rioja,La Rioja,Autonomous community,,wikidata
-4466,Spain,hide,duplicate of #4465,La Rioja,La Rioja,La Rioja,La Rioja,Autonomous community,,wikidata
+4466,Spain,hide,sub-level (province) under a country that also has the top level,La Rioja,La Rioja,La Rioja,La Rioja,Province,,wikidata
 4467,Spain,hide,sub-level (province) under a country that also has the top level,Las Palmas,Las Palmas,Las Palmas,Las Palmas,Province,,wikidata
 4468,Spain,hide,sub-level (province) under a country that also has the top level,León,Leon,León,León,Province,,wikidata
 4469,Spain,hide,sub-level (province) under a country that also has the top level,Lleida,Lleida,Lleida,Lérida,Province,,wikidata
@@ -5094,7 +5094,7 @@ id,country,action,reason,old_name_en,new_name_en,old_name,new_name,place_type,in
 5349,United Kingdom,hide,sub-level (unitary authority) under a country that also has the top level,York,York,York,York,Municipality,,live
 5350,United States,keep,,Alabama,Alabama,Alabama,Alabama,State,,live
 5351,United States,keep,,Alaska,Alaska,Alaska,Alaska,State,,live
-5352,United States,keep,,American Samoa,American Samoa,American Samoa,American Samoa,Territory,,live
+5352,United States,hide,copy of the separate country row #11 (American Samoa),American Samoa,American Samoa,American Samoa,American Samoa,Territory,,live
 5353,United States,keep,,Arizona,Arizona,Arizona,Arizona,State,,live
 5354,United States,keep,,Arkansas,Arkansas,Arkansas,Arkansas,State,,live
 5355,United States,hide,"US Armed Forces postal code, not a place",Armed Forces Europe,Armed Forces Europe,Armed Forces Europe,Armed Forces Europe,Region,,live
@@ -5107,7 +5107,7 @@ id,country,action,reason,old_name_en,new_name_en,old_name,new_name,place_type,in
 5362,United States,keep,,District of Columbia,District of Columbia,District of Columbia,District of Columbia,Capital district,,live
 5363,United States,keep,,Florida,Florida,Florida,Florida,State,,live
 5364,United States,keep,,Georgia,Georgia,Georgia,Georgia,State,,live
-5365,United States,keep,,Guam,Guam,Guam,Guam,Territory,,live
+5365,United States,hide,copy of the separate country row #94 (Guam),Guam,Guam,Guam,Guam,Territory,,live
 5366,United States,keep,,Hawaii,Hawaii,Hawaii,Hawaii,State,,live
 5367,United States,keep,,Idaho,Idaho,Idaho,Idaho,State,,live
 5368,United States,keep,,Illinois,Illinois,Illinois,Illinois,State,,live
@@ -5132,7 +5132,7 @@ id,country,action,reason,old_name_en,new_name_en,old_name,new_name,place_type,in
 5387,United States,keep,,New York,New York,New York,New York,State,,live
 5388,United States,keep,,North Carolina,North Carolina,North Carolina,North Carolina,State,,live
 5389,United States,keep,,North Dakota,North Dakota,North Dakota,North Dakota,State,,live
-5390,United States,keep,,Northern Mariana Islands,Northern Mariana Islands,Northern Mariana Islands,Northern Mariana Islands,Territory,,live
+5390,United States,hide,copy of the separate country row #169 (Northern Mariana Islands),Northern Mariana Islands,Northern Mariana Islands,Northern Mariana Islands,Northern Mariana Islands,Territory,,live
 5391,United States,keep,,Ohio,Ohio,Ohio,Ohio,State,,live
 5392,United States,keep,,Oklahoma,Oklahoma,Oklahoma,Oklahoma,State,,live
 5393,United States,keep,,Oregon,Oregon,Oregon,Oregon,State,,live
@@ -5143,8 +5143,8 @@ id,country,action,reason,old_name_en,new_name_en,old_name,new_name,place_type,in
 5398,United States,keep,,South Dakota,South Dakota,South Dakota,South Dakota,State,,live
 5399,United States,keep,,Tennessee,Tennessee,Tennessee,Tennessee,State,,live
 5400,United States,keep,,Texas,Texas,Texas,Texas,State,,live
-5401,United States,keep,,United States Minor Outlying Islands,United States Minor Outlying Islands,United States Minor Outlying Islands,United States Minor Outlying Islands,Territory,,live
-5402,United States,keep,,United States Virgin Islands,United States Virgin Islands,United States Virgin Islands,United States Virgin Islands,Territory,,live
+5401,United States,hide,copy of the separate country row #243 (United States Minor Outlying Islands),United States Minor Outlying Islands,United States Minor Outlying Islands,United States Minor Outlying Islands,United States Minor Outlying Islands,Territory,,live
+5402,United States,hide,copy of the separate country row #251 (Virgin Islands (US)),United States Virgin Islands,United States Virgin Islands,United States Virgin Islands,United States Virgin Islands,Territory,,live
 5403,United States,keep,,Utah,Utah,Utah,Utah,State,,live
 5404,United States,keep,,Vermont,Vermont,Vermont,Vermont,State,,live
 5405,United States,keep,,Virginia,Virginia,Virginia,Virginia,State,,live
@@ -5191,8 +5191,8 @@ id,country,action,reason,old_name_en,new_name_en,old_name,new_name,place_type,in
 5446,Uzbekistan,keep,,Samarqand,Samarqand,Samarqand,Samarqand viloyati,Region,,wikidata
 5447,Uzbekistan,keep,,Sirdaryo,Sirdaryo,Sirdaryo,Sirdaryo viloyati,Region,,wikidata
 5448,Uzbekistan,keep,,Surxondaryo,Surxondaryo,Surxondaryo,Surxondaryo viloyati,Region,,wikidata
-5449,Uzbekistan,keep,,Tashkent,Tashkent,Tashkent,Toshkent,City,,wikidata
-5450,Uzbekistan,hide,duplicate of #5449,Tashkent,Tashkent,Tashkent,Toshkent,City,,wikidata
+5449,Uzbekistan,keep,,Tashkent,Tashkent,Tashkent,Toshkent,City,,curated
+5450,Uzbekistan,keep,,Tashkent,Tashkent Region,Tashkent,Toshkent viloyati,Region,,curated
 5451,Uzbekistan,keep,,Xorazm,Xorazm,Xorazm,Xorazm viloyati,Region,,wikidata
 5452,Vanuatu,keep,,Malampa,Malampa,Malampa,Malampa,Province,,live
 5453,Vanuatu,keep,,Penama,Penama,Penama,Penama,Province,,live
