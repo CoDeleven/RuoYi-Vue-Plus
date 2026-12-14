@@ -68,7 +68,7 @@ public class SocialAuthStrategy implements IAuthStrategy {
         if (CollUtil.isEmpty(list)) {
             throw new ServiceException("你还没有绑定第三方账号，绑定后才可以登录！");
         }
-        SysUserVo user = loadUser(list.getFirst().getUserId());
+        SysUserVo user = loadUser(list.getFirst().getUserId(), client);
         // 此处可根据登录用户的数据不同 自行创建 loginUser 属性不够用继承扩展就行了
         LoginUser loginUser = loginService.buildLoginUser(user);
         loginUser.setClientKey(client.getClientKey());
@@ -85,17 +85,20 @@ public class SocialAuthStrategy implements IAuthStrategy {
     }
 
     /**
-     * 根据用户ID加载用户，并校验账号状态是否允许登录。
+     * 根据用户ID加载用户，并校验账号类型是否匹配当前客户端、账号状态是否允许登录。
      *
      * @param userId 用户ID
+     * @param client 当前客户端配置
      * @return 用户信息
      */
-    private SysUserVo loadUser(Long userId) {
+    private SysUserVo loadUser(Long userId, SysClientVo client) {
         SysUserVo user = userMapper.selectVoById(userId);
         if (ObjectUtil.isNull(user)) {
             log.info("登录用户：{} 不存在.", "");
             throw new UserException("user.not.exists", "");
-        } else if (SystemConstants.DISABLE.equals(user.getStatus())) {
+        }
+        IAuthStrategy.checkUserType(user, client, "");
+        if (SystemConstants.DISABLE.equals(user.getStatus())) {
             log.info("登录用户：{} 已被停用.", "");
             throw new UserException("user.blocked", "");
         }

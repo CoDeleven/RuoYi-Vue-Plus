@@ -52,7 +52,9 @@ public class HolidaysOrderController extends BaseController {
     @SaCheckPermission("boxhilltravel_manager:order:list")
     @GetMapping("/list")
     public R<PageResult<HolidaysOrderVo>> list(HolidaysOrderBo bo, PageQuery pageQuery) {
-        if (pageQuery.getPageSize() != null && pageQuery.getPageSize() > MAX_LIST_PAGE_SIZE) {
+        // PageQuery defaults pageSize to Integer.MAX_VALUE when it's omitted entirely, so the
+        // cap must also apply to the null case, not just an explicit oversized value.
+        if (pageQuery.getPageSize() == null || pageQuery.getPageSize() > MAX_LIST_PAGE_SIZE) {
             pageQuery.setPageSize(MAX_LIST_PAGE_SIZE);
         }
         return R.ok(holidaysOrderService.queryPageList(bo, pageQuery));
