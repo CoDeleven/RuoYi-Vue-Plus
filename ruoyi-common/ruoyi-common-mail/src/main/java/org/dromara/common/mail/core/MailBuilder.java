@@ -45,6 +45,11 @@ public final class MailBuilder {
     private final List<String> bccs = new ArrayList<>();
 
     /**
+     * 回复地址列表。
+     */
+    private final List<String> replyTos = new ArrayList<>();
+
+    /**
      * 内嵌图片集合。
      */
     private final Map<String, InputStream> images = new LinkedHashMap<>();
@@ -224,6 +229,17 @@ public final class MailBuilder {
     }
 
     /**
+     * 设置回复地址，多个邮箱可使用逗号或分号分隔。
+     *
+     * @param addresses 回复地址
+     * @return 当前构建器
+     */
+    public MailBuilder replyTo(String addresses) {
+        this.replyTos.addAll(splitAddress(addresses));
+        return this;
+    }
+
+    /**
      * 设置邮件标题。
      *
      * @param subject 标题
@@ -324,6 +340,9 @@ public final class MailBuilder {
         }
         if (CollUtil.isNotEmpty(bccs)) {
             mail.setBccs(bccs.toArray(new String[0]));
+        }
+        if (CollUtil.isNotEmpty(replyTos)) {
+            mail.setReply(replyTos.toArray(new String[0]));
         }
         mail.setTitle(subject);
         mail.setContent(content);

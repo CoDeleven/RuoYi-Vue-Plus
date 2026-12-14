@@ -215,6 +215,13 @@ stripe:
   connect-timeout-ms: ${STRIPE_CONNECT_TIMEOUT_MS:30000}
   read-timeout-ms: ${STRIPE_READ_TIMEOUT_MS:80000}
 
+--- # Internal team notification emails (new enquiries, new paid bookings)
+boxhilltravel:
+  notify:
+    enabled: ${NOTIFY_ENABLED:true}
+    email: ${NOTIFY_EMAIL:boxhilltravel@gmail.com}
+    admin-url: ${NOTIFY_ADMIN_URL:}
+
 --- # 分布式锁 lock4j 全局配置
 lock4j:
   # 获取分布式锁超时时间，默认为 3000 毫秒

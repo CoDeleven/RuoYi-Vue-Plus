@@ -3,6 +3,7 @@ package com.boxhilltravel.customer.service.impl;
 import com.boxhilltravel.core.domain.CustomerContactUs;
 import com.boxhilltravel.core.domain.bo.CustomerContactUsBo;
 import com.boxhilltravel.core.mapper.CustomerContactUsMapper;
+import com.boxhilltravel.core.service.TeamNotificationService;
 import com.boxhilltravel.customer.service.ICustomerContactUsService;
 import lombok.RequiredArgsConstructor;
 import org.dromara.common.core.exception.ServiceException;
@@ -12,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 
 /**
  * Customer contact us service implementation.
@@ -21,8 +23,10 @@ import java.time.LocalDateTime;
 public class CustomerContactUsServiceImpl implements ICustomerContactUsService {
 
     private static final int READ_STATUS_UNREAD = 0;
+    private static final DateTimeFormatter SUBMIT_TIME_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
     private final CustomerContactUsMapper contactUsMapper;
+    private final TeamNotificationService teamNotificationService;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -38,7 +42,28 @@ public class CustomerContactUsServiceImpl implements ICustomerContactUsService {
         LocalDateTime now = LocalDateTime.now();
         add.setCreateTime(now);
         add.setUpdateTime(now);
-        return contactUsMapper.insert(add) > 0;
+        boolean saved = contactUsMapper.insert(add) > 0;
+        if (saved) {
+            notifyTeamOfNewEnquiry(add);
+        }
+        return saved;
+    }
+
+    private void notifyTeamOfNewEnquiry(CustomerContactUs contactUs) {
+        String subjectLine = StringUtils.isNotBlank(contactUs.getEnquiryType()) ? contactUs.getEnquiryType() : "General";
+        String subject = "New enquiry: " + StringUtils.blankToDefault(contactUs.getFullName(), "Unknown") + " – " + subjectLine;
+        StringBuilder html = new StringBuilder();
+        html.append("<p><strong>Name:</strong> ").append(StringUtils.blankToDefault(contactUs.getFullName(), "-")).append("</p>");
+        html.append("<p><strong>Email:</strong> ").append(StringUtils.blankToDefault(contactUs.getEmailAddress(), "-")).append("</p>");
+        html.append("<p><strong>Phone:</strong> ").append(StringUtils.blankToDefault(contactUs.getPhoneNumber(), "-")).append("</p>");
+        html.append("<p><strong>Source:</strong> ").append(StringUtils.blankToDefault(contactUs.getEnquiryType(), "-")).append("</p>");
+        html.append("<p><strong>Message:</strong><br>").append(StringUtils.blankToDefault(contactUs.getMessage(), "-").replace("\n", "<br>")).append("</p>");
+        html.append("<p><strong>Submitted:</strong> ").append(contactUs.getCreateTime().format(SUBMIT_TIME_FORMAT)).append("</p>");
+        String adminLink = teamNotificationService.adminUrl("boxhilltravel_manager/contact_us");
+        if (StringUtils.isNotBlank(adminLink)) {
+            html.append("<p><a href=\"").append(adminLink).append("\">View in admin</a></p>");
+        }
+        teamNotificationService.notifyTeam(subject, html.toString(), contactUs.getEmailAddress());
     }
 
     // email_address, phone_number and enquiry_type are NOT NULL columns, but only one contact

@@ -6,14 +6,17 @@ import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import com.baomidou.mybatisplus.spring.MybatisSqlSessionFactoryBean;
 import com.boxhilltravel.core.domain.HolidaysDeparture;
 import com.boxhilltravel.core.domain.HolidaysOrder;
+import com.boxhilltravel.core.domain.HolidaysOrderExtra;
 import com.boxhilltravel.core.domain.HolidaysOrderPayment;
 import com.boxhilltravel.core.domain.HolidaysOrderRefund;
 import com.boxhilltravel.core.domain.StripeWebhookEvent;
 import com.boxhilltravel.core.mapper.HolidaysDepartureMapper;
+import com.boxhilltravel.core.mapper.HolidaysOrderExtraMapper;
 import com.boxhilltravel.core.mapper.HolidaysOrderMapper;
 import com.boxhilltravel.core.mapper.HolidaysOrderPaymentMapper;
 import com.boxhilltravel.core.mapper.HolidaysOrderRefundMapper;
 import com.boxhilltravel.core.mapper.StripeWebhookEventMapper;
+import com.boxhilltravel.core.service.TeamNotificationService;
 import com.boxhilltravel.payment.config.StripeProperties;
 import com.boxhilltravel.payment.constant.PaymentStatus;
 import com.boxhilltravel.payment.constant.RefundStatus;
@@ -84,7 +87,7 @@ class StripePaymentRecoveryTest {
     private static final String SESSION_ID = "cs_test_expiration";
     private static final String INTENT_ID = "pi_test_expiration";
     private static final Class<?>[] ENTITIES = { HolidaysOrder.class, HolidaysOrderPayment.class,
-        HolidaysOrderRefund.class, HolidaysDeparture.class, StripeWebhookEvent.class };
+        HolidaysOrderRefund.class, HolidaysOrderExtra.class, HolidaysDeparture.class, StripeWebhookEvent.class };
     private static AnnotationConfigApplicationContext context;
     private JdbcTemplate db;
     private HolidaysOrderMapper orders;
@@ -512,10 +515,12 @@ class StripePaymentRecoveryTest {
             return new StripeRefundService(properties, client, self, currencies, orders, payments, refunds, clock);
         }
         @Bean
+        TeamNotificationService teamNotificationService() { return mock(TeamNotificationService.class); }
+        @Bean
         StripeWebhookService webhookService(StripeProperties properties, ObjectProvider<StripeWebhookService> self, StripePaymentService payments,
             StripeCurrencyResolver currencies, StripeRefundService refunds, StripeWebhookEventMapper events, HolidaysOrderMapper orders,
-            HolidaysOrderPaymentMapper paymentMapper, Clock clock) {
-            return new StripeWebhookService(properties, self, payments, currencies, refunds, events, orders, paymentMapper, clock);
+            HolidaysOrderPaymentMapper paymentMapper, HolidaysOrderExtraMapper extraMapper, TeamNotificationService teamNotificationService, Clock clock) {
+            return new StripeWebhookService(properties, self, payments, currencies, refunds, events, orders, paymentMapper, extraMapper, teamNotificationService, clock);
         }
         @Bean
         PaymentReservationScheduler reservationScheduler(HolidaysOrderMapper orders, StripePaymentService payments, StripeProperties properties, Clock clock) {
