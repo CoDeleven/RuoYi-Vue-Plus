@@ -11,6 +11,7 @@ import org.dromara.common.core.utils.MapstructUtils;
 import org.dromara.common.core.utils.StringUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.util.HtmlUtils;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -52,12 +53,14 @@ public class CustomerContactUsServiceImpl implements ICustomerContactUsService {
     private void notifyTeamOfNewEnquiry(CustomerContactUs contactUs) {
         String subjectLine = StringUtils.isNotBlank(contactUs.getEnquiryType()) ? contactUs.getEnquiryType() : "General";
         String subject = "New enquiry: " + StringUtils.blankToDefault(contactUs.getFullName(), "Unknown") + " – " + subjectLine;
+        // All of these are attacker-controlled (public, unauthenticated endpoint), so they must be
+        // HTML-escaped before going into the HTML email the team reads.
         StringBuilder html = new StringBuilder();
-        html.append("<p><strong>Name:</strong> ").append(StringUtils.blankToDefault(contactUs.getFullName(), "-")).append("</p>");
-        html.append("<p><strong>Email:</strong> ").append(StringUtils.blankToDefault(contactUs.getEmailAddress(), "-")).append("</p>");
-        html.append("<p><strong>Phone:</strong> ").append(StringUtils.blankToDefault(contactUs.getPhoneNumber(), "-")).append("</p>");
-        html.append("<p><strong>Source:</strong> ").append(StringUtils.blankToDefault(contactUs.getEnquiryType(), "-")).append("</p>");
-        html.append("<p><strong>Message:</strong><br>").append(StringUtils.blankToDefault(contactUs.getMessage(), "-").replace("\n", "<br>")).append("</p>");
+        html.append("<p><strong>Name:</strong> ").append(HtmlUtils.htmlEscape(StringUtils.blankToDefault(contactUs.getFullName(), "-"))).append("</p>");
+        html.append("<p><strong>Email:</strong> ").append(HtmlUtils.htmlEscape(StringUtils.blankToDefault(contactUs.getEmailAddress(), "-"))).append("</p>");
+        html.append("<p><strong>Phone:</strong> ").append(HtmlUtils.htmlEscape(StringUtils.blankToDefault(contactUs.getPhoneNumber(), "-"))).append("</p>");
+        html.append("<p><strong>Source:</strong> ").append(HtmlUtils.htmlEscape(StringUtils.blankToDefault(contactUs.getEnquiryType(), "-"))).append("</p>");
+        html.append("<p><strong>Message:</strong><br>").append(HtmlUtils.htmlEscape(StringUtils.blankToDefault(contactUs.getMessage(), "-")).replace("\n", "<br>")).append("</p>");
         html.append("<p><strong>Submitted:</strong> ").append(contactUs.getCreateTime().format(SUBMIT_TIME_FORMAT)).append("</p>");
         String adminLink = teamNotificationService.adminUrl("boxhilltravel_manager/contact_us");
         if (StringUtils.isNotBlank(adminLink)) {

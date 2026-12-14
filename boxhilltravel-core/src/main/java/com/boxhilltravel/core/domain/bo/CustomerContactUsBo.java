@@ -1,6 +1,7 @@
 package com.boxhilltravel.core.domain.bo;
 
 import com.boxhilltravel.core.domain.CustomerContactUs;
+import com.boxhilltravel.core.utils.ContactPreferenceValidator;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import io.github.linpeilie.annotations.AutoMapper;
@@ -99,6 +100,24 @@ public class CustomerContactUsBo implements Serializable {
     @AssertTrue(message = "Email address, phone number or messaging ID is required", groups = { AddGroup.class })
     public boolean isContactProvided() {
         return StringUtils.isNotBlank(emailAddress) || StringUtils.isNotBlank(phoneNumber) || StringUtils.isNotBlank(messagingId);
+    }
+
+    @JsonIgnore
+    @AssertTrue(message = "Messaging ID is required when a messaging app is selected", groups = { AddGroup.class })
+    public boolean isMessagingIdProvidedWhenAppSelected() {
+        return StringUtils.isBlank(messagingApp) || StringUtils.isNotBlank(messagingId);
+    }
+
+    @JsonIgnore
+    @AssertTrue(message = "A messaging app name is required when 'Other' is selected", groups = { AddGroup.class })
+    public boolean isMessagingAppNameProvidedWhenOther() {
+        return !"OTHER".equals(messagingApp) || StringUtils.isNotBlank(messagingAppName);
+    }
+
+    @JsonIgnore
+    @AssertTrue(message = "The preferred contact method needs a matching contact detail", groups = { AddGroup.class })
+    public boolean isPreferredContactMethodSatisfied() {
+        return ContactPreferenceValidator.isSatisfied(preferredContactMethod, emailAddress, phoneNumber, messagingApp);
     }
 
 }

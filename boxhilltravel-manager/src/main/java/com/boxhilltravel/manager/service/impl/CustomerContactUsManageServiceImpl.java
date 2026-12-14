@@ -23,7 +23,9 @@ import org.dromara.common.mail.core.MailBuilder;
 import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.common.mybatis.core.query.QueryBuilder;
 import org.dromara.common.satoken.utils.LoginHelper;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
@@ -47,6 +49,7 @@ public class CustomerContactUsManageServiceImpl implements ICustomerContactUsMan
     private final HolidaysContactUsReplyMapper replyMapper;
     private final NotifyProperties notifyProperties;
     private final MailProperties mailProperties;
+    private final ObjectProvider<CustomerContactUsManageServiceImpl> selfProvider;
 
     @Override
     public CustomerContactUsVo queryById(Long id) {
@@ -133,9 +136,19 @@ public class CustomerContactUsManageServiceImpl implements ICustomerContactUsMan
             log.warn("Failed to send contact-us reply, contactUsId={}", id, e);
             reply.setSendStatus(SEND_STATUS_FAILED);
             reply.setErrorMessage(StringUtils.substring(e.getMessage(), 0, 500));
-            replyMapper.insert(reply);
+            // In its own transaction so the failure record survives this method's own rollback.
+            selfProvider.getObject().recordFailedReply(reply);
             throw new ServiceException("Could not send the reply email. Please try again.");
         }
+    }
+
+    /**
+     * Persists a failed-reply audit row outside of the caller's transaction, so it survives
+     * even though {@link #sendReply} rolls back after re-throwing.
+     */
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void recordFailedReply(HolidaysContactUsReply reply) {
+        replyMapper.insert(reply);
     }
 
     @Override

@@ -2,17 +2,15 @@ package com.boxhilltravel.payment.service;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.boxhilltravel.core.domain.HolidaysOrder;
-import com.boxhilltravel.core.domain.HolidaysOrderExtra;
 import com.boxhilltravel.core.domain.HolidaysOrderPayment;
 import com.boxhilltravel.core.domain.StripeWebhookEvent;
-import com.boxhilltravel.core.mapper.HolidaysOrderExtraMapper;
 import com.boxhilltravel.core.mapper.HolidaysOrderMapper;
 import com.boxhilltravel.core.mapper.HolidaysOrderPaymentMapper;
 import com.boxhilltravel.core.mapper.StripeWebhookEventMapper;
-import com.boxhilltravel.core.service.TeamNotificationService;
 import com.boxhilltravel.payment.config.StripeProperties;
 import com.boxhilltravel.payment.constant.PaymentStatus;
 import com.boxhilltravel.payment.constant.WebhookStatus;
+import com.boxhilltravel.payment.event.OrderPaidEvent;
 import com.boxhilltravel.payment.util.MoneyMinorUnitConverter;
 import com.stripe.exception.SignatureVerificationException;
 import com.stripe.model.Event;
@@ -22,6 +20,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.StringUtils;
 import org.dromara.common.json.utils.JsonUtils;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
@@ -50,8 +49,7 @@ public class StripeWebhookService {
     private final StripeWebhookEventMapper eventMapper;
     private final HolidaysOrderMapper orderMapper;
     private final HolidaysOrderPaymentMapper paymentMapper;
-    private final HolidaysOrderExtraMapper extraMapper;
-    private final TeamNotificationService teamNotificationService;
+    private final ApplicationEventPublisher eventPublisher;
     private final Clock stripeClock;
 
     /**
@@ -228,39 +226,11 @@ public class StripeWebhookService {
             .set(HolidaysOrderPayment::getPaidTime, LocalDateTime.now(stripeClock))
             .eq(HolidaysOrderPayment::getId, payment.getId()));
         if (!late && updated > 0) {
-            notifyTeamOfNewBooking(order);
+            // Deferred to after this transaction commits, so a later failure in this same method
+            // can never cause the "new booking" email to go out for an order that got rolled back.
+            eventPublisher.publishEvent(new OrderPaidEvent(order.getId()));
         }
         return late ? refundService.enqueueLatePaymentRefund(orderId) : null;
-    }
-
-    private void notifyTeamOfNewBooking(HolidaysOrder order) {
-        String subject = "New booking " + order.getOrderNo() + ": " + StringUtils.defaultIfBlank(order.getTourName(), "Unknown tour")
-            + ", " + order.getDepartureDate();
-        StringBuilder html = new StringBuilder();
-        html.append("<p><strong>Order:</strong> ").append(order.getOrderNo()).append("</p>");
-        html.append("<p><strong>Tour:</strong> ").append(StringUtils.defaultIfBlank(order.getTourName(), "-"))
-            .append(" (departs ").append(order.getDepartureDate()).append(")</p>");
-        html.append("<p><strong>Lead traveller:</strong> ").append(StringUtils.defaultIfBlank(order.getContactName(), "-")).append("</p>");
-        html.append("<p><strong>Email:</strong> ").append(StringUtils.defaultIfBlank(order.getContactEmail(), "-")).append("</p>");
-        html.append("<p><strong>Phone:</strong> ").append(StringUtils.defaultIfBlank(order.getContactPhone(), "-")).append("</p>");
-        html.append("<p><strong>Travellers:</strong> ").append(order.getTravelerCount()).append("</p>");
-        List<HolidaysOrderExtra> extras = extraMapper.selectList(Wrappers.lambdaQuery(HolidaysOrderExtra.class)
-            .eq(HolidaysOrderExtra::getOrderId, order.getId())
-            .orderByAsc(HolidaysOrderExtra::getId));
-        if (!extras.isEmpty()) {
-            html.append("<p><strong>Extras:</strong><br>");
-            for (HolidaysOrderExtra extra : extras) {
-                html.append(StringUtils.defaultIfBlank(extra.getTitle(), extra.getExtraType()))
-                    .append(" x").append(extra.getQuantity()).append("<br>");
-            }
-            html.append("</p>");
-        }
-        html.append("<p><strong>Amount paid:</strong> ").append(order.getTotalAmount()).append(' ').append(order.getCurrency()).append("</p>");
-        String adminLink = teamNotificationService.adminUrl("boxhilltravel_manager/order");
-        if (StringUtils.isNotBlank(adminLink)) {
-            html.append("<p><a href=\"").append(adminLink).append("\">View in admin</a></p>");
-        }
-        teamNotificationService.notifyTeam(subject, html.toString(), order.getContactEmail());
     }
 
     private void markFailed(Map<String, Object> object) {

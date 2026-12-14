@@ -16,7 +16,6 @@ import org.dromara.common.core.constant.SystemConstants;
 import org.dromara.common.core.enums.UserType;
 import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.mail.config.properties.MailProperties;
-import org.dromara.common.mail.core.MailBuilder;
 import org.dromara.system.domain.SysUser;
 import org.dromara.system.domain.vo.SysUserVo;
 import org.dromara.system.mapper.SysUserMapper;
@@ -39,6 +38,7 @@ public class CustomerPasswordResetServiceImpl implements ICustomerPasswordResetS
     private final CustomerAuthProperties authProperties;
     private final NotifyProperties notifyProperties;
     private final MailProperties mailProperties;
+    private final CustomerPasswordResetMailer mailer;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -67,12 +67,7 @@ public class CustomerPasswordResetServiceImpl implements ICustomerPasswordResetS
         tokenMapper.insert(token);
 
         String link = notifyProperties.getSiteUrl() + "/reset-password?token=" + rawToken;
-        MailBuilder.of().to(email).subject("Reset your BoxHillTravel password").html(
-            "<p>We received a request to reset your BoxHillTravel password.</p>"
-                + "<p><a href=\"" + link + "\">Reset your password</a></p>"
-                + "<p>This link expires in " + authProperties.getPasswordResetTokenMinutes() + " minutes. "
-                + "If you didn't request this, you can ignore this email.</p>"
-        ).send();
+        mailer.sendResetEmail(email, link, authProperties.getPasswordResetTokenMinutes());
     }
 
     @Override

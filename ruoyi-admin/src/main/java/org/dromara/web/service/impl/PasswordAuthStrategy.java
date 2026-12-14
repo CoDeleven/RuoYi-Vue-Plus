@@ -11,6 +11,7 @@ import org.dromara.common.core.constant.Constants;
 import org.dromara.common.core.constant.GlobalConstants;
 import org.dromara.common.core.constant.SystemConstants;
 import org.dromara.common.core.enums.LoginType;
+import org.dromara.common.core.enums.UserType;
 import org.dromara.common.core.exception.user.CaptchaException;
 import org.dromara.common.core.exception.user.CaptchaExpireException;
 import org.dromara.common.core.exception.user.UserException;
@@ -74,7 +75,11 @@ public class PasswordAuthStrategy implements IAuthStrategy {
         LoginUser loginUser = loginService.buildLoginUser(user);
         loginUser.setClientKey(client.getClientKey());
         loginUser.setDeviceType(client.getDeviceType());
-        boolean rememberMe = Boolean.TRUE.equals(loginBody.getRememberMe());
+        // "Keep me signed in" only applies to the customer-facing app; other password-grant
+        // clients (admin/manager portals) always keep their configured client timeout, so a
+        // tampered request body can't widen a staff session.
+        boolean rememberMe = Boolean.TRUE.equals(loginBody.getRememberMe())
+            && UserType.APP_USER.getUserType().equals(user.getUserType());
         SaLoginParameter model = IAuthStrategy.buildLoginParameter(client, m -> {
             if (rememberMe) {
                 m.setTimeout(customerAuthProperties.getRememberMeTimeoutSeconds());

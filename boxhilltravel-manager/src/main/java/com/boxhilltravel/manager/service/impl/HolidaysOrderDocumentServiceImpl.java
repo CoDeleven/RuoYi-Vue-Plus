@@ -60,12 +60,22 @@ public class HolidaysOrderDocumentServiceImpl implements IHolidaysOrderDocumentS
     @Override
     public void remove(Long orderId, Long documentId) {
         requireOrder(orderId);
+        HolidaysOrderDocumentVo document = documentMapper.lambda()
+            .eq(HolidaysOrderDocument::getId, documentId)
+            .eq(HolidaysOrderDocument::getOrderId, orderId)
+            .voOne();
+        if (document == null) {
+            throw new ServiceException("Document not found");
+        }
         int rows = documentMapper.lambda()
             .eq(HolidaysOrderDocument::getId, documentId)
             .eq(HolidaysOrderDocument::getOrderId, orderId)
             .deleteCount();
         if (rows != 1) {
             throw new ServiceException("Document not found");
+        }
+        if (document.getOssId() != null) {
+            sysOssService.deleteWithValidByIds(List.of(document.getOssId()), true);
         }
     }
 
