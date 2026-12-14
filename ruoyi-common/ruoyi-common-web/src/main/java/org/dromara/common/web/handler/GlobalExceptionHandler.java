@@ -73,9 +73,13 @@ public class GlobalExceptionHandler {
      * 业务异常
      */
     @ExceptionHandler(ServiceException.class)
-    public R<Void> handleServiceException(ServiceException e, HttpServletRequest request) {
+    public R<Void> handleServiceException(ServiceException e, HttpServletRequest request, HttpServletResponse response) {
         log.error(e.getMessage());
         Integer code = e.getCode();
+        if (isPublicApi(request)) {
+            response.setStatus(HttpStatus.HTTP_BAD_REQUEST);
+            return R.fail(HttpStatus.HTTP_BAD_REQUEST, e.getMessage());
+        }
         return ObjectUtil.isNotNull(code) ? R.fail(code, e.getMessage()) : R.fail(e.getMessage());
     }
 
@@ -121,8 +125,12 @@ public class GlobalExceptionHandler {
      * 业务异常
      */
     @ExceptionHandler(BaseException.class)
-    public R<Void> handleBaseException(BaseException e, HttpServletRequest request) {
+    public R<Void> handleBaseException(BaseException e, HttpServletRequest request, HttpServletResponse response) {
         log.error(e.getMessage());
+        if (isPublicApi(request)) {
+            response.setStatus(HttpStatus.HTTP_BAD_REQUEST);
+            return R.fail(HttpStatus.HTTP_BAD_REQUEST, e.getMessage());
+        }
         return R.fail(e.getMessage());
     }
 
@@ -130,9 +138,13 @@ public class GlobalExceptionHandler {
      * 请求路径中缺少必需的路径变量
      */
     @ExceptionHandler(MissingPathVariableException.class)
-    public R<Void> handleMissingPathVariableException(MissingPathVariableException e, HttpServletRequest request) {
+    public R<Void> handleMissingPathVariableException(MissingPathVariableException e, HttpServletRequest request, HttpServletResponse response) {
         String requestURI = request.getRequestURI();
         log.error("请求路径中缺少必需的路径变量'{}',发生系统异常.", requestURI);
+        if (isPublicApi(request)) {
+            response.setStatus(HttpStatus.HTTP_BAD_REQUEST);
+            return R.fail(HttpStatus.HTTP_BAD_REQUEST, String.format("Missing required path parameter [%s].", e.getVariableName()));
+        }
         return R.fail(String.format("请求路径中缺少必需的路径变量[%s]", e.getVariableName()));
     }
 
@@ -140,9 +152,13 @@ public class GlobalExceptionHandler {
      * 请求参数类型不匹配
      */
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
-    public R<Void> handleMethodArgumentTypeMismatchException(MethodArgumentTypeMismatchException e, HttpServletRequest request) {
+    public R<Void> handleMethodArgumentTypeMismatchException(MethodArgumentTypeMismatchException e, HttpServletRequest request, HttpServletResponse response) {
         String requestURI = request.getRequestURI();
         log.error("请求参数类型不匹配'{}',发生系统异常.", requestURI);
+        if (isPublicApi(request)) {
+            response.setStatus(HttpStatus.HTTP_BAD_REQUEST);
+            return R.fail(HttpStatus.HTTP_BAD_REQUEST, String.format("Parameter [%s] must be of type '%s'.", e.getName(), e.getRequiredType() == null ? "unknown" : e.getRequiredType().getSimpleName()));
+        }
         return R.fail(String.format("请求参数类型不匹配，参数[%s]要求类型为：'%s'，但输入值为：'%s'", e.getName(), e.getRequiredType().getName(), e.getValue()));
     }
 
@@ -187,10 +203,14 @@ public class GlobalExceptionHandler {
      * 拦截未知的运行时异常
      */
     @ExceptionHandler(RuntimeException.class)
-    public R<Void> handleRuntimeException(RuntimeException e, HttpServletRequest request) {
+    public R<Void> handleRuntimeException(RuntimeException e, HttpServletRequest request, HttpServletResponse response) {
         String requestURI = request.getRequestURI();
         String errorId = RandomUtil.randomNumbers(8);
         log.error("请求地址'{}',发生未知异常, 错误编号: {}", requestURI, errorId, e);
+        if (isPublicApi(request)) {
+            response.setStatus(HttpStatus.HTTP_INTERNAL_ERROR);
+            return R.fail(HttpStatus.HTTP_INTERNAL_ERROR, "Something went wrong. Please try again. [Error: " + errorId + "]");
+        }
         return R.fail("发生未知异常，请联系管理员 [错误编号: " + errorId + "]");
     }
 
@@ -198,10 +218,14 @@ public class GlobalExceptionHandler {
      * 系统异常
      */
     @ExceptionHandler(Exception.class)
-    public R<Void> handleException(Exception e, HttpServletRequest request) {
+    public R<Void> handleException(Exception e, HttpServletRequest request, HttpServletResponse response) {
         String requestURI = request.getRequestURI();
         String errorId = RandomUtil.randomNumbers(8);
         log.error("请求地址'{}',发生系统异常, 错误编号: {}", requestURI, errorId, e);
+        if (isPublicApi(request)) {
+            response.setStatus(HttpStatus.HTTP_INTERNAL_ERROR);
+            return R.fail(HttpStatus.HTTP_INTERNAL_ERROR, "Something went wrong. Please try again. [Error: " + errorId + "]");
+        }
         return R.fail("发生系统异常，请联系管理员 [错误编号: " + errorId + "]");
     }
 
@@ -209,9 +233,13 @@ public class GlobalExceptionHandler {
      * 自定义验证异常
      */
     @ExceptionHandler(BindException.class)
-    public R<Void> handleBindException(BindException e) {
+    public R<Void> handleBindException(BindException e, HttpServletRequest request, HttpServletResponse response) {
         log.error(e.getMessage());
         String message = StreamUtils.join(e.getAllErrors(), DefaultMessageSourceResolvable::getDefaultMessage, ", ");
+        if (isPublicApi(request)) {
+            response.setStatus(HttpStatus.HTTP_BAD_REQUEST);
+            return R.fail(HttpStatus.HTTP_BAD_REQUEST, message);
+        }
         return R.fail(message);
     }
 
@@ -219,9 +247,13 @@ public class GlobalExceptionHandler {
      * 自定义验证异常
      */
     @ExceptionHandler(ConstraintViolationException.class)
-    public R<Void> constraintViolationException(ConstraintViolationException e) {
+    public R<Void> constraintViolationException(ConstraintViolationException e, HttpServletRequest request, HttpServletResponse response) {
         log.error(e.getMessage());
         String message = StreamUtils.join(e.getConstraintViolations(), ConstraintViolation::getMessage, ", ");
+        if (isPublicApi(request)) {
+            response.setStatus(HttpStatus.HTTP_BAD_REQUEST);
+            return R.fail(HttpStatus.HTTP_BAD_REQUEST, message);
+        }
         return R.fail(message);
     }
 
@@ -229,9 +261,13 @@ public class GlobalExceptionHandler {
      * 自定义验证异常
      */
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public R<Void> handleMethodArgumentNotValidException(MethodArgumentNotValidException e) {
+    public R<Void> handleMethodArgumentNotValidException(MethodArgumentNotValidException e, HttpServletRequest request, HttpServletResponse response) {
         log.error(e.getMessage());
         String message = StreamUtils.join(e.getBindingResult().getAllErrors(), DefaultMessageSourceResolvable::getDefaultMessage, ", ");
+        if (isPublicApi(request)) {
+            response.setStatus(HttpStatus.HTTP_BAD_REQUEST);
+            return R.fail(HttpStatus.HTTP_BAD_REQUEST, message);
+        }
         return R.fail(message);
     }
 
@@ -239,9 +275,13 @@ public class GlobalExceptionHandler {
      * 方法参数校验异常 用于处理 @Validated 注解
      */
     @ExceptionHandler(HandlerMethodValidationException.class)
-    public R<Void> handlerMethodValidationException(HandlerMethodValidationException e) {
+    public R<Void> handlerMethodValidationException(HandlerMethodValidationException e, HttpServletRequest request, HttpServletResponse response) {
         log.error(e.getMessage());
         String message = StreamUtils.join(e.getAllErrors(), MessageSourceResolvable::getDefaultMessage, ", ");
+        if (isPublicApi(request)) {
+            response.setStatus(HttpStatus.HTTP_BAD_REQUEST);
+            return R.fail(HttpStatus.HTTP_BAD_REQUEST, message);
+        }
         return R.fail(message);
     }
 
@@ -250,9 +290,13 @@ public class GlobalExceptionHandler {
      * 可能是请求体格式非法，也可能是服务端反序列化失败
      */
     @ExceptionHandler(JsonParseException.class)
-    public R<Void> handleJsonParseException(JsonParseException e, HttpServletRequest request) {
+    public R<Void> handleJsonParseException(JsonParseException e, HttpServletRequest request, HttpServletResponse response) {
         String requestURI = request.getRequestURI();
         log.error("请求地址'{}' 发生 JSON 解析异常: {}", requestURI, e.getMessage());
+        if (isPublicApi(request)) {
+            response.setStatus(HttpStatus.HTTP_BAD_REQUEST);
+            return R.fail(HttpStatus.HTTP_BAD_REQUEST, "Request body is not valid JSON.");
+        }
         return R.fail(HttpStatus.HTTP_BAD_REQUEST, "请求数据格式错误");
     }
 
@@ -260,8 +304,12 @@ public class GlobalExceptionHandler {
      * 请求体读取异常（通常是请求参数格式非法、字段类型不匹配等）
      */
     @ExceptionHandler(HttpMessageNotReadableException.class)
-    public R<Void> handleHttpMessageNotReadableException(HttpMessageNotReadableException e, HttpServletRequest request) {
+    public R<Void> handleHttpMessageNotReadableException(HttpMessageNotReadableException e, HttpServletRequest request, HttpServletResponse response) {
         log.error("请求地址'{}', 参数解析失败: {}", request.getRequestURI(), e.getMessage());
+        if (isPublicApi(request)) {
+            response.setStatus(HttpStatus.HTTP_BAD_REQUEST);
+            return R.fail(HttpStatus.HTTP_BAD_REQUEST, "Request data is malformed. Please check the fields you sent.");
+        }
         return R.fail(HttpStatus.HTTP_BAD_REQUEST, "请求参数格式错误");
     }
 
