@@ -69,6 +69,26 @@ public class HolidaysTourSearchServiceImpl implements IHolidaysTourSearchService
     }
 
     @Override
+    public int rebuildAllTourSearch() {
+        List<Long> tourIds = tourMapper.selectList(Wrappers.lambdaQuery(HolidaysTour.class)
+                .select(HolidaysTour::getId)
+                .isNull(HolidaysTour::getDeletedAt))
+            .stream()
+            .map(HolidaysTour::getId)
+            .filter(Objects::nonNull)
+            .toList();
+        for (Long tourId : tourIds) {
+            rebuildTourSearch(tourId);
+        }
+        // Rows of tours that were deleted (or no longer exist) would keep matching old names
+        if (!tourIds.isEmpty()) {
+            tourSearchMapper.delete(Wrappers.lambdaQuery(HolidaysTourSearch.class)
+                .notIn(HolidaysTourSearch::getTourId, tourIds));
+        }
+        return tourIds.size();
+    }
+
+    @Override
     public void deleteTourSearch(Long tourId) {
         if (tourId != null) {
             tourSearchMapper.deleteById(tourId);

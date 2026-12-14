@@ -30,6 +30,7 @@ import org.dromara.common.core.domain.R;
 import org.dromara.common.core.validate.AddGroup;
 import org.dromara.common.core.validate.EditGroup;
 import com.boxhilltravel.manager.service.IHolidaysTourImportService;
+import com.boxhilltravel.manager.service.IHolidaysTourSearchService;
 import com.boxhilltravel.manager.service.IHolidaysTourService;
 import org.dromara.common.core.domain.PageResult;
 import jakarta.servlet.http.HttpServletResponse;
@@ -48,6 +49,7 @@ public class HolidaysTourController extends BaseController {
 
     private final IHolidaysTourService holidaysTourService;
     private final IHolidaysTourImportService holidaysTourImportService;
+    private final IHolidaysTourSearchService holidaysTourSearchService;
 
     /**
      * 查询线路管理列表
@@ -162,6 +164,18 @@ public class HolidaysTourController extends BaseController {
         }
     }
 
+    /**
+     * 重建所有线路的搜索快照（目的地改名后运行一次）
+     * Rebuild the website search text of every tour, e.g. after destination names were cleaned up.
+     * Returns the number of tours rebuilt.
+     */
+    @SaCheckPermission("boxhilltravel_manager:tour:edit")
+    @Log(title = "Tour search rebuild", businessType = BusinessType.UPDATE)
+    @RepeatSubmit()
+    @PostMapping("/search/rebuild")
+    public R<Integer> rebuildSearch() {
+        return R.ok(holidaysTourSearchService.rebuildAllTourSearch());
+    }
 
     @Resource
     private TourImageMigrationService migrationService;

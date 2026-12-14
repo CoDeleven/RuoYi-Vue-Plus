@@ -312,6 +312,10 @@ public class HolidaysDestinationCustomerServiceImpl implements IHolidaysDestinat
             .eq(HolidaysDestination::getNameEn, destinationNameEn)
             .eq(HolidaysDestination::getStatus, 1L)
             .isNull(HolidaysDestination::getDeletedAt)
+            // A city may share its English name with a country (Singapore, Hong Kong, Luxembourg):
+            // the country page must always find the country, so continents and countries come first
+            .orderByAsc(HolidaysDestination::getLevel)
+            .orderByAsc(HolidaysDestination::getId)
             .last("limit 1"));
     }
 
