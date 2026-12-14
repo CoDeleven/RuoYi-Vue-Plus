@@ -221,6 +221,7 @@ boxhilltravel:
     enabled: ${NOTIFY_ENABLED:true}
     email: ${NOTIFY_EMAIL:boxhilltravel@gmail.com}
     admin-url: ${NOTIFY_ADMIN_URL:}
+    reply-from-email: ${NOTIFY_REPLY_FROM_EMAIL:info@boxhilltravel.com}
 
 --- # 分布式锁 lock4j 全局配置
 lock4j:

@@ -2,7 +2,9 @@ package com.boxhilltravel.manager.controller;
 
 import cn.dev33.satoken.annotation.SaCheckPermission;
 import com.boxhilltravel.core.domain.bo.CustomerContactUsBo;
+import com.boxhilltravel.core.domain.bo.CustomerContactUsReplyBo;
 import com.boxhilltravel.core.domain.vo.CustomerContactUsVo;
+import com.boxhilltravel.core.domain.vo.HolidaysContactUsReplyVo;
 import com.boxhilltravel.manager.service.ICustomerContactUsManageService;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
@@ -19,6 +21,7 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -62,6 +65,22 @@ public class CustomerContactUsController extends BaseController {
     @DeleteMapping("/{ids}")
     public R<Void> remove(@NotEmpty(message = "Contact us record ids are required") @PathVariable Long[] ids) {
         return toAjax(contactUsManageService.deleteWithValidByIds(List.of(ids), true));
+    }
+
+    @SaCheckPermission("boxhilltravel_manager:contact_us:reply")
+    @Log(title = "Contact Us", businessType = BusinessType.UPDATE)
+    @RepeatSubmit
+    @PostMapping("/{id}/reply")
+    public R<Void> reply(@NotNull(message = "Contact us record id is required") @PathVariable Long id,
+                          @Validated @RequestBody CustomerContactUsReplyBo bo) {
+        contactUsManageService.sendReply(id, bo);
+        return R.ok();
+    }
+
+    @SaCheckPermission("boxhilltravel_manager:contact_us:query")
+    @GetMapping("/{id}/replies")
+    public R<List<HolidaysContactUsReplyVo>> replies(@NotNull(message = "Contact us record id is required") @PathVariable Long id) {
+        return R.ok(contactUsManageService.listReplies(id));
     }
 
     @Data

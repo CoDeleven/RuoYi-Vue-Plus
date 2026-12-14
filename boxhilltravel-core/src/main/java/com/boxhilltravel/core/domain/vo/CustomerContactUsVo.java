@@ -4,6 +4,8 @@ import com.boxhilltravel.core.domain.CustomerContactUs;
 import io.github.linpeilie.annotations.AutoMapper;
 import lombok.Data;
 import org.dromara.common.core.utils.StringUtils;
+import org.dromara.common.translation.annotation.Translation;
+import org.dromara.common.translation.constant.TransConstant;
 
 import java.io.Serial;
 import java.io.Serializable;
@@ -37,6 +39,13 @@ public class CustomerContactUsVo implements Serializable {
 
     private LocalDateTime readTime;
 
+    private LocalDateTime lastRepliedAt;
+
+    private Long repliedBy;
+
+    @Translation(type = TransConstant.USER_ID_TO_NICKNAME, mapper = "repliedBy")
+    private String repliedByName;
+
     private LocalDateTime createTime;
 
     private LocalDateTime updateTime;
@@ -47,6 +56,10 @@ public class CustomerContactUsVo implements Serializable {
 
     public boolean isRead() {
         return Integer.valueOf(1).equals(readStatus);
+    }
+
+    public boolean isReplied() {
+        return lastRepliedAt != null;
     }
 
     public boolean hasMessage() {

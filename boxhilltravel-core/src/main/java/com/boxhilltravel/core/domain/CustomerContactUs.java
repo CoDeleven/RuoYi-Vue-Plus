@@ -41,6 +41,10 @@ public class CustomerContactUs {
 
     private LocalDateTime readTime;
 
+    private LocalDateTime lastRepliedAt;
+
+    private Long repliedBy;
+
     /**
      * 创建时间
      */

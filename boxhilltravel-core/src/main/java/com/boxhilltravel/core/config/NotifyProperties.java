@@ -22,4 +22,9 @@ public class NotifyProperties {
      */
     private String adminUrl = "";
 
+    /**
+     * From/reply-to address used when staff reply to a customer message directly (shared inbox).
+     */
+    private String replyFromEmail = "info@boxhilltravel.com";
+
 }
