@@ -84,6 +84,16 @@ public class HolidaysOrder extends BaseEntity {
 
     private String contactCountry;
 
+    private String contactMessagingApp;
+
+    private String contactMessagingAppName;
+
+    private String contactMessagingId;
+
+    private String contactPreferredMethod;
+
+    private String contactBestTime;
+
     private Boolean termsAccepted;
 
     private String remark;

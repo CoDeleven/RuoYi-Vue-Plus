@@ -34,6 +34,16 @@ public class CustomerContactInfoVo implements Serializable {
 
     private String phone;
 
+    private String messagingApp;
+
+    private String messagingAppName;
+
+    private String messagingId;
+
+    private String preferredContactMethod;
+
+    private String bestContactTime;
+
     private LocalDateTime createdAt;
 
     private LocalDateTime updatedAt;

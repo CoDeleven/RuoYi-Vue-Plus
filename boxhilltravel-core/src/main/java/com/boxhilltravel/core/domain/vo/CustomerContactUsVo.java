@@ -46,6 +46,16 @@ public class CustomerContactUsVo implements Serializable {
     @Translation(type = TransConstant.USER_ID_TO_NICKNAME, mapper = "repliedBy")
     private String repliedByName;
 
+    private String messagingApp;
+
+    private String messagingAppName;
+
+    private String messagingId;
+
+    private String preferredContactMethod;
+
+    private String bestContactTime;
+
     private LocalDateTime createTime;
 
     private LocalDateTime updateTime;

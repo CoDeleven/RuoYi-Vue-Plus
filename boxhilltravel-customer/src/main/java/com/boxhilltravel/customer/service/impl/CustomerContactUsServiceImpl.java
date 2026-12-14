@@ -74,5 +74,12 @@ public class CustomerContactUsServiceImpl implements ICustomerContactUsService {
         add.setPhoneNumber(StringUtils.blankToDefault(StringUtils.trim(add.getPhoneNumber()), ""));
         add.setEnquiryType(StringUtils.blankToDefault(StringUtils.trim(add.getEnquiryType()), ""));
         add.setMessage(StringUtils.trim(add.getMessage()));
+        String messagingApp = StringUtils.blankToDefault(StringUtils.trim(add.getMessagingApp()), null);
+        add.setMessagingApp(messagingApp);
+        // Clear the app name/ID when no app is selected, so a cleared app doesn't leave a stale ID behind
+        add.setMessagingAppName(messagingApp == null ? null : StringUtils.trim(add.getMessagingAppName()));
+        add.setMessagingId(messagingApp == null ? null : StringUtils.trim(add.getMessagingId()));
+        add.setPreferredContactMethod(StringUtils.blankToDefault(StringUtils.trim(add.getPreferredContactMethod()), null));
+        add.setBestContactTime(StringUtils.blankToDefault(StringUtils.trim(add.getBestContactTime()), null));
     }
 }

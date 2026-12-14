@@ -2,6 +2,7 @@ package com.boxhilltravel.customer.service.impl;
 
 import cn.hutool.core.util.RandomUtil;
 import cn.hutool.crypto.digest.BCrypt;
+import com.boxhilltravel.core.constant.ContactPreferenceConstants;
 import com.boxhilltravel.core.domain.CustomerContactInfo;
 import com.boxhilltravel.core.domain.CustomerProfile;
 import com.boxhilltravel.core.mapper.CustomerContactInfoMapper;
@@ -287,6 +288,13 @@ public class CustomerAccountServiceImpl implements ICustomerAccountService {
         if (StringUtils.isNotBlank(email) && !CONTACT_EMAIL_PATTERN.matcher(email).matches()) throw new ServiceException("Invalid contact email format");
         info.setContactEmail(email);
         info.setPhone(normalizeText(req.getPhone(), 32, "Phone"));
+        String messagingApp = normalizeText(req.getMessagingApp(), 20, "Messaging app");
+        info.setMessagingApp(messagingApp);
+        // Clear the app name/ID when no app is selected, so a cleared app doesn't leave a stale ID behind
+        info.setMessagingAppName(messagingApp == null ? null : normalizeText(req.getMessagingAppName(), 30, "Messaging app name"));
+        info.setMessagingId(messagingApp == null ? null : normalizeText(req.getMessagingId(), 60, "Messaging ID"));
+        info.setPreferredContactMethod(StringUtils.blankToDefault(normalizeText(req.getPreferredContactMethod(), 20, "Preferred contact method"), ContactPreferenceConstants.DEFAULT_PREFERRED_CONTACT_METHOD));
+        info.setBestContactTime(normalizeText(req.getBestContactTime(), 20, "Best contact time"));
         return info;
     }
 
@@ -300,6 +308,11 @@ public class CustomerAccountServiceImpl implements ICustomerAccountService {
         vo.setCountry(info.getCountry());
         vo.setContactEmail(info.getContactEmail());
         vo.setPhone(info.getPhone());
+        vo.setMessagingApp(info.getMessagingApp());
+        vo.setMessagingAppName(info.getMessagingAppName());
+        vo.setMessagingId(info.getMessagingId());
+        vo.setPreferredContactMethod(info.getPreferredContactMethod());
+        vo.setBestContactTime(info.getBestContactTime());
         return vo;
     }
 

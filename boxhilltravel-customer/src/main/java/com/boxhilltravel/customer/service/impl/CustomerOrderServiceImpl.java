@@ -2,6 +2,7 @@ package com.boxhilltravel.customer.service.impl;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.boxhilltravel.core.constant.ContactPreferenceConstants;
 import com.boxhilltravel.core.domain.HolidaysDeparture;
 import com.boxhilltravel.core.domain.HolidaysOrder;
 import com.boxhilltravel.core.domain.HolidaysOrderExtra;
@@ -191,6 +192,13 @@ public class CustomerOrderServiceImpl implements ICustomerOrderService {
         order.setContactRegion(StringUtils.trim(contact.getRegion()));
         order.setContactPostalCode(StringUtils.trim(contact.getPostalCode()));
         order.setContactCountry(StringUtils.trim(contact.getCountry()));
+        String messagingApp = StringUtils.blankToDefault(StringUtils.trim(contact.getMessagingApp()), null);
+        order.setContactMessagingApp(messagingApp);
+        // Clear the app name/ID when no app is selected, so a cleared app doesn't leave a stale ID behind
+        order.setContactMessagingAppName(messagingApp == null ? null : StringUtils.trim(contact.getMessagingAppName()));
+        order.setContactMessagingId(messagingApp == null ? null : StringUtils.trim(contact.getMessagingId()));
+        order.setContactPreferredMethod(StringUtils.blankToDefault(StringUtils.trim(contact.getPreferredContactMethod()), ContactPreferenceConstants.DEFAULT_PREFERRED_CONTACT_METHOD));
+        order.setContactBestTime(StringUtils.trim(contact.getBestContactTime()));
     }
 
     private void insertTravelers(Long orderId, List<CreateOrderBo.TravelerBo> travelers) {

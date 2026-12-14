@@ -170,6 +170,7 @@ public class CustomerContactUsManageServiceImpl implements ICustomerContactUsMan
             .likeIfText(CustomerContactUs::getMessage, query.getMessage())
             .likeIfText(CustomerContactUs::getIpAddress, query.getIpAddress())
             .eqIfPresent(CustomerContactUs::getReadStatus, query.getReadStatus())
+            .eqIfPresent(CustomerContactUs::getPreferredContactMethod, query.getPreferredContactMethod())
             .betweenParams(CustomerContactUs::getCreateTime, query.getParams(), "beginTime", "endTime")
             .orderByDesc(CustomerContactUs::getCreateTime)
             .orderByDesc(CustomerContactUs::getId)
