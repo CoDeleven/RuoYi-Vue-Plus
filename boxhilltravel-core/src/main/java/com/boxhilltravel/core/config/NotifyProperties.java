@@ -27,4 +27,9 @@ public class NotifyProperties {
      */
     private String replyFromEmail = "info@boxhilltravel.com";
 
+    /**
+     * Public website base URL, used to build links in customer-facing emails (e.g. emailed itineraries).
+     */
+    private String siteUrl = "https://boxhilltravel.com";
+
 }
