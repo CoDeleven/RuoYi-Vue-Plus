@@ -311,6 +311,8 @@ public class HolidaysTourCustomerServiceImpl implements IHolidaysTourCustomerSer
         vo.setTitle(activity.getTitle());
         vo.setDescription(activity.getDescription());
         vo.setShowInPreview(Long.valueOf(1L).equals(activity.getShowInPreview()));
+        vo.setIsOptional(Boolean.TRUE.equals(activity.getIsOptional()));
+        vo.setOptionalPriceNote(activity.getOptionalPriceNote());
         if (StringUtils.isNotBlank(activity.getSubtitle())) {
             vo.setSubtitle(JsonUtils.parseArray(activity.getSubtitle(), String.class));
         }
