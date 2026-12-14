@@ -30,4 +30,9 @@ public class PasswordLoginBody extends LoginBody {
 //    @Pattern(regexp = RegexConstants.PASSWORD, message = "{user.password.format.valid}")
     private String password;
 
+    /**
+     * "Keep me signed in": when true, issue a longer-lived session token.
+     */
+    private Boolean rememberMe;
+
 }

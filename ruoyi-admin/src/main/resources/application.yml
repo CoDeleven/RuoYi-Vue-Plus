@@ -223,6 +223,9 @@ boxhilltravel:
     admin-url: ${NOTIFY_ADMIN_URL:}
     reply-from-email: ${NOTIFY_REPLY_FROM_EMAIL:info@boxhilltravel.com}
     site-url: ${NOTIFY_SITE_URL:https://boxhilltravel.com}
+  auth:
+    remember-me-timeout-seconds: ${AUTH_REMEMBER_ME_TIMEOUT_SECONDS:2592000}
+    password-reset-token-minutes: ${AUTH_PASSWORD_RESET_TOKEN_MINUTES:30}
 
 --- # 分布式锁 lock4j 全局配置
 lock4j:

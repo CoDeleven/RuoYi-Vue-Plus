@@ -1,7 +1,9 @@
 package com.boxhilltravel.customer.controller;
 
+import com.boxhilltravel.core.domain.vo.HolidaysOrderDocumentVo;
 import com.boxhilltravel.core.domain.vo.HolidaysOrderVo;
 import com.boxhilltravel.customer.domain.bo.CreateOrderBo;
+import com.boxhilltravel.customer.domain.vo.HolidaysOrderReceiptVo;
 import com.boxhilltravel.customer.domain.vo.OrderListItemVo;
 import com.boxhilltravel.customer.service.ICustomerOrderService;
 import com.boxhilltravel.payment.domain.vo.PaymentCheckoutVo;
@@ -23,6 +25,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
 
 /**
  * Customer order API.
@@ -59,6 +63,16 @@ public class CustomerOrderApi extends BaseController {
     @GetMapping("/my")
     public R<PageResult<OrderListItemVo>> my(PageQuery pageQuery, @RequestParam(required = false) Integer status) {
         return R.ok(customerOrderService.queryMyOrders(pageQuery, status));
+    }
+
+    @GetMapping("/{id}/documents")
+    public R<List<HolidaysOrderDocumentVo>> documents(@NotNull(message = "Order id is required") @PathVariable Long id) {
+        return R.ok(customerOrderService.listDocuments(id));
+    }
+
+    @GetMapping("/{id}/receipt")
+    public R<HolidaysOrderReceiptVo> receipt(@NotNull(message = "Order id is required") @PathVariable Long id) {
+        return R.ok(customerOrderService.receipt(id));
     }
 
 }

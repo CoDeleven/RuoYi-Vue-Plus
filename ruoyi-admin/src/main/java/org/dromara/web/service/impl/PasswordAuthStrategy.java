@@ -4,6 +4,7 @@ import cn.dev33.satoken.stp.StpUtil;
 import cn.dev33.satoken.stp.parameter.SaLoginParameter;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.crypto.digest.BCrypt;
+import com.boxhilltravel.core.config.CustomerAuthProperties;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.dromara.common.core.constant.Constants;
@@ -44,6 +45,7 @@ public class PasswordAuthStrategy implements IAuthStrategy {
     private final CaptchaProperties captchaProperties;
     private final SysLoginService loginService;
     private final SysUserMapper userMapper;
+    private final CustomerAuthProperties customerAuthProperties;
 
     /**
      * 执行账号密码登录，并按客户端配置生成访问令牌。
@@ -72,7 +74,12 @@ public class PasswordAuthStrategy implements IAuthStrategy {
         LoginUser loginUser = loginService.buildLoginUser(user);
         loginUser.setClientKey(client.getClientKey());
         loginUser.setDeviceType(client.getDeviceType());
-        SaLoginParameter model = IAuthStrategy.buildLoginParameter(client);
+        boolean rememberMe = Boolean.TRUE.equals(loginBody.getRememberMe());
+        SaLoginParameter model = IAuthStrategy.buildLoginParameter(client, m -> {
+            if (rememberMe) {
+                m.setTimeout(customerAuthProperties.getRememberMeTimeoutSeconds());
+            }
+        });
         // 生成token
         LoginHelper.login(loginUser, model);
 
