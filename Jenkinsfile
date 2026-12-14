@@ -21,7 +21,7 @@ pipeline {
     agent any
 
     parameters {
-        string(name: 'GIT_BRANCH', defaultValue: 'bohilltravel_6.X_dev',
+        string(name: 'GIT_BRANCH', defaultValue: 'bohilltravel_6.X_prod',
                description: '要构建的分支')
         string(name: 'GIT_REPO_URL', defaultValue: 'https://github.com/CoDeleven/RuoYi-Vue-Plus.git',
                description: '仓库地址；国内服务器拉不动 GitHub 时可换成 Gitee/镜像地址')
