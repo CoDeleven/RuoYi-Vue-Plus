@@ -65,6 +65,18 @@ public class CustomerContactUsBo implements Serializable {
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private String turnstileToken;
 
+    /**
+     * Honeypot: hidden input on the website forms that people never fill in. Optional; only checked, never stored
+     */
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    private String website;
+
+    /**
+     * Time the page showed the form (epoch milliseconds, set by the page). Optional; only checked, never stored
+     */
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    private Long formStartedAt;
+
     private Map<String, Object> params = new HashMap<>();
 
     // Trimmed on the way in, so a stray space doesn't fail the format checks

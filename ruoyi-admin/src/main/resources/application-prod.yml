@@ -341,3 +341,15 @@ justauth:
         - openid
         - email
         - profile
+
+--- # 后台登录图片验证码（官网前台客户端 boxhilltravel_h5 免验证码，只能登录前台客户账号）
+captcha:
+  enable: ${CAPTCHA_ENABLED:true}
+  exempt-client-ids: ${CAPTCHA_EXEMPT_CLIENT_IDS:boxhilltravel_h5}
+
+--- # 官网表单安全（Turnstile）
+# required=true 时“失败即拒绝”：没有 TURNSTILE_SECRET_KEY 或 token 缺失/无效都会拒绝联系表单。
+# ⚠️ 官网还没配置 NUXT_PUBLIC_TURNSTILE_SITE_KEY 时必须设置 TURNSTILE_REQUIRED=false，否则所有联系/询价表单都会失败。
+# 密钥只通过环境变量 TURNSTILE_SECRET_KEY 提供，不要写进仓库。
+turnstile:
+  required: ${TURNSTILE_REQUIRED:true}

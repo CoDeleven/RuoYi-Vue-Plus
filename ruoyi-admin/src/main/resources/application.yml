@@ -29,6 +29,8 @@ captcha:
   numberLength: 1
   # 字符验证码长度
   charLength: 4
+  # 免图片验证码的客户端 id（逗号分隔），只允许 app_user 前台客户账号通过这些客户端密码登录
+  exempt-client-ids:
 
 # 日志配置
 logging:

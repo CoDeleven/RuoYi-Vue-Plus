@@ -20,6 +20,8 @@ import org.dromara.common.core.utils.StringUtils;
 import org.dromara.common.core.utils.ValidatorUtils;
 import org.dromara.common.encrypt.annotation.ApiEncrypt;
 import org.dromara.common.json.utils.JsonUtils;
+import org.dromara.common.redis.annotation.RateLimiter;
+import org.dromara.common.redis.enums.LimitType;
 import org.dromara.common.satoken.utils.LoginHelper;
 import org.dromara.common.social.config.properties.SocialLoginConfigProperties;
 import org.dromara.common.social.config.properties.SocialProperties;
@@ -73,6 +75,8 @@ public class AuthController {
      * @return 结果
      */
     @ApiEncrypt
+    @RateLimiter(time = 300, count = 10, limitType = LimitType.IP,
+        message = "Too many sign-in attempts. Please wait a few minutes and try again.")
     @PostMapping("/login")
     public R<LoginVo> login(@RequestBody String body) {
         LoginBody loginBody = JsonUtils.parseObject(body, LoginBody.class);
@@ -178,6 +182,8 @@ public class AuthController {
      * @return 操作结果
      */
     @ApiEncrypt
+    @RateLimiter(time = 3600, count = 5, limitType = LimitType.IP,
+        message = "Too many sign-up attempts. Please try again later.")
     @PostMapping("/register")
     public R<Void> register(@Validated @RequestBody RegisterBody user) {
         if (!configService.selectRegisterEnabled()) {

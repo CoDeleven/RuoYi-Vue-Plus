@@ -16,7 +16,13 @@ import java.util.Map;
 
 /**
  * Cloudflare Turnstile check for the public forms (contact us, free quote).
- * Switched off while TURNSTILE_SECRET_KEY is empty, so the forms keep working until keys are set up.
+ * <p>
+ * {@code turnstile.required} (env TURNSTILE_REQUIRED) decides what happens when the check cannot run:
+ * <ul>
+ *     <li>required = true (prod default): fail closed. A missing secret key or a missing/invalid token rejects the form.</li>
+ *     <li>required = false (dev/local): while TURNSTILE_SECRET_KEY is empty the check is skipped, so local forms work
+ *     without keys. Once a secret key is set, tokens are always verified.</li>
+ * </ul>
  * A passed check must also come from our own website (TURNSTILE_ALLOWED_HOSTNAMES, subdomains included).
  */
 @Slf4j
@@ -28,11 +34,14 @@ public class TurnstileVerifier {
 
     private final String secretKey;
     private final List<String> allowedHostnames;
+    private final boolean required;
 
     public TurnstileVerifier(
         @Value("${turnstile.secret-key:${TURNSTILE_SECRET_KEY:}}") String secretKey,
-        @Value("${turnstile.allowed-hostnames:${TURNSTILE_ALLOWED_HOSTNAMES:boxhilltravel.com}}") String allowedHostnames) {
+        @Value("${turnstile.allowed-hostnames:${TURNSTILE_ALLOWED_HOSTNAMES:boxhilltravel.com}}") String allowedHostnames,
+        @Value("${turnstile.required:${TURNSTILE_REQUIRED:false}}") boolean required) {
         this.secretKey = StringUtils.trim(secretKey);
+        this.required = required;
         this.allowedHostnames = Arrays.stream(StringUtils.trimToEmpty(allowedHostnames).split(","))
             .map(host -> host.trim().toLowerCase(Locale.ROOT))
             .filter(StringUtils::isNotBlank)
@@ -44,9 +53,18 @@ public class TurnstileVerifier {
         if (isEnabled()) {
             log.info("Turnstile check is on for the website forms (allowed hostnames: {})",
                 allowedHostnames.isEmpty() ? "any" : allowedHostnames);
+        } else if (required) {
+            log.warn("Turnstile is REQUIRED but TURNSTILE_SECRET_KEY is not set: every contact/quote form submission "
+                + "will be rejected. Set TURNSTILE_SECRET_KEY (and NUXT_PUBLIC_TURNSTILE_SITE_KEY on the website), "
+                + "or set TURNSTILE_REQUIRED=false");
         } else {
-            log.warn("Turnstile check is OFF: TURNSTILE_SECRET_KEY is not set, so the website forms accept submissions without it");
+            log.warn("Turnstile check is OFF: TURNSTILE_SECRET_KEY is not set and TURNSTILE_REQUIRED=false, "
+                + "so the website forms accept submissions without it");
         }
+    }
+
+    public boolean isRequired() {
+        return required;
     }
 
     public boolean isEnabled() {
@@ -54,15 +72,26 @@ public class TurnstileVerifier {
     }
 
     /**
-     * @return true when the token is valid, or when Turnstile is not configured
+     * @return true when the token is valid, or when Turnstile is neither configured nor required
      */
     public boolean verify(String token, String remoteIp) {
         if (!isEnabled()) {
+            if (required) {
+                log.warn("Turnstile is required but not configured (TURNSTILE_SECRET_KEY is empty): rejecting form submission");
+                return false;
+            }
             return true;
         }
         if (StringUtils.isBlank(token)) {
             return false;
         }
+        return callSiteverify(token, remoteIp);
+    }
+
+    /**
+     * Calls Cloudflare siteverify; package-private and separate so tests can stub the network call.
+     */
+    boolean callSiteverify(String token, String remoteIp) {
         Map<String, Object> form = new HashMap<>();
         form.put("secret", secretKey);
         form.put("response", token);
