@@ -7,12 +7,15 @@ import com.boxhilltravel.core.domain.HolidaysOrder;
 import com.boxhilltravel.core.domain.HolidaysOrderExtra;
 import com.boxhilltravel.core.domain.HolidaysOrderPayment;
 import com.boxhilltravel.core.domain.HolidaysOrderTraveler;
+import com.boxhilltravel.core.domain.bo.CancellationQuoteBo;
 import com.boxhilltravel.core.domain.bo.HolidaysOrderBo;
+import com.boxhilltravel.core.domain.vo.CancellationQuoteVo;
 import com.boxhilltravel.core.domain.vo.HolidaysOrderExtraVo;
 import com.boxhilltravel.core.domain.vo.HolidaysOrderPaymentVo;
 import com.boxhilltravel.core.domain.vo.HolidaysOrderRefundVo;
 import com.boxhilltravel.core.domain.vo.HolidaysOrderTravelerVo;
 import com.boxhilltravel.core.domain.vo.HolidaysOrderVo;
+import com.boxhilltravel.core.util.CancellationChargeCalculator;
 import com.boxhilltravel.manager.domain.excel.HolidaysOrderExportVo;
 import com.boxhilltravel.core.mapper.HolidaysOrderExtraMapper;
 import com.boxhilltravel.core.mapper.HolidaysOrderMapper;
@@ -27,6 +30,9 @@ import org.dromara.common.core.utils.StringUtils;
 import org.dromara.common.mybatis.core.page.PageQuery;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
@@ -99,6 +105,60 @@ public class HolidaysOrderServiceImpl implements IHolidaysOrderService {
         LambdaQueryWrapper<HolidaysOrder> wrapper = buildQueryWrapper(bo).last("limit " + MAX_EXPORT_ROWS);
         List<HolidaysOrderVo> rows = orderMapper.selectVoList(wrapper);
         return rows.stream().map(this::toExportVo).toList();
+    }
+
+    @Override
+    public CancellationQuoteVo quoteCancellation(Long id, CancellationQuoteBo bo) {
+        HolidaysOrder order = orderMapper.selectById(id);
+        if (order == null) {
+            throw new ServiceException("Order not found");
+        }
+        if (order.getDepartureDate() == null) {
+            throw new ServiceException("Order has no departure date");
+        }
+        int cancellingCount = bo.getCancellingTravelerCount();
+        int travelerCount = order.getTravelerCount() == null || order.getTravelerCount() <= 0 ? 1 : order.getTravelerCount();
+        if (cancellingCount > travelerCount) {
+            throw new ServiceException("Cancelling traveller count exceeds the order's traveller count");
+        }
+        LocalDate requestReceivedDate = bo.getRequestReceivedDate() != null ? bo.getRequestReceivedDate()
+            : LocalDate.now(CancellationChargeCalculator.REQUEST_TIME_ZONE);
+        long daysBeforeDeparture = CancellationChargeCalculator.daysBeforeDeparture(order.getDepartureDate(), requestReceivedDate);
+
+        // Equal split across travellers: the order does not yet store a per-traveller price
+        // (single-room supplement, #68), so this is an approximation until that data exists.
+        BigDecimal orderTourAmount = order.getTourAmount() == null ? BigDecimal.ZERO : order.getTourAmount();
+        BigDecimal orderPaidAmount = order.getPaidAmount() == null ? BigDecimal.ZERO : order.getPaidAmount();
+        BigDecimal perTravelerShare = BigDecimal.valueOf(cancellingCount)
+            .divide(BigDecimal.valueOf(travelerCount), 10, RoundingMode.HALF_UP);
+        BigDecimal chargeBase = orderTourAmount.multiply(perTravelerShare).setScale(2, RoundingMode.HALF_UP);
+        BigDecimal amountConsidered = orderPaidAmount.multiply(perTravelerShare).setScale(2, RoundingMode.HALF_UP);
+
+        List<CancellationChargeCalculator.NonRefundableItem> nonRefundableItems = bo.getNonRefundableItems() == null
+            ? List.of()
+            : bo.getNonRefundableItems().stream()
+                .map(item -> new CancellationChargeCalculator.NonRefundableItem(item.getLabel(), item.getAmount()))
+                .toList();
+
+        CancellationChargeCalculator.Result result = CancellationChargeCalculator.calculate(
+            chargeBase, amountConsidered, nonRefundableItems, daysBeforeDeparture, order.getPolicyCode());
+
+        CancellationQuoteVo vo = new CancellationQuoteVo();
+        vo.setCancellingTravelerCount(cancellingCount);
+        vo.setRequestReceivedDate(requestReceivedDate);
+        vo.setDepartureDate(order.getDepartureDate());
+        vo.setDaysBeforeDeparture(result.daysBeforeDeparture());
+        vo.setBandPercent(result.bandPercent());
+        vo.setAppliedPolicyCode(result.appliedPolicyCode());
+        vo.setBandCharge(result.bandCharge());
+        vo.setNonRefundableTotal(result.nonRefundableTotal());
+        vo.setTotalChargeBeforeCap(result.totalChargeBeforeCap());
+        vo.setTotalCharge(result.totalCharge());
+        vo.setCapApplied(result.capApplied());
+        vo.setChargeBase(chargeBase);
+        vo.setAmountConsidered(amountConsidered);
+        vo.setSuggestedRefund(result.suggestedRefund());
+        return vo;
     }
 
     private HolidaysOrderExportVo toExportVo(HolidaysOrderVo vo) {

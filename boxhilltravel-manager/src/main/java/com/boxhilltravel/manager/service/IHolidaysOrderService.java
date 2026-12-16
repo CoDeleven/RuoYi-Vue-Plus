@@ -1,6 +1,8 @@
 package com.boxhilltravel.manager.service;
 
+import com.boxhilltravel.core.domain.bo.CancellationQuoteBo;
 import com.boxhilltravel.core.domain.bo.HolidaysOrderBo;
+import com.boxhilltravel.core.domain.vo.CancellationQuoteVo;
 import com.boxhilltravel.core.domain.vo.HolidaysOrderVo;
 import com.boxhilltravel.manager.domain.excel.HolidaysOrderExportVo;
 import org.dromara.common.core.domain.PageResult;
@@ -24,5 +26,9 @@ public interface IHolidaysOrderService {
      * Capped defensively so a single export can't pull an unbounded number of rows.
      */
     List<HolidaysOrderExportVo> queryExportList(HolidaysOrderBo bo);
+
+    /** Previews a cancellation charge/refund for this order (#158). Read-only: nothing is
+     * charged, refunded or saved. */
+    CancellationQuoteVo quoteCancellation(Long id, CancellationQuoteBo bo);
 
 }

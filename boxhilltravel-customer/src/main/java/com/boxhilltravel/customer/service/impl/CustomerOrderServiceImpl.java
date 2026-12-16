@@ -9,6 +9,7 @@ import com.boxhilltravel.core.domain.HolidaysOrderDocument;
 import com.boxhilltravel.core.domain.HolidaysOrderExtra;
 import com.boxhilltravel.core.domain.HolidaysOrderPayment;
 import com.boxhilltravel.core.domain.HolidaysOrderTraveler;
+import com.boxhilltravel.core.domain.cancellation.CancellationPolicy;
 import com.boxhilltravel.core.domain.vo.HolidaysOrderDocumentVo;
 import com.boxhilltravel.core.domain.vo.HolidaysOrderExtraVo;
 import com.boxhilltravel.core.domain.vo.HolidaysOrderPaymentVo;
@@ -114,6 +115,7 @@ public class CustomerOrderServiceImpl implements ICustomerOrderService {
         fillContact(order, bo.getContact());
         order.setTermsAccepted(bo.getTermsAccepted());
         order.setRemark(StringUtils.trim(bo.getRemark()));
+        order.setPolicyCode(CancellationPolicy.current().code());
         insertOrderWithUniqueNo(order);
 
         insertTravelers(order.getId(), bo.getTravelers());

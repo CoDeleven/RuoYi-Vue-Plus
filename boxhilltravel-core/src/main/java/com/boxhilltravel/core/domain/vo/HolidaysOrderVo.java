@@ -95,6 +95,8 @@ public class HolidaysOrderVo implements Serializable {
 
     private String remark;
 
+    private String policyCode;
+
     private LocalDateTime createTime;
 
     private List<HolidaysOrderTravelerVo> travelers;
