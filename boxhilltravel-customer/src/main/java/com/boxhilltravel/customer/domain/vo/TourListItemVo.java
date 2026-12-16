@@ -2,8 +2,6 @@ package com.boxhilltravel.customer.domain.vo;
 
 import lombok.Data;
 import lombok.EqualsAndHashCode;
-import org.dromara.common.translation.annotation.Translation;
-import org.dromara.common.translation.constant.TransConstant;
 
 import java.io.Serial;
 import java.math.BigDecimal;
@@ -18,7 +16,6 @@ public class TourListItemVo extends TourCardVo {
     @Serial
     private static final long serialVersionUID = 1L;
 
-    @Translation(type = TransConstant.OSS_ID_TO_URL)
     private String mapImage;
 
     private Integer minAge;
