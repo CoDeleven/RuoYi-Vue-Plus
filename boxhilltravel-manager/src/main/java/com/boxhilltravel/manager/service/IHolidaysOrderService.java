@@ -64,4 +64,25 @@ public interface IHolidaysOrderService {
     /** This order's history: every status change and staff edit, newest first (#134). */
     List<HolidaysOrderEventVo> listEvents(Long id);
 
+    /** Staff unlock: moves traveller details back to PENDING_CONFIRMATION (or INCOMPLETE if
+     * something is now missing) so the customer can self-edit again (#79). */
+    Boolean unlockTravelerDetails(Long id);
+
+    /** Staff lock: confirms traveller details on the customer's behalf, regardless of
+     * completeness (#79). */
+    Boolean lockTravelerDetails(Long id);
+
+    /** Emails customers whose traveller-details lock deadline is within {@code firstReminderDays}
+     * or {@code secondReminderDays} and who have not confirmed yet, at most once per reminder
+     * (#79).
+     *
+     * @return how many reminder emails were sent */
+    int sendTravelerLockReminders(int firstReminderDays, int secondReminderDays);
+
+    /** Locks traveller details on any order whose deadline has passed without the customer
+     * confirming, and notifies the team (#79).
+     *
+     * @return how many orders were auto-locked */
+    int autoLockOverdueTravelerDetails();
+
 }

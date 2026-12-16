@@ -76,6 +76,8 @@ class HolidaysOrderAdminActionsTest {
     private NotifyProperties notifyProperties;
     @Mock
     private MailProperties mailProperties;
+    @Mock
+    private com.boxhilltravel.core.service.TeamNotificationService teamNotificationService;
 
     private HolidaysOrderServiceImpl service;
 
@@ -84,7 +86,7 @@ class HolidaysOrderAdminActionsTest {
         MybatisConfiguration configuration = new MybatisConfiguration();
         TableInfoHelper.initTableInfo(new MapperBuilderAssistant(configuration, "test"), HolidaysOrder.class);
         service = new HolidaysOrderServiceImpl(orderMapper, travelerMapper, extraMapper, paymentMapper, refundMapper,
-            eventMapper, eventRecorder, stripePaymentService, stripeRefundService, notifyProperties, mailProperties);
+            eventMapper, eventRecorder, stripePaymentService, stripeRefundService, notifyProperties, mailProperties, teamNotificationService);
         lenient().when(mailProperties.getEnabled()).thenReturn(false);
     }
 
@@ -275,5 +277,55 @@ class HolidaysOrderAdminActionsTest {
 
         assertTrue(result.getRows().stream().filter(row -> row.getId().equals(20L)).findFirst().orElseThrow().getPassportComplete());
         assertFalse(result.getRows().stream().filter(row -> row.getId().equals(21L)).findFirst().orElseThrow().getPassportComplete());
+    }
+
+    @Test
+    void unlockMovesACompleteOrderBackToPendingConfirmation() {
+        HolidaysOrder order = orderWithStatus(30L, 1);
+        when(orderMapper.selectById(30L)).thenReturn(order);
+        com.boxhilltravel.core.domain.HolidaysOrderTraveler complete = new com.boxhilltravel.core.domain.HolidaysOrderTraveler();
+        complete.setPassportNumber("PA1");
+        complete.setPassportExpiryDate(java.time.LocalDate.now().plusYears(1));
+        when(travelerMapper.selectList(any())).thenReturn(List.of(complete));
+
+        assertEquals(true, service.unlockTravelerDetails(30L));
+
+        ArgumentCaptorWrapper captured = captureOrderUpdate();
+        assertTrue(captured.paramValues().contains(com.boxhilltravel.core.constant.TravelerDetailsStatus.PENDING_CONFIRMATION));
+        verify(eventRecorder).record(eq(30L), org.mockito.ArgumentMatchers.isNull(), org.mockito.ArgumentMatchers.isNull(), eq("TRAVELER_DETAILS_UNLOCKED"), any(), any());
+    }
+
+    @Test
+    void unlockMovesAnIncompleteOrderToIncomplete() {
+        HolidaysOrder order = orderWithStatus(31L, 1);
+        when(orderMapper.selectById(31L)).thenReturn(order);
+        when(travelerMapper.selectList(any())).thenReturn(List.of(new com.boxhilltravel.core.domain.HolidaysOrderTraveler()));
+
+        service.unlockTravelerDetails(31L);
+
+        ArgumentCaptorWrapper captured = captureOrderUpdate();
+        assertTrue(captured.paramValues().contains(com.boxhilltravel.core.constant.TravelerDetailsStatus.INCOMPLETE));
+    }
+
+    @Test
+    void lockForcesAnOrderToConfirmedRegardlessOfCompleteness() {
+        HolidaysOrder order = orderWithStatus(32L, 1);
+        when(orderMapper.selectById(32L)).thenReturn(order);
+
+        assertEquals(true, service.lockTravelerDetails(32L));
+
+        ArgumentCaptorWrapper captured = captureOrderUpdate();
+        assertTrue(captured.paramValues().contains(com.boxhilltravel.core.constant.TravelerDetailsStatus.CONFIRMED));
+        verify(eventRecorder).record(eq(32L), org.mockito.ArgumentMatchers.isNull(), org.mockito.ArgumentMatchers.isNull(), eq("TRAVELER_DETAILS_LOCKED"), any(), any());
+    }
+
+    private record ArgumentCaptorWrapper(java.util.Collection<Object> paramValues) {
+    }
+
+    private ArgumentCaptorWrapper captureOrderUpdate() {
+        org.mockito.ArgumentCaptor<com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper<HolidaysOrder>> captor =
+            org.mockito.ArgumentCaptor.forClass(com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper.class);
+        verify(orderMapper).update(org.mockito.ArgumentMatchers.isNull(), captor.capture());
+        return new ArgumentCaptorWrapper(captor.getValue().getParamNameValuePairs().values());
     }
 }

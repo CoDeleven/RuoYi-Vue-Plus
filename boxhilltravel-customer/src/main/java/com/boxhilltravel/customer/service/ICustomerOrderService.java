@@ -25,6 +25,11 @@ public interface ICustomerOrderService {
      * booking, after it was left incomplete at checkout (#55). */
     Boolean updateTravelerPassport(Long id, Long travelerId, CustomerTravelerPassportBo bo);
 
+    /** Customer confirms every traveller's details are correct and locks them from further
+     * self-edits (#79). Validates every traveller has a passport valid 6 months past the return
+     * date and a Latin-letter name first. */
+    Boolean confirmTravelerDetails(Long id);
+
     PaymentCheckoutVo pay(Long id);
 
     PageResult<OrderListItemVo> queryMyOrders(PageQuery pageQuery, Integer status);

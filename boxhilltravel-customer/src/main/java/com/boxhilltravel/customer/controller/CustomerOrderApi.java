@@ -65,6 +65,12 @@ public class CustomerOrderApi extends BaseController {
         return toAjax(customerOrderService.updateTravelerPassport(id, travelerId, bo));
     }
 
+    @RepeatSubmit
+    @PostMapping("/{id}/confirm-travelers")
+    public R<Void> confirmTravelerDetails(@NotNull(message = "Order id is required") @PathVariable Long id) {
+        return toAjax(customerOrderService.confirmTravelerDetails(id));
+    }
+
     @PostMapping("/{id}/pay")
     public R<PaymentCheckoutVo> pay(@NotNull(message = "Order id is required") @PathVariable Long id) {
         return R.ok(customerOrderService.pay(id));

@@ -6,6 +6,8 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.boxhilltravel.core.config.NotifyProperties;
 import com.boxhilltravel.core.constant.OrderStatus;
+import com.boxhilltravel.core.constant.TravelerDetailsStatus;
+import com.boxhilltravel.core.util.TravelerDetailsChecker;
 import com.boxhilltravel.core.domain.HolidaysOrder;
 import com.boxhilltravel.core.domain.HolidaysOrderExtra;
 import com.boxhilltravel.core.domain.HolidaysOrderPayment;
@@ -50,6 +52,7 @@ import org.springframework.web.util.HtmlUtils;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -86,6 +89,7 @@ public class HolidaysOrderServiceImpl implements IHolidaysOrderService {
     private final StripeRefundService stripeRefundService;
     private final NotifyProperties notifyProperties;
     private final MailProperties mailProperties;
+    private final com.boxhilltravel.core.service.TeamNotificationService teamNotificationService;
 
     @Override
     public PageResult<HolidaysOrderVo> queryPageList(HolidaysOrderBo bo, PageQuery pageQuery) {
@@ -292,6 +296,146 @@ public class HolidaysOrderServiceImpl implements IHolidaysOrderService {
             stripeRefundService.createRefund(id, bo.getRefundAmount(), bo.getReason());
         }
         return true;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Boolean unlockTravelerDetails(Long id) {
+        HolidaysOrder order = orderMapper.selectById(id);
+        if (order == null) {
+            throw new ServiceException("Order not found");
+        }
+        List<HolidaysOrderTraveler> travelers = travelerMapper.selectList(Wrappers.lambdaQuery(HolidaysOrderTraveler.class)
+            .eq(HolidaysOrderTraveler::getOrderId, id));
+        String newStatus = TravelerDetailsChecker.allComplete(travelers)
+            ? TravelerDetailsStatus.PENDING_CONFIRMATION
+            : TravelerDetailsStatus.INCOMPLETE;
+        orderMapper.update(null, Wrappers.lambdaUpdate(HolidaysOrder.class)
+            .eq(HolidaysOrder::getId, id)
+            .set(HolidaysOrder::getTravelerStatus, newStatus)
+            .set(HolidaysOrder::getTravelerConfirmedAt, null)
+            .set(HolidaysOrder::getTravelerConfirmedBy, null));
+        eventRecorder.record(id, null, null, "TRAVELER_DETAILS_UNLOCKED", "Unlocked by staff", LoginHelper.getUserId());
+        return true;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Boolean lockTravelerDetails(Long id) {
+        HolidaysOrder order = orderMapper.selectById(id);
+        if (order == null) {
+            throw new ServiceException("Order not found");
+        }
+        orderMapper.update(null, Wrappers.lambdaUpdate(HolidaysOrder.class)
+            .eq(HolidaysOrder::getId, id)
+            .set(HolidaysOrder::getTravelerStatus, TravelerDetailsStatus.CONFIRMED)
+            .set(HolidaysOrder::getTravelerConfirmedAt, LocalDateTime.now())
+            .set(HolidaysOrder::getTravelerConfirmedBy, null));
+        eventRecorder.record(id, null, null, "TRAVELER_DETAILS_LOCKED", "Locked by staff", LoginHelper.getUserId());
+        return true;
+    }
+
+    /** Statuses whose traveller details can still be self-edited or need chasing up: pending,
+     * paid, confirmed. Cancelled/refunded/completed orders are left alone (#79). */
+    private static final List<Integer> TRAVELER_LOCK_ELIGIBLE_STATUSES =
+        List.of(OrderStatus.PENDING_PAYMENT.getCode(), OrderStatus.PAID.getCode(), OrderStatus.CONFIRMED.getCode());
+
+    @Override
+    public int sendTravelerLockReminders(int firstReminderDays, int secondReminderDays) {
+        LocalDate today = LocalDate.now();
+        List<HolidaysOrder> dueFirst = orderMapper.selectList(Wrappers.lambdaQuery(HolidaysOrder.class)
+            .in(HolidaysOrder::getStatus, TRAVELER_LOCK_ELIGIBLE_STATUSES)
+            .ne(HolidaysOrder::getTravelerStatus, TravelerDetailsStatus.CONFIRMED)
+            .isNull(HolidaysOrder::getTravelerReminder14SentAt)
+            .isNotNull(HolidaysOrder::getTravelerLockDeadline)
+            .le(HolidaysOrder::getTravelerLockDeadline, today.plusDays(firstReminderDays))
+            .last("limit 500"));
+        int sent = 0;
+        for (HolidaysOrder order : dueFirst) {
+            if (sendTravelerLockReminderEmail(order)) {
+                orderMapper.update(null, Wrappers.lambdaUpdate(HolidaysOrder.class)
+                    .eq(HolidaysOrder::getId, order.getId())
+                    .set(HolidaysOrder::getTravelerReminder14SentAt, LocalDateTime.now()));
+                sent++;
+            }
+        }
+        List<HolidaysOrder> dueSecond = orderMapper.selectList(Wrappers.lambdaQuery(HolidaysOrder.class)
+            .in(HolidaysOrder::getStatus, TRAVELER_LOCK_ELIGIBLE_STATUSES)
+            .ne(HolidaysOrder::getTravelerStatus, TravelerDetailsStatus.CONFIRMED)
+            .isNull(HolidaysOrder::getTravelerReminder7SentAt)
+            .isNotNull(HolidaysOrder::getTravelerLockDeadline)
+            .le(HolidaysOrder::getTravelerLockDeadline, today.plusDays(secondReminderDays))
+            .last("limit 500"));
+        for (HolidaysOrder order : dueSecond) {
+            if (sendTravelerLockReminderEmail(order)) {
+                orderMapper.update(null, Wrappers.lambdaUpdate(HolidaysOrder.class)
+                    .eq(HolidaysOrder::getId, order.getId())
+                    .set(HolidaysOrder::getTravelerReminder7SentAt, LocalDateTime.now()));
+                sent++;
+            }
+        }
+        return sent;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public int autoLockOverdueTravelerDetails() {
+        List<HolidaysOrder> overdue = orderMapper.selectList(Wrappers.lambdaQuery(HolidaysOrder.class)
+            .in(HolidaysOrder::getStatus, TRAVELER_LOCK_ELIGIBLE_STATUSES)
+            .ne(HolidaysOrder::getTravelerStatus, TravelerDetailsStatus.CONFIRMED)
+            .isNotNull(HolidaysOrder::getTravelerLockDeadline)
+            .lt(HolidaysOrder::getTravelerLockDeadline, LocalDate.now())
+            .last("limit 500"));
+        int locked = 0;
+        for (HolidaysOrder order : overdue) {
+            int updated = orderMapper.update(null, Wrappers.lambdaUpdate(HolidaysOrder.class)
+                .eq(HolidaysOrder::getId, order.getId())
+                .ne(HolidaysOrder::getTravelerStatus, TravelerDetailsStatus.CONFIRMED)
+                .set(HolidaysOrder::getTravelerStatus, TravelerDetailsStatus.CONFIRMED)
+                .set(HolidaysOrder::getTravelerConfirmedAt, LocalDateTime.now()));
+            if (updated == 0) {
+                continue;
+            }
+            locked++;
+            eventRecorder.record(order.getId(), null, null, "TRAVELER_DETAILS_AUTO_LOCKED",
+                "Deadline passed without the customer confirming; auto-locked and the team notified", null);
+            notifyTeamOfAutoLockedOrder(order);
+        }
+        return locked;
+    }
+
+    private boolean sendTravelerLockReminderEmail(HolidaysOrder order) {
+        if (!Boolean.TRUE.equals(mailProperties.getEnabled()) || StringUtils.isBlank(order.getContactEmail())) {
+            return false;
+        }
+        try {
+            String link = StringUtils.appendIfMissing(notifyProperties.getSiteUrl(), "/") + "account/orders/" + order.getId();
+            StringBuilder html = new StringBuilder();
+            html.append("<p>Hi ").append(HtmlUtils.htmlEscape(StringUtils.defaultIfBlank(order.getContactName(), "there"))).append(",</p>");
+            html.append("<p>Please check and confirm the traveller details for booking <strong>")
+                .append(HtmlUtils.htmlEscape(order.getOrderNo())).append("</strong> by <strong>")
+                .append(order.getTravelerLockDeadline()).append("</strong>. After that date we will need to lock them in as they are.</p>");
+            html.append("<p><a href=\"").append(link).append("\">Review and confirm your booking</a></p>");
+            html.append("<p>Best regards,<br>BoxHillTravel Team</p>");
+            MailBuilder.of()
+                .to(order.getContactEmail())
+                .subject("Please confirm your traveller details: " + order.getOrderNo())
+                .html(html.toString())
+                .send();
+            return true;
+        } catch (Exception ex) {
+            log.warn("Failed to send traveller-lock reminder email, orderId={}", order.getId(), ex);
+            return false;
+        }
+    }
+
+    private void notifyTeamOfAutoLockedOrder(HolidaysOrder order) {
+        String subject = "Traveller details auto-locked: " + order.getOrderNo();
+        String html = "<p>Order <strong>" + HtmlUtils.htmlEscape(order.getOrderNo())
+            + "</strong> reached its traveller-details deadline without the customer confirming. "
+            + "It has been auto-locked; please check it for missing details.</p>"
+            + "<p><a href=\"" + teamNotificationService.adminUrl("boxhilltravel_manager/order") + "\">View in admin</a></p>";
+        teamNotificationService.notifyTeam(subject, html, order.getContactEmail());
     }
 
     @Override

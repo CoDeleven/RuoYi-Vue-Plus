@@ -140,6 +140,22 @@ public class HolidaysOrderController extends BaseController {
         return toAjax(holidaysOrderService.updateStaffRemark(id, bo.getStaffRemark()));
     }
 
+    @SaCheckPermission("boxhilltravel_manager:order:edit")
+    @Log(title = "Order traveller details unlock", businessType = BusinessType.UPDATE)
+    @RepeatSubmit
+    @PutMapping("/{id}/travelers/unlock")
+    public R<Void> unlockTravelerDetails(@NotNull(message = "{boxhilltravel.validation.orderId.required}") @PathVariable Long id) {
+        return toAjax(holidaysOrderService.unlockTravelerDetails(id));
+    }
+
+    @SaCheckPermission("boxhilltravel_manager:order:edit")
+    @Log(title = "Order traveller details lock", businessType = BusinessType.UPDATE)
+    @RepeatSubmit
+    @PutMapping("/{id}/travelers/lock")
+    public R<Void> lockTravelerDetails(@NotNull(message = "{boxhilltravel.validation.orderId.required}") @PathVariable Long id) {
+        return toAjax(holidaysOrderService.lockTravelerDetails(id));
+    }
+
     @SaCheckPermission("boxhilltravel_manager:order:query")
     @GetMapping("/{id}/events")
     public R<List<HolidaysOrderEventVo>> events(@NotNull(message = "{boxhilltravel.validation.orderId.required}") @PathVariable Long id) {

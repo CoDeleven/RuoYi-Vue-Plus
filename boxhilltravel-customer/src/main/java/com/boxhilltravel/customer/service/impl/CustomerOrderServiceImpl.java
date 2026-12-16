@@ -2,8 +2,10 @@ package com.boxhilltravel.customer.service.impl;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.boxhilltravel.core.config.NotifyProperties;
 import com.boxhilltravel.core.constant.ContactPreferenceConstants;
 import com.boxhilltravel.core.constant.OrderStatus;
+import com.boxhilltravel.core.constant.TravelerDetailsStatus;
 import com.boxhilltravel.core.domain.HolidaysDeparture;
 import com.boxhilltravel.core.domain.HolidaysOrder;
 import com.boxhilltravel.core.domain.HolidaysOrderDocument;
@@ -25,6 +27,7 @@ import com.boxhilltravel.core.mapper.HolidaysOrderPaymentMapper;
 import com.boxhilltravel.core.mapper.HolidaysOrderRefundMapper;
 import com.boxhilltravel.core.mapper.HolidaysOrderTravelerMapper;
 import com.boxhilltravel.core.service.OrderEventRecorder;
+import com.boxhilltravel.core.util.TravelerDetailsChecker;
 import com.boxhilltravel.customer.domain.bo.CheckoutQuoteBo;
 import com.boxhilltravel.customer.domain.bo.CreateOrderBo;
 import com.boxhilltravel.customer.domain.bo.CustomerTravelerPassportBo;
@@ -36,14 +39,18 @@ import com.boxhilltravel.payment.domain.vo.PaymentCheckoutVo;
 import com.boxhilltravel.payment.config.StripeProperties;
 import com.boxhilltravel.payment.service.StripePaymentService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.StringUtils;
 import org.dromara.common.json.utils.JsonUtils;
+import org.dromara.common.mail.config.properties.MailProperties;
+import org.dromara.common.mail.core.MailBuilder;
 import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.common.satoken.utils.LoginHelper;
 import org.dromara.system.domain.vo.SysUserVo;
 import org.dromara.system.service.ISysUserService;
+import org.springframework.web.util.HtmlUtils;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -58,6 +65,7 @@ import java.util.Map;
 /**
  * Customer order service implementation.
  */
+@Slf4j
 @RequiredArgsConstructor
 @Service
 public class CustomerOrderServiceImpl implements ICustomerOrderService {
@@ -85,6 +93,8 @@ public class CustomerOrderServiceImpl implements ICustomerOrderService {
     private final HolidaysDepartureMapper departureMapper;
     private final StripePaymentService stripePaymentService;
     private final StripeProperties stripeProperties;
+    private final NotifyProperties notifyProperties;
+    private final MailProperties mailProperties;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -136,6 +146,14 @@ public class CustomerOrderServiceImpl implements ICustomerOrderService {
         order.setTermsAccepted(bo.getTermsAccepted());
         order.setRemark(StringUtils.trim(bo.getRemark()));
         order.setPolicyCode(CancellationPolicy.current().code());
+        // #79: starts PENDING_CONFIRMATION only when every traveller's passport is already on
+        // file; otherwise INCOMPLETE until the customer adds it (#55).
+        boolean allComplete = bo.getTravelers().stream()
+            .allMatch(traveler -> StringUtils.isNotBlank(traveler.getPassportNumber()) && traveler.getPassportExpiryDate() != null);
+        order.setTravelerStatus(allComplete ? TravelerDetailsStatus.PENDING_CONFIRMATION : TravelerDetailsStatus.INCOMPLETE);
+        if (order.getDepartureDate() != null) {
+            order.setTravelerLockDeadline(order.getDepartureDate().minusDays(30));
+        }
         insertOrderWithUniqueNo(order);
 
         insertTravelers(order.getId(), bo.getTravelers());
@@ -170,6 +188,9 @@ public class CustomerOrderServiceImpl implements ICustomerOrderService {
         if (OrderStatus.CANCELLED.is(status) || OrderStatus.REFUNDED.is(status) || OrderStatus.COMPLETED.is(status)) {
             throw new ServiceException("This booking can no longer be edited");
         }
+        if (TravelerDetailsStatus.CONFIRMED.equals(order.getTravelerStatus())) {
+            throw new ServiceException("Traveller details are confirmed and locked. Contact us if something needs to change.");
+        }
         if (bo.getPassportExpiryDate().isBefore(order.getReturnDate() != null ? order.getReturnDate() : LocalDate.now())) {
             throw new ServiceException("This passport will have expired before the return date");
         }
@@ -191,7 +212,96 @@ public class CustomerOrderServiceImpl implements ICustomerOrderService {
         travelerMapper.updateById(traveler);
         eventRecorder.record(id, null, null, "TRAVELER_EDITED",
             "Traveller #" + traveler.getTravelerNo() + " passport details added by the customer", null);
+        recomputeTravelerStatus(id);
         return true;
+    }
+
+    /** INCOMPLETE -> PENDING_CONFIRMATION once every traveller has a passport on file. Never
+     * touches an order that is already CONFIRMED (#79). */
+    private void recomputeTravelerStatus(Long orderId) {
+        HolidaysOrder order = orderMapper.selectById(orderId);
+        if (order == null || TravelerDetailsStatus.CONFIRMED.equals(order.getTravelerStatus())) {
+            return;
+        }
+        List<HolidaysOrderTraveler> travelers = travelerMapper.selectList(Wrappers.lambdaQuery(HolidaysOrderTraveler.class)
+            .eq(HolidaysOrderTraveler::getOrderId, orderId));
+        String newStatus = TravelerDetailsChecker.allComplete(travelers)
+            ? TravelerDetailsStatus.PENDING_CONFIRMATION
+            : TravelerDetailsStatus.INCOMPLETE;
+        if (!newStatus.equals(order.getTravelerStatus())) {
+            orderMapper.update(null, Wrappers.lambdaUpdate(HolidaysOrder.class)
+                .eq(HolidaysOrder::getId, orderId)
+                .set(HolidaysOrder::getTravelerStatus, newStatus));
+        }
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Boolean confirmTravelerDetails(Long id) {
+        HolidaysOrder order = orderMapper.selectOne(Wrappers.lambdaQuery(HolidaysOrder.class)
+            .eq(HolidaysOrder::getId, id)
+            .eq(HolidaysOrder::getCustomerUserId, LoginHelper.getUserId()));
+        if (order == null) {
+            throw new ServiceException("Order not found");
+        }
+        if (TravelerDetailsStatus.CONFIRMED.equals(order.getTravelerStatus())) {
+            throw new ServiceException("Traveller details are already confirmed");
+        }
+        List<HolidaysOrderTraveler> travelers = travelerMapper.selectList(Wrappers.lambdaQuery(HolidaysOrderTraveler.class)
+            .eq(HolidaysOrderTraveler::getOrderId, id));
+        if (!TravelerDetailsChecker.allComplete(travelers)) {
+            throw new ServiceException("Every traveller needs a passport number and expiry date before you can confirm");
+        }
+        for (HolidaysOrderTraveler traveler : travelers) {
+            if (!TravelerDetailsChecker.passportValidSixMonthsAfterReturn(traveler.getPassportExpiryDate(), order.getReturnDate())) {
+                throw new ServiceException("Traveller #" + traveler.getTravelerNo()
+                    + "'s passport must be valid for at least 6 months after the return date");
+            }
+            if (!TravelerDetailsChecker.isLatinName(traveler.getFirstName()) || !TravelerDetailsChecker.isLatinName(traveler.getLastName())
+                || !TravelerDetailsChecker.isLatinName(traveler.getMiddleName())) {
+                throw new ServiceException("Traveller #" + traveler.getTravelerNo() + "'s name must use Latin letters, matching the passport");
+            }
+        }
+        Long userId = LoginHelper.getUserId();
+        orderMapper.update(null, Wrappers.lambdaUpdate(HolidaysOrder.class)
+            .eq(HolidaysOrder::getId, id)
+            .set(HolidaysOrder::getTravelerStatus, TravelerDetailsStatus.CONFIRMED)
+            .set(HolidaysOrder::getTravelerConfirmedAt, LocalDateTime.now())
+            .set(HolidaysOrder::getTravelerConfirmedBy, userId));
+        eventRecorder.record(id, null, null, "TRAVELER_DETAILS_CONFIRMED",
+            "Customer confirmed and locked traveller details", userId);
+        sendTravelerConfirmationEmail(order, travelers);
+        return true;
+    }
+
+    private void sendTravelerConfirmationEmail(HolidaysOrder order, List<HolidaysOrderTraveler> travelers) {
+        if (!Boolean.TRUE.equals(mailProperties.getEnabled()) || StringUtils.isBlank(order.getContactEmail())) {
+            return;
+        }
+        try {
+            StringBuilder html = new StringBuilder();
+            html.append("<p>Hi ").append(HtmlUtils.htmlEscape(StringUtils.defaultIfBlank(order.getContactName(), "there"))).append(",</p>");
+            html.append("<p>Thanks for confirming the traveller details for booking <strong>")
+                .append(HtmlUtils.htmlEscape(order.getOrderNo())).append("</strong>. These are now locked and can only be changed by our team.</p>");
+            html.append("<table border=\"0\" cellpadding=\"6\"><tr><th align=\"left\">Traveller</th><th align=\"left\">Passport</th><th align=\"left\">Expiry</th></tr>");
+            for (HolidaysOrderTraveler traveler : travelers) {
+                String fullName = (StringUtils.defaultIfBlank(traveler.getFirstName(), "") + " " + StringUtils.defaultIfBlank(traveler.getLastName(), "")).trim();
+                html.append("<tr><td>").append(HtmlUtils.htmlEscape(fullName))
+                    .append("</td><td>").append(HtmlUtils.htmlEscape(StringUtils.defaultIfBlank(traveler.getPassportNumber(), "-")))
+                    .append("</td><td>").append(traveler.getPassportExpiryDate()).append("</td></tr>");
+            }
+            html.append("</table>");
+            String link = StringUtils.appendIfMissing(notifyProperties.getSiteUrl(), "/") + "account/orders/" + order.getId();
+            html.append("<p><a href=\"").append(link).append("\">View your booking</a></p>");
+            html.append("<p>Best regards,<br>BoxHillTravel Team</p>");
+            MailBuilder.of()
+                .to(order.getContactEmail())
+                .subject("Traveller details confirmed for " + order.getOrderNo())
+                .html(html.toString())
+                .send();
+        } catch (Exception ex) {
+            log.warn("Failed to send traveller-confirmation email, orderId={}", order.getId(), ex);
+        }
     }
 
     @Override
