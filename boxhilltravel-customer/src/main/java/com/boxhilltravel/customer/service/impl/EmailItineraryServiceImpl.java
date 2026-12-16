@@ -86,11 +86,13 @@ public class EmailItineraryServiceImpl implements IEmailItineraryService {
             baseUrl = baseUrl.substring(0, baseUrl.length() - 1);
         }
         String code = StringUtils.trim(tour.getCode());
-        return baseUrl + "/tours/" + slugifyTourName(tour.getName()) + "/" + (code == null ? "" : code.toUpperCase(Locale.ROOT)) + "/itinerary";
+        return baseUrl + "/tours/" + slugifyTourName(tour.getName()) + "/" + (code == null ? "" : code.toUpperCase(Locale.ROOT)) + "#itinerary";
     }
 
-    // Mirrors holidays/app/utils/tourUrl.ts#slugifyTourName/getTourItineraryPath so the emailed
-    // link lands directly on the canonical page instead of relying on its client-side redirect.
+    // Mirrors holidays/app/utils/tourUrl.ts#slugifyTourName/getTourHashPath(tour, 'itinerary').
+    // The old standalone /tours/<name>/<code>/itinerary page was retired in favour of a section
+    // on the tour page itself; a server redirect still covers old links, but this builds the
+    // current canonical URL directly instead of relying on that redirect.
     private String slugifyTourName(String name) {
         String normalized = Normalizer.normalize(StringUtils.blankToDefault(name, ""), Normalizer.Form.NFKD);
         String stripped = normalized.replaceAll("\\p{M}", "");
