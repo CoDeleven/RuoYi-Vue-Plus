@@ -18,9 +18,11 @@ import com.boxhilltravel.customer.domain.vo.DestinationPageContentVo;
 import com.boxhilltravel.customer.domain.vo.DestinationVo;
 import com.boxhilltravel.customer.domain.vo.PopularDestinationVo;
 import com.boxhilltravel.customer.service.IHolidaysDestinationCustomerService;
+import com.boxhilltravel.customer.util.PublicImageUrlResolver;
 import lombok.RequiredArgsConstructor;
 import org.dromara.common.core.utils.StringUtils;
 import org.dromara.common.json.utils.JsonUtils;
+import org.dromara.system.api.OssService;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -49,6 +51,7 @@ public class HolidaysDestinationCustomerServiceImpl implements IHolidaysDestinat
     private final HolidaysTourItineraryMapper itineraryMapper;
     private final HolidaysDestinationTagRelMapper destinationTagRelMapper;
     private final HolidaysTourMapper tourMapper;
+    private final OssService ossService;
 
     @Override
     public List<DestinationVo> queryDestinationTree() {
@@ -148,7 +151,7 @@ public class HolidaysDestinationCustomerServiceImpl implements IHolidaysDestinat
             vo.setId(country.getId());
             vo.setName(country.getName());
             vo.setNameEn(country.getNameEn());
-            vo.setImage(country.getImage());
+            vo.setImage(PublicImageUrlResolver.resolve(ossService, country.getImage()));
             vo.setDescription(country.getDescription());
             vo.setContinentName(continent.getName());
             vo.setContinentNameEn(continent.getNameEn());
@@ -312,6 +315,10 @@ public class HolidaysDestinationCustomerServiceImpl implements IHolidaysDestinat
             .eq(HolidaysDestination::getNameEn, destinationNameEn)
             .eq(HolidaysDestination::getStatus, 1L)
             .isNull(HolidaysDestination::getDeletedAt)
+            // A city may share its English name with a country (Singapore, Hong Kong, Luxembourg):
+            // the country page must always find the country, so continents and countries come first
+            .orderByAsc(HolidaysDestination::getLevel)
+            .orderByAsc(HolidaysDestination::getId)
             .last("limit 1"));
     }
 
@@ -355,7 +362,7 @@ public class HolidaysDestinationCustomerServiceImpl implements IHolidaysDestinat
         vo.setNameEn(destination.getNameEn());
         vo.setParentId(destination.getParentId());
         vo.setLevel(destination.getLevel() == null ? null : destination.getLevel().intValue());
-        vo.setImage(destination.getImage());
+        vo.setImage(PublicImageUrlResolver.resolve(ossService, destination.getImage()));
         vo.setDescription(destination.getDescription());
         vo.setSort(destination.getSort());
         return vo;

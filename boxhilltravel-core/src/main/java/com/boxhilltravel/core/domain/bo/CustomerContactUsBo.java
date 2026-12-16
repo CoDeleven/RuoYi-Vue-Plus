@@ -81,6 +81,21 @@ public class CustomerContactUsBo implements Serializable {
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private String turnstileToken;
 
+    /**
+     * Honeypot field from the website form (field name "website"). A real visitor never fills
+     * this in; only checked, never stored.
+     */
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    private String website;
+
+    /**
+     * Epoch millis of when the form was rendered on the website, from the bot-check composable.
+     * A submission that arrives within ~3 seconds of this is treated as automated. Only checked,
+     * never stored.
+     */
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    private Long formStartedAt;
+
     private Map<String, Object> params = new HashMap<>();
 
     // Trimmed on the way in, so a stray space doesn't fail the format checks

@@ -13,6 +13,7 @@ import com.boxhilltravel.core.domain.vo.HolidaysOrderPaymentVo;
 import com.boxhilltravel.core.domain.vo.HolidaysOrderRefundVo;
 import com.boxhilltravel.core.domain.vo.HolidaysOrderTravelerVo;
 import com.boxhilltravel.core.domain.vo.HolidaysOrderVo;
+import com.boxhilltravel.manager.domain.excel.HolidaysOrderExportVo;
 import com.boxhilltravel.core.mapper.HolidaysOrderExtraMapper;
 import com.boxhilltravel.core.mapper.HolidaysOrderMapper;
 import com.boxhilltravel.core.mapper.HolidaysOrderPaymentMapper;
@@ -41,6 +42,9 @@ public class HolidaysOrderServiceImpl implements IHolidaysOrderService {
     private static final Integer ORDER_STATUS_COMPLETED = 3;
     private static final Integer ORDER_STATUS_CANCELLED = 4;
     private static final Integer ORDER_STATUS_REFUNDED = 5;
+
+    /** Hard cap on exported rows: defense-in-depth against an unbounded CSV/Excel pull. */
+    private static final int MAX_EXPORT_ROWS = 20000;
 
     private final HolidaysOrderMapper orderMapper;
     private final HolidaysOrderTravelerMapper travelerMapper;
@@ -88,6 +92,48 @@ public class HolidaysOrderServiceImpl implements IHolidaysOrderService {
             throw new ServiceException("Order status has changed");
         }
         return true;
+    }
+
+    @Override
+    public List<HolidaysOrderExportVo> queryExportList(HolidaysOrderBo bo) {
+        LambdaQueryWrapper<HolidaysOrder> wrapper = buildQueryWrapper(bo).last("limit " + MAX_EXPORT_ROWS);
+        List<HolidaysOrderVo> rows = orderMapper.selectVoList(wrapper);
+        return rows.stream().map(this::toExportVo).toList();
+    }
+
+    private HolidaysOrderExportVo toExportVo(HolidaysOrderVo vo) {
+        HolidaysOrderExportVo export = new HolidaysOrderExportVo();
+        export.setOrderNo(vo.getOrderNo());
+        export.setTourName(vo.getTourName());
+        export.setDepartureDate(vo.getDepartureDate());
+        export.setReturnDate(vo.getReturnDate());
+        export.setCustomerEmail(vo.getCustomerEmail());
+        export.setCustomerUsername(vo.getCustomerUsername());
+        export.setContactName(vo.getContactName());
+        export.setContactPhone(vo.getContactPhone());
+        export.setTravelerCount(vo.getTravelerCount());
+        export.setCurrency(vo.getCurrency());
+        export.setTotalAmount(vo.getTotalAmount());
+        export.setPaidAmount(vo.getPaidAmount());
+        export.setRefundedAmount(vo.getRefundedAmount());
+        export.setStatusLabel(orderStatusLabel(vo.getStatus()));
+        export.setCreateTime(vo.getCreateTime());
+        return export;
+    }
+
+    private String orderStatusLabel(Integer status) {
+        if (status == null) {
+            return "-";
+        }
+        return switch (status) {
+            case 0 -> "Pending payment";
+            case 1 -> "Paid";
+            case 2 -> "Confirmed";
+            case 3 -> "Completed";
+            case 4 -> "Cancelled";
+            case 5 -> "Refunded";
+            default -> String.valueOf(status);
+        };
     }
 
     private LambdaQueryWrapper<HolidaysOrder> buildQueryWrapper(HolidaysOrderBo bo) {

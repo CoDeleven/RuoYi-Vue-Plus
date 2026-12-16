@@ -2,8 +2,6 @@ package com.boxhilltravel.customer.domain.vo;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.Data;
-import org.dromara.common.translation.annotation.Translation;
-import org.dromara.common.translation.constant.TransConstant;
 
 import java.io.Serial;
 import java.io.Serializable;
@@ -46,10 +44,8 @@ public class TourDetailVo implements Serializable {
 
     private String currency;
 
-    @Translation(type = TransConstant.OSS_ID_TO_URL)
     private String coverImage;
 
-    @Translation(type = TransConstant.OSS_ID_TO_URL)
     private String mapImage;
 
     private List<String> images;

@@ -30,6 +30,7 @@ import org.dromara.common.core.domain.R;
 import org.dromara.common.core.validate.AddGroup;
 import org.dromara.common.core.validate.EditGroup;
 import com.boxhilltravel.manager.service.IHolidaysTourImportService;
+import com.boxhilltravel.manager.service.IHolidaysTourSearchService;
 import com.boxhilltravel.manager.service.IHolidaysTourService;
 import org.dromara.common.core.domain.PageResult;
 import jakarta.servlet.http.HttpServletResponse;
@@ -48,6 +49,7 @@ public class HolidaysTourController extends BaseController {
 
     private final IHolidaysTourService holidaysTourService;
     private final IHolidaysTourImportService holidaysTourImportService;
+    private final IHolidaysTourSearchService holidaysTourSearchService;
 
     /**
      * 查询线路管理列表
@@ -152,6 +154,7 @@ public class HolidaysTourController extends BaseController {
     /**
      * 下载线路批量导入模板
      */
+    @SaCheckPermission("boxhilltravel_manager:tour:add")
     @PostMapping("/importTemplate")
     public void importTemplate(HttpServletResponse response) throws IOException {
         ClassPathResource resource = new ClassPathResource("import-templates/tours_import_template.xlsx");
@@ -162,10 +165,27 @@ public class HolidaysTourController extends BaseController {
         }
     }
 
+    /**
+     * 重建所有线路的搜索快照（目的地改名后运行一次）
+     * Rebuild the website search text of every tour, e.g. after destination names were cleaned up.
+     * Returns the number of tours rebuilt.
+     */
+    @SaCheckPermission("boxhilltravel_manager:tour:edit")
+    @Log(title = "Tour search rebuild", businessType = BusinessType.UPDATE)
+    @RepeatSubmit()
+    @PostMapping("/search/rebuild")
+    public R<Integer> rebuildSearch() {
+        return R.ok(holidaysTourSearchService.rebuildAllTourSearch());
+    }
 
     @Resource
     private TourImageMigrationService migrationService;
 
+    /**
+     * 批量迁移线路图片（工具）
+     */
+    @SaCheckPermission("boxhilltravel_manager:tour:edit")
+    @Log(title = "线路图片迁移", businessType = BusinessType.UPDATE)
     @PostMapping("/migrate")
     public R<MigrationSummary> migrate(@RequestBody TourImageMigrationOptions options) {
         options.setReportFile(Paths.get("script", "logs", "tour-image-migration-" + System.currentTimeMillis() + ".csv"));

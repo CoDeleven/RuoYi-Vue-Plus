@@ -130,6 +130,37 @@ public class SysOssServiceImpl implements ISysOssService, OssService {
     }
 
     /**
+     * 根据一组 ossIds 获取对应文件的公开访问地址列表（固定、不过期的 HTTPS 链接）
+     * <p>
+     * 用于 Tour/Destination 等公开客户端图片场景：公开文件始终返回不带签名参数的固定地址；
+     * 只有当 OSS 配置的访问策略确实为私有时，才回退为现有的预签名临时链接。
+     * </p>
+     *
+     * @param ossIds 以逗号分隔的 ossId 字符串
+     * @return 以逗号分隔的文件 URL 字符串
+     */
+    @Override
+    public String selectPublicUrlByIds(String ossIds) {
+        List<Long> ids = StringUtils.splitTo(ossIds, Convert::toLong);
+        SysOssServiceImpl ossService = SpringUtils.getAopProxy(this);
+        List<Supplier<String>> suppliers = ids.stream().map(id -> (Supplier<String>) () -> {
+            SysOssVo vo = ossService.getById(id);
+            if (ObjectUtil.isNotNull(vo)) {
+                try {
+                    return this.matchingPublicUrl(vo).getUrl();
+                } catch (Exception ignored) {
+                    // 如果oss异常无法连接则将数据直接返回
+                    return vo.getUrl();
+                }
+            }
+            return null;
+        }).toList();
+        List<String> list = ThreadUtils.virtualSubmitAll(suppliers);
+        list.removeAll(Collections.singleton(null));
+        return StringUtils.joinComma(list);
+    }
+
+    /**
      * 根据逗号分隔的文件主键列表查询文件传输对象集合。
      *
      * @param ossIds 逗号分隔的文件主键字符串
@@ -330,6 +361,24 @@ public class SysOssServiceImpl implements ISysOssService, OssService {
         } else if (StringUtils.startsWith(oss.getUrl(), "http://") && instance.verifyConfig(OssClientConfig::useHttps)) {
             // Public files uploaded before https was switched on were stored with http://; serve them as https
             oss.setUrl("https://" + oss.getUrl().substring("http://".length()));
+        }
+        return oss;
+    }
+
+    /**
+     * 公开图片场景的URL匹配：公开桶始终重建为固定、不过期的 HTTPS 直链（不经过预签名）；
+     * 仅当桶的访问策略确实为 private 时，才回退为现有的预签名临时链接（时长1天），
+     * 以保证在对应存储桶尚未被运维切换为公开可读之前，功能不会被破坏。
+     *
+     * @param oss OSS对象
+     * @return oss 匹配Url后的OSS对象
+     */
+    private SysOssVo matchingPublicUrl(SysOssVo oss) {
+        OssClient instance = OssFactory.instance(oss.getService());
+        if (instance.verifyConfig(config -> AccessPolicy.PRIVATE.equals(config.accessControlPolicyConfig().accessPolicy()))) {
+            oss.setUrl(instance.presignGetUrl(oss.getFileName(), Duration.ofDays(1)));
+        } else {
+            oss.setUrl(instance.directUrl(oss.getFileName()));
         }
         return oss;
     }

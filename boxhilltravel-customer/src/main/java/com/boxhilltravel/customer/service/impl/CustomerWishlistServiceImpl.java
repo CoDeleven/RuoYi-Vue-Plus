@@ -1,6 +1,7 @@
 package com.boxhilltravel.customer.service.impl;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import org.dromara.common.core.utils.StringUtils;
 import com.boxhilltravel.core.domain.HolidaysCustomerWishlist;
 import com.boxhilltravel.core.domain.HolidaysDeparture;
 import com.boxhilltravel.core.domain.HolidaysDestination;
@@ -196,8 +197,11 @@ public class CustomerWishlistServiceImpl implements ICustomerWishlistService {
             HolidaysDestination display = Objects.equals(destination.getLevel(), DESTINATION_LEVEL_CITY)
                 ? destinationMap.get(destination.getParentId())
                 : destination;
-            if (display != null && display.getName() != null) {
-                names.add(display.getName());
+            // English name first: the local name may be in another script (e.g. 西安, Huế)
+            String displayName = display == null ? null
+                : StringUtils.isNotBlank(display.getNameEn()) ? display.getNameEn() : display.getName();
+            if (StringUtils.isNotBlank(displayName)) {
+                names.add(displayName);
             }
         }
         return new ArrayList<>(names);

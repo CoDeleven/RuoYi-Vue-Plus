@@ -30,6 +30,7 @@ import com.boxhilltravel.customer.domain.vo.TourCardVo;
 import com.boxhilltravel.customer.domain.vo.TourDetailVo;
 import com.boxhilltravel.customer.domain.vo.TourListItemVo;
 import com.boxhilltravel.customer.service.IHolidaysTourCustomerService;
+import com.boxhilltravel.customer.util.PublicImageUrlResolver;
 import lombok.RequiredArgsConstructor;
 import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.core.utils.StringUtils;
@@ -188,7 +189,7 @@ public class HolidaysTourCustomerServiceImpl implements IHolidaysTourCustomerSer
     private TourListItemVo toListItemVo(HolidaysTour tour) {
         TourListItemVo vo = new TourListItemVo();
         fillTourCard(vo, tour);
-        vo.setMapImage(tour.getMapImage());
+        vo.setMapImage(resolveImageUrl(tour.getMapImage()));
         vo.setMinAge(toInteger(tour.getMinAge()));
         vo.setServiceLevel(toInteger(tour.getServiceLevel()));
         vo.setPhysicalRating(toInteger(tour.getPhysicalRating()));
@@ -212,8 +213,8 @@ public class HolidaysTourCustomerServiceImpl implements IHolidaysTourCustomerSer
         vo.setSalePrice(tour.getSalePrice());
         vo.setSingleSupplement(tour.getSingleSupplement());
         vo.setCurrency(tour.getCurrency());
-        vo.setCoverImage(tour.getCoverImage());
-        vo.setMapImage(tour.getMapImage());
+        vo.setCoverImage(resolveImageUrl(tour.getCoverImage()));
+        vo.setMapImage(resolveImageUrl(tour.getMapImage()));
         vo.setImages(resolveImageUrls(tour.getImages()));
         vo.setVideoUrl(tour.getVideoUrl());
         vo.setNotes(tour.getNotes());
@@ -223,7 +224,7 @@ public class HolidaysTourCustomerServiceImpl implements IHolidaysTourCustomerSer
         vo.setStatus(toInteger(tour.getStatus()));
         vo.setVersion(tour.getVersion() == null ? null : tour.getVersion().longValue());
         vo.setTripType(toInteger(tour.getTripType()));
-        vo.setDestinations(queryDestinationsByTourId(tour.getId()).stream().map(DestinationVo::getName).toList());
+        vo.setDestinations(queryDestinationsByTourId(tour.getId()).stream().map(HolidaysTourCustomerServiceImpl::displayName).toList());
         vo.setTravelCollection(resolveFirstCollection(tour.getId()));
         vo.setUpcomingDepartureDate(resolveUpcomingDepartureDate(tour.getId()));
         fillServiceItems(vo, tour.getId());
@@ -235,7 +236,7 @@ public class HolidaysTourCustomerServiceImpl implements IHolidaysTourCustomerSer
         vo.setCode(tour.getCode());
         vo.setName(tour.getName());
         vo.setDescription(tour.getDescription());
-        vo.setCoverImage(tour.getCoverImage());
+        vo.setCoverImage(resolveImageUrl(tour.getCoverImage()));
         vo.setImages(resolveImageUrls(tour.getImages()));
         vo.setDurationDays(tour.getDurationDays());
         vo.setTravelStyle(toInteger(tour.getTravelStyle()));
@@ -247,17 +248,17 @@ public class HolidaysTourCustomerServiceImpl implements IHolidaysTourCustomerSer
         vo.setUpcomingDepartureDate(resolveUpcomingDepartureDate(tour.getId()));
         vo.setEarliestDepartureTime(tour.getEarliestDepartureTime());
         vo.setLatestArrivalTime(tour.getLatestArrivalTime());
-        vo.setDestinations(queryDestinationsByTourId(tour.getId()).stream().map(DestinationVo::getName).toList());
+        vo.setDestinations(queryDestinationsByTourId(tour.getId()).stream().map(HolidaysTourCustomerServiceImpl::displayName).toList());
     }
 
     /**
-     * 将逗号分隔的 OSS id 图册解析为访问地址列表
+     * 将逗号分隔的 OSS id 图册解析为访问地址列表（固定、不过期的 HTTPS 链接）
      */
     private List<String> resolveImageUrls(String ossIds) {
         if (StringUtils.isBlank(ossIds)) {
             return List.of();
         }
-        String urls = ossService.selectUrlByIds(ossIds);
+        String urls = ossService.selectPublicUrlByIds(ossIds);
         if (StringUtils.isBlank(urls)) {
             return List.of();
         }
@@ -265,6 +266,13 @@ public class HolidaysTourCustomerServiceImpl implements IHolidaysTourCustomerSer
             .map(StringUtils::trim)
             .filter(StringUtils::isNotBlank)
             .toList();
+    }
+
+    /**
+     * 将封面图/地图图/目的地图等单值图片字段（OSS id 或历史遗留的原始URL）解析为公开访问地址
+     */
+    private String resolveImageUrl(String value) {
+        return PublicImageUrlResolver.resolve(ossService, value);
     }
 
     private void fillServiceItems(TourDetailVo vo, Long tourId) {
@@ -353,6 +361,14 @@ public class HolidaysTourCustomerServiceImpl implements IHolidaysTourCustomerSer
         return result;
     }
 
+    /**
+     * Text shown to customers for a destination (tour cards, tour page, compare): the English name,
+     * because the local name may be in another script (e.g. 西安, Huế).
+     */
+    private static String displayName(DestinationVo destination) {
+        return StringUtils.isNotBlank(destination.getNameEn()) ? destination.getNameEn() : destination.getName();
+    }
+
     private DestinationVo toDestinationVo(HolidaysDestination destination) {
         DestinationVo vo = new DestinationVo();
         vo.setId(destination.getId());
@@ -360,7 +376,7 @@ public class HolidaysTourCustomerServiceImpl implements IHolidaysTourCustomerSer
         vo.setNameEn(destination.getNameEn());
         vo.setParentId(destination.getParentId());
         vo.setLevel(toInteger(destination.getLevel()));
-        vo.setImage(destination.getImage());
+        vo.setImage(resolveImageUrl(destination.getImage()));
         vo.setDescription(destination.getDescription());
         vo.setSort(destination.getSort());
         return vo;

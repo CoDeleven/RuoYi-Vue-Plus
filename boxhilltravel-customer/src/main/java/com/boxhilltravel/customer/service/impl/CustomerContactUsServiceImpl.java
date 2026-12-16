@@ -26,12 +26,20 @@ public class CustomerContactUsServiceImpl implements ICustomerContactUsService {
     private static final int READ_STATUS_UNREAD = 0;
     private static final DateTimeFormatter SUBMIT_TIME_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
+    // Keep in sync with the website's useFormBotCheck composable (app/composables/useFormBotCheck.ts)
+    private static final long MIN_SUBMIT_MILLIS = 3000L;
+
     private final CustomerContactUsMapper contactUsMapper;
     private final TeamNotificationService teamNotificationService;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Boolean submit(CustomerContactUsBo bo, String ipAddress) {
+        if (looksLikeBot(bo)) {
+            // Pretend it worked so a bot can't learn it was caught: don't persist the row and
+            // don't send any "new enquiry" notification.
+            return true;
+        }
         CustomerContactUs add = MapstructUtils.convert(bo, CustomerContactUs.class);
         if (add == null) {
             throw new ServiceException("Contact us request is required");
@@ -67,6 +75,15 @@ public class CustomerContactUsServiceImpl implements ICustomerContactUsService {
             html.append("<p><a href=\"").append(adminLink).append("\">View in admin</a></p>");
         }
         teamNotificationService.notifyTeam(subject, html.toString(), contactUs.getEmailAddress());
+    }
+
+    // Honeypot filled in, or the form was submitted suspiciously fast after it rendered
+    private boolean looksLikeBot(CustomerContactUsBo bo) {
+        if (StringUtils.isNotBlank(bo.getWebsite())) {
+            return true;
+        }
+        Long startedAt = bo.getFormStartedAt();
+        return startedAt != null && System.currentTimeMillis() - startedAt < MIN_SUBMIT_MILLIS;
     }
 
     // email_address, phone_number and enquiry_type are NOT NULL columns, but only one contact
