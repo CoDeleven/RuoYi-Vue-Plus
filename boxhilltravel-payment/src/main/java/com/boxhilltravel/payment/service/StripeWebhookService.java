@@ -10,8 +10,10 @@ import com.boxhilltravel.core.mapper.StripeWebhookEventMapper;
 import com.boxhilltravel.payment.config.StripeProperties;
 import com.boxhilltravel.payment.constant.PaymentStatus;
 import com.boxhilltravel.payment.constant.WebhookStatus;
+import com.boxhilltravel.core.service.TeamNotificationService;
 import com.boxhilltravel.payment.event.OrderPaidEvent;
 import com.boxhilltravel.payment.util.MoneyMinorUnitConverter;
+import org.springframework.web.util.HtmlUtils;
 import com.stripe.exception.SignatureVerificationException;
 import com.stripe.model.Event;
 import com.stripe.net.Webhook;
@@ -51,6 +53,10 @@ public class StripeWebhookService {
     private final HolidaysOrderPaymentMapper paymentMapper;
     private final ApplicationEventPublisher eventPublisher;
     private final Clock stripeClock;
+    private final TeamNotificationService teamNotificationService;
+
+    /** After this many failed attempts, an event stops retrying and the team is emailed (#152 B8). */
+    private static final int MAX_WEBHOOK_ATTEMPTS = 10;
 
     /**
      * Verifies and accepts a Stripe webhook payload.
@@ -107,12 +113,26 @@ public class StripeWebhookService {
             refundId = selfProvider.getObject().processEvent(recordId);
         } catch (Exception ex) {
             log.error("Stripe webhook processing failed, recordId={}", recordId, ex);
+            StripeWebhookEvent current = eventMapper.selectById(recordId);
+            int attempts = (current == null || current.getAttempts() == null ? 0 : current.getAttempts()) + 1;
+            // Stops retrying a permanently-broken event forever and alerts the team instead of
+            // silently hammering it every recovery scan (#152 B8).
+            boolean dead = attempts >= MAX_WEBHOOK_ATTEMPTS;
             eventMapper.update(null, Wrappers.lambdaUpdate(StripeWebhookEvent.class)
-                .set(StripeWebhookEvent::getProcessStatus, WebhookStatus.FAILED)
+                .set(StripeWebhookEvent::getProcessStatus, dead ? WebhookStatus.DEAD : WebhookStatus.FAILED)
+                .set(StripeWebhookEvent::getAttempts, attempts)
                 .set(StripeWebhookEvent::getProcessedAt, LocalDateTime.now(stripeClock))
                 .set(StripeWebhookEvent::getErrorMessage, StringUtils.substring(ex.getMessage(), 0, 1000))
                 .eq(StripeWebhookEvent::getId, recordId)
                 .ne(StripeWebhookEvent::getProcessStatus, WebhookStatus.SUCCEEDED));
+            if (dead && current != null) {
+                teamNotificationService.notifyTeam(
+                    "Stripe webhook event gave up after " + attempts + " attempts: " + current.getEventType(),
+                    "<p>Event <strong>" + HtmlUtils.htmlEscape(StringUtils.defaultString(current.getEventId())) + "</strong> ("
+                        + HtmlUtils.htmlEscape(StringUtils.defaultString(current.getEventType())) + ") failed " + attempts
+                        + " times and will no longer be retried automatically.</p><p>Last error: "
+                        + HtmlUtils.htmlEscape(StringUtils.substring(ex.getMessage(), 0, 1000)) + "</p>", null);
+            }
             return;
         }
         if (refundId != null) {
@@ -211,8 +231,19 @@ public class StripeWebhookService {
         }
         boolean late = Integer.valueOf(4).equals(order.getStatus())
             || (order.getPaymentDeadline() != null && !order.getPaymentDeadline().isAfter(LocalDateTime.now(stripeClock)));
-        if (late && Integer.valueOf(0).equals(order.getStatus())) {
-            paymentService.expireOrder(orderId);
+        if (late) {
+            if (Integer.valueOf(4).equals(order.getStatus())) {
+                // The reservation was already released by an earlier cancellation scan; the only
+                // way to honor this late payment now is to win the seats back (#152 B2c).
+                if (paymentService.reserveSeatsIfAvailable(order)) {
+                    late = false;
+                }
+            } else {
+                // Still pending: nothing has released this order's own seats yet (the
+                // cancellation scan hasn't caught up with the elapsed deadline), so a payment
+                // that reaches here first can simply be accepted (#152 B2c).
+                late = false;
+            }
         }
         int updated = orderMapper.update(null, Wrappers.lambdaUpdate(HolidaysOrder.class)
             .set(!late, HolidaysOrder::getStatus, 1)

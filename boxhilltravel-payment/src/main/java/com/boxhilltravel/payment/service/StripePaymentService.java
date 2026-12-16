@@ -44,6 +44,14 @@ public class StripePaymentService {
     private static final Integer ORDER_STATUS_PAID = 1;
     private static final Integer ORDER_STATUS_CANCELLED = 4;
 
+    /**
+     * Added on top of the real Stripe Checkout Session expiry when extending the local payment
+     * deadline to match it (#152 B2): Stripe enforces its own minimum session lifetime, so the
+     * local deadline must never fall before the remote session actually closes, plus enough
+     * margin for webhook delivery.
+     */
+    private static final long PAYMENT_DEADLINE_GRACE_MINUTES = 5;
+
     private final StripeProperties properties;
     private final ObjectProvider<StripeClient> stripeClientProvider;
     private final StripeCurrencyResolver currencyResolver;
@@ -111,15 +119,28 @@ public class StripePaymentService {
                 .build())
             .setAllowPromotionCodes(false)
             .setSubmitType(SessionCreateParams.SubmitType.AUTO)
+            // Card only: delayed-notification methods (bank debits, etc.) would otherwise let a
+            // payment settle well after our 30-minute hold and the seats it protects (#152 B2b).
+            .addAllowedPaymentMethodType(SessionCreateParams.AllowedPaymentMethodType.CARD)
             .setIntegrationIdentifier("hosted_web_0002")
             .setOriginContext(SessionCreateParams.OriginContext.WEB)
             .setSuccessUrl(buildRedirectUrl(properties.getSuccessUrl(), order, false))
             .setCancelUrl(buildRedirectUrl(properties.getCancelUrl(), order, true))
             .setExpiresAt(checkoutExpiration(expiresAt))
-            .putMetadata("orderId", String.valueOf(orderId))
-            .putMetadata("paymentId", String.valueOf(payment.getId()))
+            // Lets the Stripe dashboard be searched/reconciled by order without opening the admin
+            // app, and shows the traveller's own reference on their bank/card statement (#152 B9).
+            .setClientReferenceId(order.getOrderNo())
             .setPaymentIntentData(SessionCreateParams.PaymentIntentData.builder()
-                .putMetadata("orderId", String.valueOf(orderId)).build());
+                .putMetadata("orderId", String.valueOf(orderId))
+                .setDescription(StringUtils.isNotBlank(order.getOrderNo())
+                    ? "BoxHillTravel order " + order.getOrderNo() : "BoxHillTravel order " + orderId)
+                .build())
+            .putMetadata("orderId", String.valueOf(orderId))
+            .putMetadata("paymentId", String.valueOf(payment.getId()));
+        String customerEmail = StringUtils.isNotBlank(order.getContactEmail()) ? order.getContactEmail() : order.getCustomerEmail();
+        if (StringUtils.isNotBlank(customerEmail)) {
+            builder.setCustomerEmail(customerEmail);
+        }
 
         addLineItem(builder, order.getTourName(), order.getTourAmount(), currency);
         if (order.getExtrasAmount() != null && order.getExtrasAmount().signum() > 0) {
@@ -137,11 +158,21 @@ public class StripePaymentService {
             payment.setStripeCheckoutSessionId(session.getId());
             payment.setStripePaymentIntentId(session.getPaymentIntent());
             payment.setAmountMinor(totalMinor);
-            payment.setCheckoutExpiresAt(session.getExpiresAt() == null ? expiresAt
-                : LocalDateTime.ofInstant(Instant.ofEpochSecond(session.getExpiresAt()), stripeClock.getZone()));
+            LocalDateTime checkoutExpiresAt = session.getExpiresAt() == null ? expiresAt
+                : LocalDateTime.ofInstant(Instant.ofEpochSecond(session.getExpiresAt()), stripeClock.getZone());
+            payment.setCheckoutExpiresAt(checkoutExpiresAt);
             payment.setFailureCode(null);
             payment.setCheckoutUrl(session.getUrl());
             paymentMapper.updateById(payment);
+            // Stripe enforces its own minimum session lifetime (at least 30 minutes from
+            // creation), which can run past our local deadline, especially when "Pay" is clicked
+            // late in the window. Extend the local deadline to match so the recovery scheduler
+            // never cancels an order while its Stripe session can still be paid (#152 B2a).
+            LocalDateTime requiredDeadline = checkoutExpiresAt.plusMinutes(PAYMENT_DEADLINE_GRACE_MINUTES);
+            if (requiredDeadline.isAfter(order.getPaymentDeadline())) {
+                order.setPaymentDeadline(requiredDeadline);
+                orderMapper.updateById(order);
+            }
             return toCheckoutVo(order, payment);
         } catch (StripeException ex) {
             log.error("Stripe Checkout Session creation failed, orderNo={}", order.getOrderNo(), ex);
@@ -239,8 +270,10 @@ public class StripePaymentService {
     private long checkoutExpiration(LocalDateTime deadline) {
         long now = stripeClock.instant().getEpochSecond();
         long localDeadline = deadline.atZone(stripeClock.getZone()).toEpochSecond();
-        // Stripe requires at least 30 minutes from session creation. Leave a minute for transit;
-        // the local deadline remains authoritative and the recovery job closes the session then.
+        // Stripe requires at least 30 minutes from session creation; leave a minute for transit.
+        // When this pushes the session's real expiry past the local deadline, the caller extends
+        // the local deadline to match (#152 B2a) rather than cancelling a session Stripe still
+        // considers payable.
         return Math.min(now + 24 * 60 * 60, Math.max(localDeadline, now + 31 * 60));
     }
 
@@ -343,12 +376,43 @@ public class StripePaymentService {
         if (order.getDepartureId() == null || order.getTravelerCount() == null || order.getTravelerCount() <= 0) {
             return;
         }
+        // Only reopen a "Full" departure when it became full automatically (available_count hit
+        // 0). A departure staff closed by hand while seats remained must stay closed; evaluating
+        // this SET clause first means it still sees the pre-release available_count (#152 B1).
         departureMapper.update(null, Wrappers.lambdaUpdate(HolidaysDeparture.class)
+            .setSql("status = CASE WHEN status = 2 AND COALESCE(available_count, 0) = 0 THEN 1 ELSE status END")
             .setSql("booked_count = GREATEST(COALESCE(booked_count, 0) - {0}, 0)", order.getTravelerCount())
             .setSql("available_count = COALESCE(available_count, 0) + {0}", order.getTravelerCount())
-            .set(HolidaysDeparture::getStatus, 1)
             .eq(HolidaysDeparture::getId, order.getDepartureId())
             .in(HolidaysDeparture::getStatus, 1, 2));
+    }
+
+    /**
+     * Atomically reserves this order's seats again, e.g. when a Stripe payment succeeds for an
+     * order whose reservation was already released as expired (#152 B2). Mirrors
+     * {@code CustomerOrderServiceImpl.reserveDepartureSeats}: only reserves from an open (status
+     * 1) departure with enough available seats, and auto-closes it when that empties it.
+     */
+    public boolean reserveSeatsIfAvailable(HolidaysOrder order) {
+        if (order.getDepartureId() == null || order.getTravelerCount() == null || order.getTravelerCount() <= 0) {
+            return true;
+        }
+        int updated = departureMapper.update(null, Wrappers.lambdaUpdate(HolidaysDeparture.class)
+            .setSql("booked_count = COALESCE(booked_count, 0) + {0}", order.getTravelerCount())
+            .setSql("available_count = available_count - {0}", order.getTravelerCount())
+            .eq(HolidaysDeparture::getId, order.getDepartureId())
+            .eq(HolidaysDeparture::getStatus, 1)
+            .isNotNull(HolidaysDeparture::getAvailableCount)
+            .ge(HolidaysDeparture::getAvailableCount, order.getTravelerCount()));
+        if (updated == 0) {
+            return false;
+        }
+        departureMapper.update(null, Wrappers.lambdaUpdate(HolidaysDeparture.class)
+            .set(HolidaysDeparture::getStatus, 2)
+            .eq(HolidaysDeparture::getId, order.getDepartureId())
+            .eq(HolidaysDeparture::getStatus, 1)
+            .eq(HolidaysDeparture::getAvailableCount, 0));
+        return true;
     }
 
 }

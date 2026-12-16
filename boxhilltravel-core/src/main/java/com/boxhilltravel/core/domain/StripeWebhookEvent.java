@@ -35,6 +35,9 @@ public class StripeWebhookEvent extends BaseEntity {
 
     private String errorMessage;
 
+    /** How many times processing has been attempted and failed (#152 B8). */
+    private Integer attempts;
+
     private java.time.LocalDateTime receivedAt;
 
     private java.time.LocalDateTime processedAt;

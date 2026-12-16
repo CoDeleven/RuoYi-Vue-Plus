@@ -11,12 +11,10 @@ import com.boxhilltravel.core.domain.HolidaysOrderPayment;
 import com.boxhilltravel.core.domain.HolidaysOrderRefund;
 import com.boxhilltravel.core.domain.StripeWebhookEvent;
 import com.boxhilltravel.core.mapper.HolidaysDepartureMapper;
-import com.boxhilltravel.core.mapper.HolidaysOrderExtraMapper;
 import com.boxhilltravel.core.mapper.HolidaysOrderMapper;
 import com.boxhilltravel.core.mapper.HolidaysOrderPaymentMapper;
 import com.boxhilltravel.core.mapper.HolidaysOrderRefundMapper;
 import com.boxhilltravel.core.mapper.StripeWebhookEventMapper;
-import com.boxhilltravel.core.service.TeamNotificationService;
 import com.boxhilltravel.payment.config.StripeProperties;
 import com.boxhilltravel.payment.constant.PaymentStatus;
 import com.boxhilltravel.payment.constant.RefundStatus;
@@ -48,6 +46,7 @@ import org.mybatis.spring.annotation.MapperScan;
 import org.dromara.common.core.utils.SpringUtils;
 import org.dromara.common.json.utils.JsonUtils;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -207,18 +206,25 @@ class StripePaymentRecoveryTest {
     }
 
     @Test
-    void latePaymentBeforeCancellationScanIsRefundedAndSeatsAreReleasedOnce() {
+    void latePaymentBeforeCancellationScanIsAcceptedBecauseSeatsWereNeverReleased() {
+        // Status is still 0 (pending) when this payment lands, so this order's own seats were
+        // never released back to the pool; it is simply accepted (#152 B2c).
         webhookService.processAcceptedEvent(event("checkout.session.completed", checkout("paid")));
-        assertEquals(5, orders.selectById(101L).getStatus());
-        assertEquals(PaymentStatus.REFUNDED, payments.selectById(201L).getStatus());
-        assertEquals(1, refunds.selectCount(null));
-        assertEquals(10, availableSeats());
+        assertEquals(1, orders.selectById(101L).getStatus());
+        assertEquals(PaymentStatus.PAID, payments.selectById(201L).getStatus());
+        assertEquals(0, refunds.selectCount(null));
+        assertEquals(9, availableSeats());
         assertFalse(paymentService.expireOrder(101L));
-        assertEquals(10, availableSeats());
+        assertEquals(9, availableSeats());
     }
 
     @Test
     void networkFailureKeepsDurableRefundAndRetriesTheSameIdempotencyKey() throws Exception {
+        // Simulate the cancellation scan having already run (status 4) with another customer
+        // having since taken every remaining seat, so a late success cannot be won back and must
+        // be refunded (#152 B2c) - which is what this test is really about.
+        db.update("UPDATE holidays_order SET status=4 WHERE id=101");
+        db.update("UPDATE holidays_departure SET available_count=0 WHERE id=301");
         failBeforeCreation.set(true);
         Long eventId = event("checkout.session.completed", checkout("paid"));
         webhookService.processAcceptedEvent(eventId);
@@ -226,7 +232,7 @@ class StripePaymentRecoveryTest {
         assertEquals(4, orders.selectById(101L).getStatus());
         assertEquals(RefundStatus.PENDING, pending.getStatus());
         assertEquals(WebhookStatus.SUCCEEDED, events.selectById(eventId).getProcessStatus());
-        assertEquals(10, availableSeats());
+        assertEquals(0, availableSeats());
         context.getBean(PaymentRecoveryScheduler.class).recover();
         assertEquals(pending.getId(), onlyRefund().getId());
         assertEquals(RefundStatus.SUCCEEDED, onlyRefund().getStatus());
@@ -238,6 +244,8 @@ class StripePaymentRecoveryTest {
 
     @Test
     void lostResponseIsReconciledEvenAfterTheStripeIdempotencyRetentionWindow() throws Exception {
+        db.update("UPDATE holidays_order SET status=4 WHERE id=101");
+        db.update("UPDATE holidays_departure SET available_count=0 WHERE id=301");
         loseCreationResponse.set(true);
         webhookService.processAcceptedEvent(event("checkout.session.completed", checkout("paid")));
         assertEquals(RefundStatus.PENDING, onlyRefund().getStatus());
@@ -250,6 +258,8 @@ class StripePaymentRecoveryTest {
 
     @Test
     void aLostDatabaseUpdateAfterStripeRefundsIsReconciledWithoutRefundingTwice() throws Exception {
+        db.update("UPDATE holidays_order SET status=4 WHERE id=101");
+        db.update("UPDATE holidays_departure SET available_count=0 WHERE id=301");
         db.execute("ALTER TABLE holidays_order_refund ADD CONSTRAINT pending_only_test CHECK (status='PENDING')");
         try {
             webhookService.processAcceptedEvent(event("checkout.session.completed", checkout("paid")));
@@ -269,16 +279,21 @@ class StripePaymentRecoveryTest {
     @Test
     void canceledOrderStaysCanceledUntilRefundSucceeds() {
         db.update("UPDATE holidays_order SET status=4 WHERE id=101");
+        // Another customer has since taken every remaining seat, so there is nothing left to win
+        // back (#152 B2c).
+        db.update("UPDATE holidays_departure SET available_count=0 WHERE id=301");
         failBeforeCreation.set(true);
         webhookService.processAcceptedEvent(event("checkout.session.completed", checkout("paid")));
         assertEquals(4, orders.selectById(101L).getStatus());
         assertEquals(PaymentStatus.EXPIRED, payments.selectById(201L).getStatus());
         assertEquals(RefundStatus.PENDING, onlyRefund().getStatus());
-        assertEquals(9, availableSeats(), "Already canceled orders must not release seats a second time");
+        assertEquals(0, availableSeats(), "Already canceled orders must not release seats a second time");
     }
 
     @Test
     void pendingStripeRefundIsPolledWithoutCreatingAnotherRefundWhenItsWebhookIsMissing() throws Exception {
+        db.update("UPDATE holidays_order SET status=4 WHERE id=101");
+        db.update("UPDATE holidays_departure SET available_count=0 WHERE id=301");
         remoteRefundStatus = "pending";
         webhookService.processAcceptedEvent(event("checkout.session.completed", checkout("paid")));
         assertEquals(4, orders.selectById(101L).getStatus());
@@ -293,6 +308,8 @@ class StripePaymentRecoveryTest {
 
     @Test
     void olderRefundNotificationsCannotRegressACompletedRefund() {
+        db.update("UPDATE holidays_order SET status=4 WHERE id=101");
+        db.update("UPDATE holidays_departure SET available_count=0 WHERE id=301");
         webhookService.processAcceptedEvent(event("checkout.session.completed", checkout("paid")));
         webhookService.processAcceptedEvent(event("refund.updated", Map.of("id", onlyRefund().getStripeRefundId(), "status", "pending")));
         webhookService.processAcceptedEvent(event("charge.refunded", Map.of("payment_intent", INTENT_ID, "amount_refunded", 2000L)));
@@ -303,7 +320,10 @@ class StripePaymentRecoveryTest {
     }
 
     @Test
-    void unpaidCompletionWaitsForAsyncSuccessAndRefundsIfTheDeadlineHasPassed() {
+    void asyncPaymentCompletingAfterTheLocalDeadlineIsStillAcceptedWhenSeatsRemain() {
+        // The order is still pending (never expired by the cancellation scan) when the delayed
+        // payment method finally settles, so its own seats were never released; it is accepted
+        // rather than refunded just because the original deadline has technically passed (#152 B2c).
         db.update("UPDATE holidays_order SET payment_deadline=? WHERE id=101", LOCAL_NOW.plusMinutes(5));
         webhookService.processAcceptedEvent(event("checkout.session.completed", checkout("unpaid")));
         assertEquals(0, orders.selectById(101L).getStatus());
@@ -311,8 +331,8 @@ class StripePaymentRecoveryTest {
         assertEquals(0, refunds.selectCount(null));
         when(clock.instant()).thenReturn(NOW.plusSeconds(6 * 60));
         webhookService.processAcceptedEvent(event("checkout.session.async_payment_succeeded", checkout("paid")));
-        assertEquals(5, orders.selectById(101L).getStatus());
-        assertEquals(1, remoteRefunds.size());
+        assertEquals(1, orders.selectById(101L).getStatus());
+        assertEquals(0, remoteRefunds.size());
     }
 
     @Test
@@ -331,14 +351,18 @@ class StripePaymentRecoveryTest {
 
     @Test
     void databaseFailureRollsBackCancellationAndRefundPreparationAndTheInboxCanRetry() {
+        db.update("UPDATE holidays_order SET status=4 WHERE id=101");
+        db.update("UPDATE holidays_departure SET available_count=0 WHERE id=301");
         Long eventId = event("checkout.session.completed", checkout("paid"));
         db.execute("ALTER TABLE holidays_order_refund ADD CONSTRAINT reject_test_refund CHECK (amount < 0)");
         try {
             webhookService.processAcceptedEvent(eventId);
             assertEquals(WebhookStatus.FAILED, events.selectById(eventId).getProcessStatus());
-            assertEquals(0, orders.selectById(101L).getStatus());
+            // The failed transaction rolls back entirely, so the order is left exactly as this
+            // test set it up (still canceled, nothing paid).
+            assertEquals(4, orders.selectById(101L).getStatus());
             assertEquals(0, orders.selectById(101L).getPaidAmount().signum());
-            assertEquals(9, availableSeats());
+            assertEquals(0, availableSeats());
             assertEquals(0, refunds.selectCount(null));
         } finally {
             db.execute("ALTER TABLE holidays_order_refund DROP CONSTRAINT reject_test_refund");
@@ -346,25 +370,28 @@ class StripePaymentRecoveryTest {
         context.getBean(PaymentRecoveryScheduler.class).recover();
         assertEquals(WebhookStatus.SUCCEEDED, events.selectById(eventId).getProcessStatus());
         assertEquals(5, orders.selectById(101L).getStatus());
-        assertEquals(10, availableSeats());
+        assertEquals(0, availableSeats());
     }
 
     @Test
-    void concurrentSuccessEventsOnlyCreateOneRefundAndReleaseSeatsOnce() throws Exception {
+    void concurrentSuccessEventsAcceptTheOrderOnceAndNeverRefund() throws Exception {
+        // Status is still 0 for all 8 deliveries, so the first to win the row lock accepts the
+        // order outright (its own seats were never released); every later duplicate must be a
+        // no-op rather than re-processing or refunding (#152 B2c).
         List<Long> ids = new ArrayList<>();
         for (int i = 0; i < 8; i++) ids.add(event("checkout.session.completed", checkout("paid")));
         try (var executor = Executors.newFixedThreadPool(4)) {
             var tasks = ids.stream().map(id -> executor.submit(() -> webhookService.processAcceptedEvent(id))).toList();
             for (var task : tasks) task.get(15, TimeUnit.SECONDS);
         }
-        assertEquals(1, refunds.selectCount(null));
-        assertEquals(1, remoteRefunds.size());
-        assertEquals(10, availableSeats());
-        assertEquals(5, orders.selectById(101L).getStatus());
+        assertEquals(0, refunds.selectCount(null));
+        assertEquals(0, remoteRefunds.size());
+        assertEquals(9, availableSeats());
+        assertEquals(1, orders.selectById(101L).getStatus());
     }
 
     @Test
-    void checkoutUsesAValidStripeExpiryButKeepsTheOriginalReservationDeadline() throws Exception {
+    void checkoutExtendsTheLocalDeadlineToMatchStripesRealSessionExpiry() throws Exception {
         db.update("UPDATE holidays_order SET payment_deadline=? WHERE id=101", LOCAL_NOW.plusMinutes(5));
         db.update("UPDATE holidays_order_payment SET status='PENDING', stripe_checkout_session_id=NULL WHERE id=201");
         PaymentCheckoutVo checkout = paymentService.createCheckoutSession(101L, 55L);
@@ -373,7 +400,11 @@ class StripePaymentRecoveryTest {
         assertTrue(params.getValue().getExpiresAt() >= NOW.getEpochSecond() + 30 * 60);
         assertTrue(params.getValue().getExpiresAt() <= NOW.getEpochSecond() + 24 * 60 * 60);
         assertEquals("101", params.getValue().getMetadata().get("orderId"));
-        assertEquals(LOCAL_NOW.plusMinutes(5), checkout.getExpiresAt());
+        // Stripe enforces a ~31-minute minimum session lifetime here, which outlives the order's
+        // original 5-minute deadline; the local deadline must be extended (plus a 5-minute grace)
+        // to match, so the recovery scheduler never cancels an order mid-payment (#152 B2a).
+        assertEquals(LOCAL_NOW.plusMinutes(36), checkout.getExpiresAt());
+        assertEquals(LOCAL_NOW.plusMinutes(36), orders.selectById(101L).getPaymentDeadline());
         paymentService.createCheckoutSession(101L, 55L);
         verify(stripe.v1().checkout().sessions(), times(1)).create(any(SessionCreateParams.class), any(RequestOptions.class));
     }
@@ -515,12 +546,15 @@ class StripePaymentRecoveryTest {
             return new StripeRefundService(properties, client, self, currencies, orders, payments, refunds, clock);
         }
         @Bean
-        TeamNotificationService teamNotificationService() { return mock(TeamNotificationService.class); }
-        @Bean
         StripeWebhookService webhookService(StripeProperties properties, ObjectProvider<StripeWebhookService> self, StripePaymentService payments,
             StripeCurrencyResolver currencies, StripeRefundService refunds, StripeWebhookEventMapper events, HolidaysOrderMapper orders,
-            HolidaysOrderPaymentMapper paymentMapper, HolidaysOrderExtraMapper extraMapper, TeamNotificationService teamNotificationService, Clock clock) {
-            return new StripeWebhookService(properties, self, payments, currencies, refunds, events, orders, paymentMapper, extraMapper, teamNotificationService, clock);
+            HolidaysOrderPaymentMapper paymentMapper, ApplicationEventPublisher eventPublisher, Clock clock,
+            com.boxhilltravel.core.service.TeamNotificationService teamNotificationService) {
+            return new StripeWebhookService(properties, self, payments, currencies, refunds, events, orders, paymentMapper, eventPublisher, clock, teamNotificationService);
+        }
+        @Bean
+        com.boxhilltravel.core.service.TeamNotificationService teamNotificationService() {
+            return mock(com.boxhilltravel.core.service.TeamNotificationService.class);
         }
         @Bean
         PaymentReservationScheduler reservationScheduler(HolidaysOrderMapper orders, StripePaymentService payments, StripeProperties properties, Clock clock) {

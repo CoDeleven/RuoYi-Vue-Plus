@@ -1,5 +1,6 @@
 package com.boxhilltravel.manager.service.impl;
 
+import cn.dev33.satoken.stp.StpUtil;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.boxhilltravel.core.domain.CustomerContactInfo;
@@ -8,11 +9,13 @@ import com.boxhilltravel.core.domain.vo.CustomerContactInfoVo;
 import com.boxhilltravel.core.domain.vo.CustomerProfileVo;
 import com.boxhilltravel.core.mapper.CustomerContactInfoMapper;
 import com.boxhilltravel.core.mapper.CustomerProfileMapper;
+import com.boxhilltravel.core.mapper.HolidaysOrderMapper;
 import com.boxhilltravel.manager.domain.bo.CustomerUserBo;
 import com.boxhilltravel.manager.domain.vo.CustomerUserDetailVo;
 import com.boxhilltravel.manager.domain.vo.CustomerUserVo;
 import com.boxhilltravel.manager.service.ICustomerUserManageService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.dromara.common.core.constant.SystemConstants;
 import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.core.enums.UserType;
@@ -25,12 +28,15 @@ import org.dromara.system.domain.vo.SysUserVo;
 import org.dromara.system.mapper.SysUserMapper;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
 /**
  * Customer user manager service implementation.
  */
+@Slf4j
 @RequiredArgsConstructor
 @Service
 public class CustomerUserManageServiceImpl implements ICustomerUserManageService {
@@ -38,6 +44,7 @@ public class CustomerUserManageServiceImpl implements ICustomerUserManageService
     private final SysUserMapper userMapper;
     private final CustomerProfileMapper profileMapper;
     private final CustomerContactInfoMapper contactInfoMapper;
+    private final HolidaysOrderMapper orderMapper;
 
     @Override
     public PageResult<CustomerUserVo> queryPageList(CustomerUserBo bo, PageQuery pageQuery) {
@@ -78,6 +85,15 @@ public class CustomerUserManageServiceImpl implements ICustomerUserManageService
             .updateCount();
         if (updated == 0) {
             throw new ServiceException("Customer user status update failed");
+        }
+        if (SystemConstants.DISABLE.equals(status)) {
+            // A disabled customer must not be able to keep using an already-issued token
+            // (#152 B12).
+            try {
+                StpUtil.kickout(UserType.APP_USER.getUserType() + ":" + userId);
+            } catch (Exception ex) {
+                log.warn("Failed to force-logout disabled customer, userId={}", userId, ex);
+            }
         }
         return true;
     }
@@ -138,6 +154,23 @@ public class CustomerUserManageServiceImpl implements ICustomerUserManageService
                 record.setContactEmail(contactInfo.getContactEmail());
                 record.setContactPhone(contactInfo.getPhone());
                 record.setPreferredContactMethod(contactInfo.getPreferredContactMethod());
+            }
+            record.setOrderCount(0L);
+            record.setPaidTotal(BigDecimal.ZERO);
+        });
+        // #152 B12: lets staff see who is a repeat/high-value customer without opening the order list.
+        Map<Long, Map<String, Object>> statsByUserId = orderMapper.selectOrderStatsByCustomerIds(userIds).stream()
+            .collect(java.util.stream.Collectors.toMap(row -> ((Number) row.get("customerUserId")).longValue(), row -> row));
+        records.forEach(record -> {
+            Map<String, Object> stats = statsByUserId.get(record.getUserId());
+            if (stats == null) {
+                return;
+            }
+            record.setOrderCount(((Number) stats.get("orderCount")).longValue());
+            record.setPaidTotal((BigDecimal) stats.get("paidTotal"));
+            Object lastOrderTime = stats.get("lastOrderTime");
+            if (lastOrderTime instanceof LocalDateTime localDateTime) {
+                record.setLastOrderTime(localDateTime);
             }
         });
     }

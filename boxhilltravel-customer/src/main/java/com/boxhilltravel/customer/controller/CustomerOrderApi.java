@@ -17,6 +17,9 @@ import org.dromara.common.core.domain.R;
 import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.common.web.core.BaseController;
 import org.dromara.common.satoken.utils.LoginHelper;
+import org.dromara.common.redis.annotation.RateLimiter;
+import org.dromara.common.redis.annotation.RepeatSubmit;
+import org.dromara.common.redis.enums.LimitType;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -40,6 +43,8 @@ public class CustomerOrderApi extends BaseController {
     private final ICustomerOrderService customerOrderService;
     private final StripePaymentService stripePaymentService;
 
+    @RepeatSubmit(interval = 5000, message = "Your booking is already being created. Please wait a moment.")
+    @RateLimiter(time = 600, count = 10, limitType = LimitType.IP)
     @PostMapping
     public R<HolidaysOrderVo> create(@Valid @RequestBody CreateOrderBo bo) {
         return R.ok(customerOrderService.create(bo));

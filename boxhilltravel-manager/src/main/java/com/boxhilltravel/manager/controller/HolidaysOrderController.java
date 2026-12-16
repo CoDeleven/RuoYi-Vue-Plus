@@ -86,8 +86,9 @@ public class HolidaysOrderController extends BaseController {
     @Log(title = "Order mark completed", businessType = BusinessType.UPDATE)
     @RepeatSubmit
     @PutMapping("/{id}/markCompleted")
-    public R<Void> markCompleted(@NotNull(message = "{boxhilltravel.validation.orderId.required}") @PathVariable Long id) {
-        return toAjax(holidaysOrderService.markCompleted(id));
+    public R<Void> markCompleted(@NotNull(message = "{boxhilltravel.validation.orderId.required}") @PathVariable Long id,
+                                  @RequestParam(required = false, defaultValue = "false") boolean force) {
+        return toAjax(holidaysOrderService.markCompleted(id, force));
     }
 
     @SaCheckPermission("boxhilltravel_manager:order:refund")

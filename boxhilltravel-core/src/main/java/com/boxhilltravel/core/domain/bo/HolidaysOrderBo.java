@@ -29,6 +29,10 @@ public class HolidaysOrderBo implements Serializable {
 
     private Integer status;
 
+    /** When true and {@link #status} is not set, excludes cancelled/abandoned orders (status 4)
+     * from the list so staff aren't wading through checkout abandonments by default (#152 B13). */
+    private Boolean excludeAbandoned;
+
     private Map<String, Object> params = new HashMap<>();
 
 }

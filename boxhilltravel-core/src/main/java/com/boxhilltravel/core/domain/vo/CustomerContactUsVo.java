@@ -56,12 +56,33 @@ public class CustomerContactUsVo implements Serializable {
 
     private String bestContactTime;
 
+    /** 0 new, 1 in progress, 2 resolved (#152 B11). */
+    private Integer handleStatus;
+
+    private Long assigneeId;
+
+    @Translation(type = TransConstant.USER_ID_TO_NICKNAME, mapper = "assigneeId")
+    private String assigneeName;
+
+    /** Internal note for staff only; never shown or emailed to the customer (#152 B11). */
+    private String staffNote;
+
     private LocalDateTime createTime;
 
     private LocalDateTime updateTime;
 
     public String getReadStatusText() {
         return Integer.valueOf(1).equals(readStatus) ? "Read" : "Unread";
+    }
+
+    public String getHandleStatusText() {
+        if (Integer.valueOf(1).equals(handleStatus)) {
+            return "In progress";
+        }
+        if (Integer.valueOf(2).equals(handleStatus)) {
+            return "Resolved";
+        }
+        return "New";
     }
 
     public boolean isRead() {

@@ -21,6 +21,15 @@ public interface ICustomerContactUsManageService {
 
     Boolean updateReadStatus(Long id, Integer readStatus);
 
+    /** @param handleStatus 0 new, 1 in progress, 2 resolved (#152 B11). */
+    Boolean updateHandleStatus(Long id, Integer handleStatus);
+
+    /** @param assigneeId staff member id, or null to unassign (#152 B11). */
+    Boolean assignTo(Long id, Long assigneeId);
+
+    /** @param staffNote internal note, never shown or emailed to the customer (#152 B11). */
+    Boolean updateStaffNote(Long id, String staffNote);
+
     Boolean deleteWithValidByIds(Collection<Long> ids, Boolean isValid);
 
     void sendReply(Long id, CustomerContactUsReplyBo bo);
