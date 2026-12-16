@@ -51,6 +51,7 @@ public class StripeRefundService {
     private final HolidaysOrderMapper orderMapper;
     private final HolidaysOrderPaymentMapper paymentMapper;
     private final HolidaysOrderRefundMapper refundMapper;
+    private final StripePaymentService paymentService;
     private final Clock stripeClock;
 
     /** Creates a manager refund, returning PENDING when Stripe needs to be retried. */
@@ -236,12 +237,18 @@ public class StripeRefundService {
             .eq(HolidaysOrderRefund::getOrderId, order.getId()).eq(HolidaysOrderRefund::getStatus, RefundStatus.SUCCEEDED));
         BigDecimal refunded = zero(order.getRefundedAmount()).max(sum(records, RefundStatus.SUCCEEDED));
         boolean full = refunded.compareTo(zero(order.getPaidAmount())) >= 0;
+        // A staff cancel or an earlier full refund can already have released these seats; only
+        // release them here the first time this order becomes fully refunded (#134).
+        boolean seatsAlreadyReleased = order.getStatus() != null && (order.getStatus() == 4 || order.getStatus() == 5);
         orderMapper.update(null, Wrappers.lambdaUpdate(HolidaysOrder.class)
             .set(HolidaysOrder::getRefundedAmount, refunded)
             .set(full, HolidaysOrder::getStatus, 5).eq(HolidaysOrder::getId, order.getId()));
         paymentMapper.update(null, Wrappers.lambdaUpdate(HolidaysOrderPayment.class)
             .set(HolidaysOrderPayment::getStatus, full ? PaymentStatus.REFUNDED : PaymentStatus.PARTIALLY_REFUNDED)
             .eq(HolidaysOrderPayment::getId, payment.getId()));
+        if (full && !seatsAlreadyReleased) {
+            paymentService.releaseSeats(order);
+        }
     }
 
     private HolidaysOrderPayment paymentForOrder(Long orderId) {

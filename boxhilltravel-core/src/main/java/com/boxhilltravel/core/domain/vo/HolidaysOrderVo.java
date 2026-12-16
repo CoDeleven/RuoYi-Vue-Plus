@@ -95,9 +95,16 @@ public class HolidaysOrderVo implements Serializable {
 
     private String remark;
 
+    /** Internal note for staff only; never shown to the customer (#134). */
+    private String staffRemark;
+
     private String policyCode;
 
     private LocalDateTime createTime;
+
+    /** True when every traveller has a passport number and expiry date on file. Only set on the
+     * list view; null on the single-order detail view (#134). */
+    private Boolean passportComplete;
 
     private List<HolidaysOrderTravelerVo> travelers;
 

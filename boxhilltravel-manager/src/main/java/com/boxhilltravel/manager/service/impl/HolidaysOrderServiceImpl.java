@@ -1,8 +1,11 @@
 package com.boxhilltravel.manager.service.impl;
 
+import cn.dev33.satoken.stp.StpUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.boxhilltravel.core.config.NotifyProperties;
+import com.boxhilltravel.core.constant.OrderStatus;
 import com.boxhilltravel.core.domain.HolidaysOrder;
 import com.boxhilltravel.core.domain.HolidaysOrderExtra;
 import com.boxhilltravel.core.domain.HolidaysOrderPayment;
@@ -10,12 +13,17 @@ import com.boxhilltravel.core.domain.HolidaysOrderTraveler;
 import com.boxhilltravel.core.domain.bo.CancellationQuoteBo;
 import com.boxhilltravel.core.domain.bo.HolidaysOrderBo;
 import com.boxhilltravel.core.domain.vo.CancellationQuoteVo;
+import com.boxhilltravel.core.domain.vo.HolidaysOrderEventVo;
 import com.boxhilltravel.core.domain.vo.HolidaysOrderExtraVo;
 import com.boxhilltravel.core.domain.vo.HolidaysOrderPaymentVo;
 import com.boxhilltravel.core.domain.vo.HolidaysOrderRefundVo;
 import com.boxhilltravel.core.domain.vo.HolidaysOrderTravelerVo;
 import com.boxhilltravel.core.domain.vo.HolidaysOrderVo;
+import com.boxhilltravel.core.mapper.HolidaysOrderEventMapper;
+import com.boxhilltravel.core.service.OrderEventRecorder;
 import com.boxhilltravel.core.util.CancellationChargeCalculator;
+import com.boxhilltravel.manager.domain.bo.OrderCancelBo;
+import com.boxhilltravel.manager.domain.bo.StaffTravelerEditBo;
 import com.boxhilltravel.manager.domain.excel.HolidaysOrderExportVo;
 import com.boxhilltravel.core.mapper.HolidaysOrderExtraMapper;
 import com.boxhilltravel.core.mapper.HolidaysOrderMapper;
@@ -23,44 +31,66 @@ import com.boxhilltravel.core.mapper.HolidaysOrderPaymentMapper;
 import com.boxhilltravel.core.mapper.HolidaysOrderRefundMapper;
 import com.boxhilltravel.core.mapper.HolidaysOrderTravelerMapper;
 import com.boxhilltravel.manager.service.IHolidaysOrderService;
+import com.boxhilltravel.payment.constant.PaymentStatus;
+import com.boxhilltravel.payment.service.StripePaymentService;
+import com.boxhilltravel.payment.service.StripeRefundService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.StringUtils;
+import org.dromara.common.mail.config.properties.MailProperties;
+import org.dromara.common.mail.core.MailBuilder;
 import org.dromara.common.mybatis.core.page.PageQuery;
+import org.dromara.common.satoken.utils.LoginHelper;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.util.HtmlUtils;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 /**
  * Order manager service implementation.
  */
+@Slf4j
 @RequiredArgsConstructor
 @Service
 public class HolidaysOrderServiceImpl implements IHolidaysOrderService {
 
-    private static final Integer ORDER_STATUS_PAID = 1;
-    private static final Integer ORDER_STATUS_CONFIRMED = 2;
-    private static final Integer ORDER_STATUS_COMPLETED = 3;
-    private static final Integer ORDER_STATUS_CANCELLED = 4;
-    private static final Integer ORDER_STATUS_REFUNDED = 5;
+    private static final Integer ORDER_STATUS_PAID = OrderStatus.PAID.getCode();
+    private static final Integer ORDER_STATUS_CONFIRMED = OrderStatus.CONFIRMED.getCode();
+    private static final Integer ORDER_STATUS_COMPLETED = OrderStatus.COMPLETED.getCode();
+    private static final Integer ORDER_STATUS_CANCELLED = OrderStatus.CANCELLED.getCode();
+    private static final Integer ORDER_STATUS_REFUNDED = OrderStatus.REFUNDED.getCode();
 
     /** Hard cap on exported rows: defense-in-depth against an unbounded CSV/Excel pull. */
     private static final int MAX_EXPORT_ROWS = 20000;
+
+    /** Full passport numbers are only ever returned to a holder of this permission; everyone
+     * else sees a masked value (#134). */
+    private static final String PII_PERMISSION = "boxhilltravel_manager:order:pii";
 
     private final HolidaysOrderMapper orderMapper;
     private final HolidaysOrderTravelerMapper travelerMapper;
     private final HolidaysOrderExtraMapper extraMapper;
     private final HolidaysOrderPaymentMapper paymentMapper;
     private final HolidaysOrderRefundMapper refundMapper;
+    private final HolidaysOrderEventMapper eventMapper;
+    private final OrderEventRecorder eventRecorder;
+    private final StripePaymentService stripePaymentService;
+    private final StripeRefundService stripeRefundService;
+    private final NotifyProperties notifyProperties;
+    private final MailProperties mailProperties;
 
     @Override
     public PageResult<HolidaysOrderVo> queryPageList(HolidaysOrderBo bo, PageQuery pageQuery) {
         Page<HolidaysOrderVo> page = orderMapper.selectVoPage(pageQuery.build(), buildQueryWrapper(bo));
+        fillPassportCompleteness(page.getRecords());
         return PageResult.build(page.getRecords(), page.getTotal());
     }
 
@@ -71,6 +101,7 @@ public class HolidaysOrderServiceImpl implements IHolidaysOrderService {
             throw new ServiceException("Order not found");
         }
         fillChildren(vo);
+        maskPassportsIfNeeded(vo);
         return vo;
     }
 
@@ -190,6 +221,201 @@ public class HolidaysOrderServiceImpl implements IHolidaysOrderService {
         return vo;
     }
 
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Boolean confirm(Long id) {
+        HolidaysOrder order = orderMapper.selectById(id);
+        if (order == null) {
+            throw new ServiceException("Order not found");
+        }
+        if (!ORDER_STATUS_PAID.equals(order.getStatus())) {
+            throw new ServiceException("Only paid orders can be confirmed");
+        }
+        int updated = orderMapper.update(null, Wrappers.lambdaUpdate(HolidaysOrder.class)
+            .eq(HolidaysOrder::getId, id)
+            .eq(HolidaysOrder::getStatus, ORDER_STATUS_PAID)
+            .set(HolidaysOrder::getStatus, ORDER_STATUS_CONFIRMED));
+        if (updated == 0) {
+            throw new ServiceException("Order status has changed");
+        }
+        eventRecorder.recordStatusChange(id, ORDER_STATUS_PAID, ORDER_STATUS_CONFIRMED, "Confirmed by staff", LoginHelper.getUserId());
+        sendConfirmationEmail(order);
+        return true;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Boolean resendConfirmation(Long id) {
+        HolidaysOrder order = orderMapper.selectById(id);
+        if (order == null) {
+            throw new ServiceException("Order not found");
+        }
+        if (!ORDER_STATUS_CONFIRMED.equals(order.getStatus()) && !ORDER_STATUS_COMPLETED.equals(order.getStatus())) {
+            throw new ServiceException("Only a confirmed order has a confirmation to resend");
+        }
+        sendConfirmationEmail(order);
+        return true;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Boolean cancel(Long id, OrderCancelBo bo) {
+        HolidaysOrder order = orderMapper.selectById(id);
+        if (order == null) {
+            throw new ServiceException("Order not found");
+        }
+        Integer status = order.getStatus();
+        if (ORDER_STATUS_CANCELLED.equals(status) || ORDER_STATUS_REFUNDED.equals(status) || ORDER_STATUS_COMPLETED.equals(status)) {
+            throw new ServiceException("This order cannot be cancelled");
+        }
+        int updated = orderMapper.update(null, Wrappers.lambdaUpdate(HolidaysOrder.class)
+            .eq(HolidaysOrder::getId, id)
+            .eq(HolidaysOrder::getStatus, status)
+            .set(HolidaysOrder::getStatus, ORDER_STATUS_CANCELLED));
+        if (updated == 0) {
+            throw new ServiceException("Order status has changed");
+        }
+        // A pending order's payment session was never completed; a paid/confirmed order's
+        // payment record correctly stays PAID even though the order itself is now cancelled -
+        // the refund given, if any, is tracked separately below.
+        if (OrderStatus.PENDING_PAYMENT.is(status)) {
+            paymentMapper.update(null, Wrappers.lambdaUpdate(HolidaysOrderPayment.class)
+                .set(HolidaysOrderPayment::getStatus, PaymentStatus.EXPIRED)
+                .eq(HolidaysOrderPayment::getOrderId, id)
+                .in(HolidaysOrderPayment::getStatus, PaymentStatus.PENDING, PaymentStatus.CHECKOUT_CREATED, PaymentStatus.PROCESSING));
+        }
+        // Every pre-cancel status here (pending, paid, confirmed) still holds this order's seat
+        // reservation; cancelled/refunded/completed orders were already rejected above.
+        stripePaymentService.releaseSeats(order);
+        eventRecorder.recordStatusChange(id, status, ORDER_STATUS_CANCELLED, bo.getReason(), LoginHelper.getUserId());
+        if (bo.getRefundAmount() != null && bo.getRefundAmount().signum() > 0) {
+            stripeRefundService.createRefund(id, bo.getRefundAmount(), bo.getReason());
+        }
+        return true;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Boolean updateTraveler(Long id, Long travelerId, StaffTravelerEditBo bo) {
+        HolidaysOrder order = orderMapper.selectById(id);
+        if (order == null) {
+            throw new ServiceException("Order not found");
+        }
+        HolidaysOrderTraveler traveler = travelerMapper.selectById(travelerId);
+        if (traveler == null || !traveler.getOrderId().equals(id)) {
+            throw new ServiceException("Traveller not found on this order");
+        }
+        traveler.setPrimaryTraveler(bo.getPrimaryTraveler());
+        traveler.setTitle(bo.getTitle());
+        traveler.setFirstName(bo.getFirstName());
+        traveler.setMiddleName(bo.getMiddleName());
+        traveler.setLastName(bo.getLastName());
+        traveler.setNoMiddleName(bo.getNoMiddleName());
+        traveler.setDateOfBirth(bo.getDateOfBirth());
+        traveler.setEmail(bo.getEmail());
+        traveler.setPhone(bo.getPhone());
+        traveler.setPlaceOfBirth(bo.getPlaceOfBirth());
+        traveler.setNationality(bo.getNationality());
+        traveler.setPassportNumber(bo.getPassportNumber());
+        traveler.setPassportExpiryDate(bo.getPassportExpiryDate());
+        traveler.setAddress(bo.getAddress());
+        traveler.setCity(bo.getCity());
+        traveler.setRegion(bo.getRegion());
+        traveler.setPostalCode(bo.getPostalCode());
+        traveler.setCountry(bo.getCountry());
+        travelerMapper.updateById(traveler);
+        eventRecorder.record(id, null, null, "TRAVELER_EDITED",
+            "Traveller #" + traveler.getTravelerNo() + " details updated by staff", LoginHelper.getUserId());
+        return true;
+    }
+
+    @Override
+    public Boolean updateStaffRemark(Long id, String staffRemark) {
+        int updated = orderMapper.update(null, Wrappers.lambdaUpdate(HolidaysOrder.class)
+            .eq(HolidaysOrder::getId, id)
+            .set(HolidaysOrder::getStaffRemark, StringUtils.substring(staffRemark, 0, 2000)));
+        if (updated == 0) {
+            throw new ServiceException("Order not found");
+        }
+        return true;
+    }
+
+    @Override
+    public List<HolidaysOrderEventVo> listEvents(Long id) {
+        return eventMapper.selectVoList(Wrappers.lambdaQuery(com.boxhilltravel.core.domain.HolidaysOrderEvent.class)
+            .eq(com.boxhilltravel.core.domain.HolidaysOrderEvent::getOrderId, id)
+            .orderByDesc(com.boxhilltravel.core.domain.HolidaysOrderEvent::getId));
+    }
+
+    /** Masks every traveller's passport number unless the caller holds {@link #PII_PERMISSION}.
+     * A reveal is logged, since full passport numbers are sensitive personal data (#134). */
+    private void maskPassportsIfNeeded(HolidaysOrderVo vo) {
+        if (vo.getTravelers() == null || vo.getTravelers().isEmpty()) {
+            return;
+        }
+        if (StpUtil.hasPermission(PII_PERMISSION)) {
+            log.info("Full passport numbers revealed for order {} to user {}", vo.getId(), LoginHelper.getUserId());
+            return;
+        }
+        for (HolidaysOrderTravelerVo traveler : vo.getTravelers()) {
+            traveler.setPassportNumber(maskPassport(traveler.getPassportNumber()));
+        }
+    }
+
+    private static String maskPassport(String value) {
+        if (StringUtils.isBlank(value)) {
+            return value;
+        }
+        if (value.length() <= 4) {
+            return "•".repeat(value.length());
+        }
+        return value.substring(0, 2) + "•".repeat(value.length() - 4) + value.substring(value.length() - 2);
+    }
+
+    /** Sets {@link HolidaysOrderVo#setPassportComplete} on each row for the admin list (#134). */
+    private void fillPassportCompleteness(List<HolidaysOrderVo> rows) {
+        if (rows.isEmpty()) {
+            return;
+        }
+        List<Long> orderIds = rows.stream().map(HolidaysOrderVo::getId).toList();
+        Map<Long, Long> missingByOrderId = new HashMap<>();
+        for (Map<String, Object> row : travelerMapper.selectPassportCompletenessByOrderIds(orderIds)) {
+            missingByOrderId.put(((Number) row.get("orderId")).longValue(), ((Number) row.get("missing")).longValue());
+        }
+        for (HolidaysOrderVo row : rows) {
+            Long missing = missingByOrderId.get(row.getId());
+            // No traveller row at all also counts as incomplete.
+            row.setPassportComplete(missing != null && missing == 0);
+        }
+    }
+
+    private void sendConfirmationEmail(HolidaysOrder order) {
+        if (!Boolean.TRUE.equals(mailProperties.getEnabled()) || StringUtils.isBlank(order.getContactEmail())) {
+            return;
+        }
+        try {
+            String link = StringUtils.appendIfMissing(notifyProperties.getSiteUrl(), "/") + "account/orders/" + order.getId();
+            StringBuilder html = new StringBuilder();
+            html.append("<p>Hi ").append(HtmlUtils.htmlEscape(StringUtils.defaultIfBlank(order.getContactName(), "there"))).append(",</p>");
+            html.append("<p>Your booking <strong>").append(HtmlUtils.htmlEscape(order.getOrderNo())).append("</strong> for ")
+                .append(HtmlUtils.htmlEscape(StringUtils.defaultIfBlank(order.getTourName(), "your tour")))
+                .append(" is now confirmed.</p>");
+            if (order.getDepartureDate() != null) {
+                html.append("<p>Departure date: ").append(order.getDepartureDate()).append("</p>");
+            }
+            html.append("<p><a href=\"").append(link).append("\">View your booking</a></p>");
+            html.append("<p>Best regards,<br>BoxHillTravel Team</p>");
+            MailBuilder.of()
+                .to(order.getContactEmail())
+                .subject("Your booking " + order.getOrderNo() + " is confirmed")
+                .html(html.toString())
+                .send();
+        } catch (Exception ex) {
+            // A failed confirmation email must never break the confirm/resend action itself.
+            log.warn("Failed to send order confirmation email, orderId={}", order.getId(), ex);
+        }
+    }
+
     private HolidaysOrderExportVo toExportVo(HolidaysOrderVo vo) {
         HolidaysOrderExportVo export = new HolidaysOrderExportVo();
         export.setOrderNo(vo.getOrderNo());
@@ -234,8 +460,13 @@ public class HolidaysOrderServiceImpl implements IHolidaysOrderService {
             // #152 B13: only applies when no specific status was asked for, so filtering by
             // "Cancelled" explicitly still works.
             .ne(query.getStatus() == null && Boolean.TRUE.equals(query.getExcludeAbandoned()),
-                HolidaysOrder::getStatus, ORDER_STATUS_CANCELLED);
+                HolidaysOrder::getStatus, ORDER_STATUS_CANCELLED)
+            // #134: departure-date range, inclusive.
+            .ge(query.getFromDepartureDate() != null, HolidaysOrder::getDepartureDate, query.getFromDepartureDate())
+            .le(query.getToDepartureDate() != null, HolidaysOrder::getDepartureDate, query.getToDepartureDate());
         if (StringUtils.isNotBlank(query.getCustomerKeyword())) {
+            // #134: also matches a traveller's name, not just the account/contact on the order.
+            String travelerNamePattern = "%" + query.getCustomerKeyword() + "%";
             wrapper.and(w -> w.like(HolidaysOrder::getCustomerUsername, query.getCustomerKeyword())
                 .or()
                 .like(HolidaysOrder::getCustomerEmail, query.getCustomerKeyword())
@@ -244,7 +475,11 @@ public class HolidaysOrderServiceImpl implements IHolidaysOrderService {
                 .or()
                 .like(HolidaysOrder::getContactEmail, query.getCustomerKeyword())
                 .or()
-                .like(HolidaysOrder::getContactPhone, query.getCustomerKeyword()));
+                .like(HolidaysOrder::getContactPhone, query.getCustomerKeyword())
+                .or()
+                .exists("SELECT 1 FROM holidays_order_traveler t WHERE t.order_id = holidays_order.id "
+                        + "AND (t.first_name LIKE {0} OR t.last_name LIKE {0})",
+                    travelerNamePattern));
         }
         Map<String, Object> params = query.getParams();
         if (params != null) {
