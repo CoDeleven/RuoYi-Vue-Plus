@@ -1,7 +1,9 @@
 package com.boxhilltravel.manager.controller;
 
 import cn.dev33.satoken.annotation.SaCheckPermission;
+import com.boxhilltravel.core.domain.bo.CancellationQuoteBo;
 import com.boxhilltravel.core.domain.bo.HolidaysOrderBo;
+import com.boxhilltravel.core.domain.vo.CancellationQuoteVo;
 import com.boxhilltravel.core.domain.vo.HolidaysOrderDocumentVo;
 import com.boxhilltravel.core.domain.vo.HolidaysOrderVo;
 import com.boxhilltravel.manager.domain.excel.HolidaysOrderExportVo;
@@ -89,6 +91,13 @@ public class HolidaysOrderController extends BaseController {
     public R<Void> markCompleted(@NotNull(message = "{boxhilltravel.validation.orderId.required}") @PathVariable Long id,
                                   @RequestParam(required = false, defaultValue = "false") boolean force) {
         return toAjax(holidaysOrderService.markCompleted(id, force));
+    }
+
+    @SaCheckPermission("boxhilltravel_manager:order:refund")
+    @PostMapping("/{id}/cancellationQuote")
+    public R<CancellationQuoteVo> cancellationQuote(@NotNull(message = "{boxhilltravel.validation.orderId.required}") @PathVariable Long id,
+                                                     @Valid @RequestBody CancellationQuoteBo bo) {
+        return R.ok(holidaysOrderService.quoteCancellation(id, bo));
     }
 
     @SaCheckPermission("boxhilltravel_manager:order:refund")

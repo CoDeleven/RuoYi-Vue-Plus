@@ -98,4 +98,8 @@ public class HolidaysOrder extends BaseEntity {
 
     private String remark;
 
+    /** Cancellation-policy code in force at checkout, e.g. "STD-2026-12-10" (#158). Null on an
+     * order placed before policy versioning existed. */
+    private String policyCode;
+
 }
