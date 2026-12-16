@@ -154,11 +154,11 @@ public class CreateOrderBo extends CheckoutQuoteBo {
         @Size(max = 100, message = "Nationality cannot exceed 100 characters")
         private String nationality;
 
-        @NotBlank(message = "Passport number is required")
+        /** Optional at booking time - the customer can add it later, before departure (#55). */
         @Size(max = 30, message = "Passport number cannot exceed 30 characters")
         private String passportNumber;
 
-        @NotNull(message = "Passport expiry date is required")
+        /** Optional at booking time, same as {@link #passportNumber} (#55). */
         private LocalDate passportExpiryDate;
 
         @Size(max = 255, message = "Address cannot exceed 255 characters")

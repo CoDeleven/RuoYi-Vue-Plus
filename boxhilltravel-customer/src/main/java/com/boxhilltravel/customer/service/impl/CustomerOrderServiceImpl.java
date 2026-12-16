@@ -3,6 +3,7 @@ package com.boxhilltravel.customer.service.impl;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.boxhilltravel.core.constant.ContactPreferenceConstants;
+import com.boxhilltravel.core.constant.OrderStatus;
 import com.boxhilltravel.core.domain.HolidaysDeparture;
 import com.boxhilltravel.core.domain.HolidaysOrder;
 import com.boxhilltravel.core.domain.HolidaysOrderDocument;
@@ -23,8 +24,10 @@ import com.boxhilltravel.core.mapper.HolidaysOrderMapper;
 import com.boxhilltravel.core.mapper.HolidaysOrderPaymentMapper;
 import com.boxhilltravel.core.mapper.HolidaysOrderRefundMapper;
 import com.boxhilltravel.core.mapper.HolidaysOrderTravelerMapper;
+import com.boxhilltravel.core.service.OrderEventRecorder;
 import com.boxhilltravel.customer.domain.bo.CheckoutQuoteBo;
 import com.boxhilltravel.customer.domain.bo.CreateOrderBo;
+import com.boxhilltravel.customer.domain.bo.CustomerTravelerPassportBo;
 import com.boxhilltravel.customer.domain.vo.HolidaysOrderReceiptVo;
 import com.boxhilltravel.customer.domain.vo.OrderListItemVo;
 import com.boxhilltravel.customer.service.ICustomerOrderService;
@@ -74,6 +77,7 @@ public class CustomerOrderServiceImpl implements ICustomerOrderService {
     private final ISysUserService userService;
     private final HolidaysOrderMapper orderMapper;
     private final HolidaysOrderTravelerMapper travelerMapper;
+    private final OrderEventRecorder eventRecorder;
     private final HolidaysOrderExtraMapper extraMapper;
     private final HolidaysOrderPaymentMapper paymentMapper;
     private final HolidaysOrderRefundMapper refundMapper;
@@ -151,6 +155,43 @@ public class CustomerOrderServiceImpl implements ICustomerOrderService {
         }
         fillChildren(vo);
         return vo;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Boolean updateTravelerPassport(Long id, Long travelerId, CustomerTravelerPassportBo bo) {
+        HolidaysOrder order = orderMapper.selectOne(Wrappers.lambdaQuery(HolidaysOrder.class)
+            .eq(HolidaysOrder::getId, id)
+            .eq(HolidaysOrder::getCustomerUserId, LoginHelper.getUserId()));
+        if (order == null) {
+            throw new ServiceException("Order not found");
+        }
+        Integer status = order.getStatus();
+        if (OrderStatus.CANCELLED.is(status) || OrderStatus.REFUNDED.is(status) || OrderStatus.COMPLETED.is(status)) {
+            throw new ServiceException("This booking can no longer be edited");
+        }
+        if (bo.getPassportExpiryDate().isBefore(order.getReturnDate() != null ? order.getReturnDate() : LocalDate.now())) {
+            throw new ServiceException("This passport will have expired before the return date");
+        }
+        HolidaysOrderTraveler traveler = travelerMapper.selectById(travelerId);
+        if (traveler == null || !traveler.getOrderId().equals(id)) {
+            throw new ServiceException("Traveller not found on this booking");
+        }
+        traveler.setPassportNumber(bo.getPassportNumber());
+        traveler.setPassportExpiryDate(bo.getPassportExpiryDate());
+        if (StringUtils.isNotBlank(bo.getNationality())) {
+            traveler.setNationality(bo.getNationality());
+        }
+        if (bo.getDateOfBirth() != null) {
+            traveler.setDateOfBirth(bo.getDateOfBirth());
+        }
+        if (StringUtils.isNotBlank(bo.getPlaceOfBirth())) {
+            traveler.setPlaceOfBirth(bo.getPlaceOfBirth());
+        }
+        travelerMapper.updateById(traveler);
+        eventRecorder.record(id, null, null, "TRAVELER_EDITED",
+            "Traveller #" + traveler.getTravelerNo() + " passport details added by the customer", null);
+        return true;
     }
 
     @Override

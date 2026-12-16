@@ -3,6 +3,7 @@ package com.boxhilltravel.customer.controller;
 import com.boxhilltravel.core.domain.vo.HolidaysOrderDocumentVo;
 import com.boxhilltravel.core.domain.vo.HolidaysOrderVo;
 import com.boxhilltravel.customer.domain.bo.CreateOrderBo;
+import com.boxhilltravel.customer.domain.bo.CustomerTravelerPassportBo;
 import com.boxhilltravel.customer.domain.vo.HolidaysOrderReceiptVo;
 import com.boxhilltravel.customer.domain.vo.OrderListItemVo;
 import com.boxhilltravel.customer.service.ICustomerOrderService;
@@ -24,6 +25,7 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -53,6 +55,14 @@ public class CustomerOrderApi extends BaseController {
     @GetMapping("/{id}")
     public R<HolidaysOrderVo> detail(@NotNull(message = "Order id is required") @PathVariable Long id) {
         return R.ok(customerOrderService.queryById(id));
+    }
+
+    @RepeatSubmit
+    @PutMapping("/{id}/travelers/{travelerId}/passport")
+    public R<Void> updateTravelerPassport(@NotNull(message = "Order id is required") @PathVariable Long id,
+                                           @NotNull @PathVariable Long travelerId,
+                                           @Valid @RequestBody CustomerTravelerPassportBo bo) {
+        return toAjax(customerOrderService.updateTravelerPassport(id, travelerId, bo));
     }
 
     @PostMapping("/{id}/pay")
