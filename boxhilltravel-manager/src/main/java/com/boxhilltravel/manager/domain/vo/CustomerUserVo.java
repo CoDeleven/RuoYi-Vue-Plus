@@ -8,6 +8,7 @@ import java.io.Serial;
 import java.io.Serializable;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.Map;
 
 /**
  * Customer user manager list view object.
@@ -56,8 +57,10 @@ public class CustomerUserVo implements Serializable {
     /** How many bookings this customer has made, paid or not (#152 B12). */
     private Long orderCount;
 
-    /** Sum of {@code paid_amount} across all of this customer's orders (#152 B12). */
-    private BigDecimal paidTotal;
+    /** Sum of {@code paid_amount} per currency across all of this customer's orders (#152 B12).
+     * Kept per currency rather than a single total: a customer can have orders priced in
+     * different currencies, and summing them together would be meaningless. */
+    private Map<String, BigDecimal> paidTotals;
 
     private LocalDateTime lastOrderTime;
 
