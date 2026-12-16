@@ -4,6 +4,7 @@ import cn.dev33.satoken.annotation.SaIgnore;
 import com.boxhilltravel.customer.domain.vo.DestinationVo;
 import com.boxhilltravel.customer.domain.vo.PopularDestinationVo;
 import com.boxhilltravel.customer.service.IHolidaysDestinationCustomerService;
+import com.boxhilltravel.customer.util.PublicApiCache;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
@@ -43,6 +44,7 @@ public class HolidaysDestinationApi extends BaseController {
 
     @GetMapping("/available_tree")
     public R<List<DestinationVo>> availableTree(@RequestParam(required = false) String destinationNameEn) {
+        PublicApiCache.setCacheControl(120);
         return R.ok(destinationCustomerService.queryAvailableTree(destinationNameEn));
     }
 
@@ -63,6 +65,7 @@ public class HolidaysDestinationApi extends BaseController {
 
     @GetMapping("/tour_counts")
     public R<Map<Long, Long>> tourCounts(@RequestParam(required = false) List<Long> countryIds) {
+        PublicApiCache.setCacheControl(120);
         return R.ok(destinationCustomerService.queryTourCounts(countryIds));
     }
 

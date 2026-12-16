@@ -18,6 +18,7 @@ import com.boxhilltravel.customer.domain.vo.DestinationPageContentVo;
 import com.boxhilltravel.customer.domain.vo.DestinationVo;
 import com.boxhilltravel.customer.domain.vo.PopularDestinationVo;
 import com.boxhilltravel.customer.service.IHolidaysDestinationCustomerService;
+import com.boxhilltravel.customer.util.PublicApiCache;
 import com.boxhilltravel.customer.util.PublicImageUrlResolver;
 import lombok.RequiredArgsConstructor;
 import org.dromara.common.core.utils.StringUtils;
@@ -25,7 +26,10 @@ import org.dromara.common.json.utils.JsonUtils;
 import org.dromara.system.api.OssService;
 import org.springframework.stereotype.Service;
 
+import java.time.Duration;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -45,6 +49,7 @@ public class HolidaysDestinationCustomerServiceImpl implements IHolidaysDestinat
     private static final String POPULAR_DESTINATION_DICT_VALUE = "1";
     private static final String FEATURED_DESTINATION_DICT_VALUE = "2";
     private static final Long PAGE_CONTENT_STATUS_PUBLISHED = 1L;
+    private static final Duration PUBLIC_CACHE_TTL = Duration.ofMinutes(5);
 
     private final HolidaysDestinationMapper destinationMapper;
     private final HolidaysDestinationPageContentMapper pageContentMapper;
@@ -74,6 +79,11 @@ public class HolidaysDestinationCustomerServiceImpl implements IHolidaysDestinat
 
     @Override
     public List<DestinationVo> queryAvailableTree(String destinationNameEn) {
+        String cacheKey = "available_tree:" + (StringUtils.isBlank(destinationNameEn) ? "" : destinationNameEn);
+        return PublicApiCache.get(cacheKey, PUBLIC_CACHE_TTL, () -> computeAvailableTree(destinationNameEn));
+    }
+
+    private List<DestinationVo> computeAvailableTree(String destinationNameEn) {
         Long parentId = 0L;
         if (StringUtils.isNotBlank(destinationNameEn)) {
             HolidaysDestination destination = selectByNameEn(destinationNameEn);
@@ -193,7 +203,14 @@ public class HolidaysDestinationCustomerServiceImpl implements IHolidaysDestinat
         if (resolvedCountryIds.isEmpty()) {
             return Map.of();
         }
+        // Deterministic cache key regardless of the order the caller passed ids in.
+        String cacheKey = "tour_counts:" + resolvedCountryIds.stream().sorted()
+            .map(String::valueOf)
+            .collect(Collectors.joining(","));
+        return PublicApiCache.get(cacheKey, PUBLIC_CACHE_TTL, () -> computeTourCounts(resolvedCountryIds));
+    }
 
+    private Map<Long, Long> computeTourCounts(Set<Long> resolvedCountryIds) {
         Map<Long, Long> result = resolvedCountryIds.stream()
             .collect(Collectors.toMap(id -> id, id -> 0L, (a, b) -> a, LinkedHashMap::new));
         List<HolidaysDestination> countries = destinationMapper.selectList(Wrappers.lambdaQuery(HolidaysDestination.class)
@@ -201,11 +218,21 @@ public class HolidaysDestinationCustomerServiceImpl implements IHolidaysDestinat
             .eq(HolidaysDestination::getLevel, 2L)
             .eq(HolidaysDestination::getStatus, 1L)
             .isNull(HolidaysDestination::getDeletedAt));
+        if (countries.isEmpty()) {
+            return result;
+        }
+
+        // One query for the whole active destination tree, then walk it in memory for every
+        // country. The previous version ran a separate recursive query per destination node,
+        // per country (N+1 on top of N+1), which took 4-5s for the ~41-country Destinations page.
+        Map<Long, List<Long>> childrenByParentId = queryActiveDestinations().stream()
+            .filter(destination -> destination.getParentId() != null)
+            .collect(Collectors.groupingBy(HolidaysDestination::getParentId,
+                Collectors.mapping(HolidaysDestination::getId, Collectors.toList())));
 
         Map<Long, Set<Long>> destinationCountryMap = new LinkedHashMap<>();
         for (HolidaysDestination country : countries) {
-            Set<Long> destinationIds = collectActiveDestinationIds(country.getId());
-            for (Long destinationId : destinationIds) {
+            for (Long destinationId : collectDescendantIds(country.getId(), childrenByParentId)) {
                 destinationCountryMap.computeIfAbsent(destinationId, key -> new LinkedHashSet<>()).add(country.getId());
             }
         }
@@ -230,6 +257,25 @@ public class HolidaysDestinationCustomerServiceImpl implements IHolidaysDestinat
         }
         countryTourMap.forEach((countryId, tourIds) -> result.put(countryId, (long) tourIds.size()));
         return result;
+    }
+
+    /** Walks {@code childrenByParentId} (built from a single query) instead of hitting the
+     * database once per node, as {@link #collectActiveDestinationIds(Long)} does. */
+    static Set<Long> collectDescendantIds(Long rootId, Map<Long, List<Long>> childrenByParentId) {
+        Set<Long> ids = new LinkedHashSet<>();
+        Deque<Long> queue = new ArrayDeque<>();
+        queue.add(rootId);
+        while (!queue.isEmpty()) {
+            Long id = queue.poll();
+            if (id == null || !ids.add(id)) {
+                continue;
+            }
+            List<Long> children = childrenByParentId.get(id);
+            if (children != null) {
+                queue.addAll(children);
+            }
+        }
+        return ids;
     }
 
     private void fillLowestPriceTour(PopularDestinationVo vo, Long destinationId) {

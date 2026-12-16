@@ -10,6 +10,7 @@ import com.boxhilltravel.customer.domain.vo.TourListItemVo;
 import com.boxhilltravel.customer.service.IEmailItineraryService;
 import com.boxhilltravel.customer.service.IHolidaysTourCustomerService;
 import com.boxhilltravel.customer.service.TurnstileVerifier;
+import com.boxhilltravel.customer.util.PublicApiCache;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -18,6 +19,7 @@ import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.core.domain.R;
 import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.ServletUtils;
+import org.dromara.common.json.utils.JsonUtils;
 import org.dromara.common.redis.annotation.RepeatSubmit;
 import org.dromara.common.web.core.BaseController;
 import org.springframework.validation.annotation.Validated;
@@ -29,6 +31,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.Duration;
 import java.util.List;
 
 /**
@@ -49,7 +52,11 @@ public class HolidaysTourApi extends BaseController {
 
     @PostMapping("/list")
     public R<PageResult<TourListItemVo>> list(@RequestBody(required = false) QueryTourBo bo) {
-        return R.ok(holidaysTourCustomerService.queryPageList(bo));
+        PublicApiCache.setCacheControl(120);
+        String cacheKey = "tours_list:" + JsonUtils.toJsonString(bo);
+        PageResult<TourListItemVo> result = PublicApiCache.get(cacheKey, Duration.ofMinutes(5),
+            () -> holidaysTourCustomerService.queryPageList(bo));
+        return R.ok(result);
     }
 
     @GetMapping("/detail/{id}")
@@ -67,12 +74,18 @@ public class HolidaysTourApi extends BaseController {
 
     @GetMapping("/hot")
     public R<List<HotDealTourVo>> hot(@RequestParam(required = false) Integer limit) {
-        return R.ok(holidaysTourCustomerService.queryHotTours(limit));
+        PublicApiCache.setCacheControl(120);
+        List<HotDealTourVo> result = PublicApiCache.get("tours_hot:" + limit, Duration.ofMinutes(5),
+            () -> holidaysTourCustomerService.queryHotTours(limit));
+        return R.ok(result);
     }
 
     @GetMapping("/featured")
     public R<List<FeaturedTourVo>> featured(@RequestParam(required = false) Integer limit) {
-        return R.ok(holidaysTourCustomerService.queryFeaturedTours(limit));
+        PublicApiCache.setCacheControl(120);
+        List<FeaturedTourVo> result = PublicApiCache.get("tours_featured:" + limit, Duration.ofMinutes(5),
+            () -> holidaysTourCustomerService.queryFeaturedTours(limit));
+        return R.ok(result);
     }
 
     @RepeatSubmit(message = "Your request was already sent. Please wait a moment before sending it again.")
