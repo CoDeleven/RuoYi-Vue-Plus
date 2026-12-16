@@ -22,7 +22,7 @@ import static org.mockito.Mockito.mock;
 class CustomerOrderPassportValidationTest {
 
     private final CustomerOrderServiceImpl service = new CustomerOrderServiceImpl(
-        mock(CheckoutServiceImpl.class), mock(ISysUserService.class), null, null, null, null, null, null, null,
+        mock(CheckoutServiceImpl.class), mock(ISysUserService.class), null, null, null, null, null, null, null, null,
         mock(StripePaymentService.class), null);
 
     @Test
