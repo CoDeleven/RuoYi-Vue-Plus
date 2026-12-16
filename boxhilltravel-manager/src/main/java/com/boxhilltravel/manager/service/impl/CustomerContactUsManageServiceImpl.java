@@ -44,6 +44,11 @@ public class CustomerContactUsManageServiceImpl implements ICustomerContactUsMan
     private static final int READ_STATUS_READ = 1;
     private static final String SEND_STATUS_SUCCESS = "SUCCESS";
     private static final String SEND_STATUS_FAILED = "FAILED";
+    private static final int HANDLE_STATUS_NEW = 0;
+    private static final int HANDLE_STATUS_IN_PROGRESS = 1;
+    private static final int HANDLE_STATUS_RESOLVED = 2;
+    private static final int NOT_DELETED = 0;
+    private static final int DELETED = 1;
 
     private final CustomerContactUsMapper contactUsMapper;
     private final HolidaysContactUsReplyMapper replyMapper;
@@ -56,7 +61,9 @@ public class CustomerContactUsManageServiceImpl implements ICustomerContactUsMan
         if (id == null) {
             throw new ServiceException("Contact us record id is required");
         }
-        CustomerContactUsVo vo = contactUsMapper.selectVoById(id);
+        CustomerContactUsVo vo = contactUsMapper.selectVoOne(Wrappers.lambdaQuery(CustomerContactUs.class)
+            .eq(CustomerContactUs::getId, id)
+            .eq(CustomerContactUs::getDeleted, NOT_DELETED));
         if (vo == null) {
             throw new ServiceException("Contact us record not found");
         }
@@ -88,7 +95,54 @@ public class CustomerContactUsManageServiceImpl implements ICustomerContactUsMan
 
     @Override
     public Boolean deleteWithValidByIds(Collection<Long> ids, Boolean isValid) {
-        return contactUsMapper.deleteByIds(ids) > 0;
+        if (ids == null || ids.isEmpty()) {
+            return false;
+        }
+        // Soft delete (#152 B11): a staff member can un-send an accidental removal, and the
+        // record stays available if it is ever needed for a dispute or audit.
+        return contactUsMapper.update(null, Wrappers.lambdaUpdate(CustomerContactUs.class)
+            .set(CustomerContactUs::getDeleted, DELETED)
+            .set(CustomerContactUs::getUpdateTime, LocalDateTime.now())
+            .in(CustomerContactUs::getId, ids)) > 0;
+    }
+
+    @Override
+    public Boolean updateHandleStatus(Long id, Integer handleStatus) {
+        if (id == null) {
+            throw new ServiceException("Contact us record id is required");
+        }
+        if (handleStatus == null || handleStatus < HANDLE_STATUS_NEW || handleStatus > HANDLE_STATUS_RESOLVED) {
+            throw new ServiceException("Invalid contact us handle status");
+        }
+        return contactUsMapper.update(null, Wrappers.lambdaUpdate(CustomerContactUs.class)
+            .set(CustomerContactUs::getHandleStatus, handleStatus)
+            .set(CustomerContactUs::getUpdateTime, LocalDateTime.now())
+            .eq(CustomerContactUs::getId, id)
+            .eq(CustomerContactUs::getDeleted, NOT_DELETED)) > 0;
+    }
+
+    @Override
+    public Boolean assignTo(Long id, Long assigneeId) {
+        if (id == null) {
+            throw new ServiceException("Contact us record id is required");
+        }
+        return contactUsMapper.update(null, Wrappers.lambdaUpdate(CustomerContactUs.class)
+            .set(CustomerContactUs::getAssigneeId, assigneeId)
+            .set(CustomerContactUs::getUpdateTime, LocalDateTime.now())
+            .eq(CustomerContactUs::getId, id)
+            .eq(CustomerContactUs::getDeleted, NOT_DELETED)) > 0;
+    }
+
+    @Override
+    public Boolean updateStaffNote(Long id, String staffNote) {
+        if (id == null) {
+            throw new ServiceException("Contact us record id is required");
+        }
+        return contactUsMapper.update(null, Wrappers.lambdaUpdate(CustomerContactUs.class)
+            .set(CustomerContactUs::getStaffNote, StringUtils.isBlank(staffNote) ? null : staffNote)
+            .set(CustomerContactUs::getUpdateTime, LocalDateTime.now())
+            .eq(CustomerContactUs::getId, id)
+            .eq(CustomerContactUs::getDeleted, NOT_DELETED)) > 0;
     }
 
     @Override
@@ -130,6 +184,9 @@ public class CustomerContactUsManageServiceImpl implements ICustomerContactUsMan
             contactUs.setRepliedBy(LoginHelper.getUserId());
             contactUs.setReadStatus(READ_STATUS_READ);
             contactUs.setReadTime(contactUs.getReadTime() == null ? reply.getSentAt() : contactUs.getReadTime());
+            if (contactUs.getHandleStatus() == null || HANDLE_STATUS_NEW == contactUs.getHandleStatus()) {
+                contactUs.setHandleStatus(HANDLE_STATUS_IN_PROGRESS);
+            }
             contactUs.setUpdateTime(LocalDateTime.now());
             contactUsMapper.updateById(contactUs);
         } catch (Exception e) {
@@ -183,7 +240,10 @@ public class CustomerContactUsManageServiceImpl implements ICustomerContactUsMan
             .likeIfText(CustomerContactUs::getMessage, query.getMessage())
             .likeIfText(CustomerContactUs::getIpAddress, query.getIpAddress())
             .eqIfPresent(CustomerContactUs::getReadStatus, query.getReadStatus())
+            .eqIfPresent(CustomerContactUs::getHandleStatus, query.getHandleStatus())
+            .eqIfPresent(CustomerContactUs::getAssigneeId, query.getAssigneeId())
             .eqIfPresent(CustomerContactUs::getPreferredContactMethod, query.getPreferredContactMethod())
+            .eq(CustomerContactUs::getDeleted, NOT_DELETED)
             .betweenParams(CustomerContactUs::getCreateTime, query.getParams(), "beginTime", "endTime")
             .orderByDesc(CustomerContactUs::getCreateTime)
             .orderByDesc(CustomerContactUs::getId)

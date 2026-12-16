@@ -210,6 +210,7 @@ public class StripeRefundService {
         vo.setCurrency(refund.getCurrency());
         vo.setStatus(refund.getStatus());
         vo.setReason(refund.getReason());
+        vo.setCreateBy(refund.getCreateBy());
         vo.setCreateTime(refund.getCreateTime());
         return vo;
     }

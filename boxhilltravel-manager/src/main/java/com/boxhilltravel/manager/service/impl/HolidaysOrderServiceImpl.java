@@ -70,6 +70,11 @@ public class HolidaysOrderServiceImpl implements IHolidaysOrderService {
 
     @Override
     public Boolean markCompleted(Long id) {
+        return markCompleted(id, false);
+    }
+
+    @Override
+    public Boolean markCompleted(Long id, boolean force) {
         HolidaysOrder order = orderMapper.selectById(id);
         if (order == null) {
             throw new ServiceException("Order not found");
@@ -84,6 +89,11 @@ public class HolidaysOrderServiceImpl implements IHolidaysOrderService {
         if (!ORDER_STATUS_PAID.equals(status) && !ORDER_STATUS_CONFIRMED.equals(status)) {
             throw new ServiceException("Only paid or confirmed orders can be marked as completed");
         }
+        // The trip normally completes itself once the traveller is back (#152 B5); marking it
+        // complete before the return date needs an explicit override.
+        if (!force && order.getReturnDate() != null && !order.getReturnDate().isBefore(java.time.LocalDate.now())) {
+            throw new ServiceException("This order's return date has not passed yet. Use force to override.");
+        }
         int updated = orderMapper.update(null, Wrappers.lambdaUpdate(HolidaysOrder.class)
             .eq(HolidaysOrder::getId, id)
             .eq(HolidaysOrder::getStatus, status)
@@ -92,6 +102,25 @@ public class HolidaysOrderServiceImpl implements IHolidaysOrderService {
             throw new ServiceException("Order status has changed");
         }
         return true;
+    }
+
+    @Override
+    public int autoCompleteEligibleOrders(int daysAfterReturn) {
+        java.time.LocalDate cutoff = java.time.LocalDate.now().minusDays(daysAfterReturn);
+        List<HolidaysOrder> eligible = orderMapper.selectList(Wrappers.lambdaQuery(HolidaysOrder.class)
+            .in(HolidaysOrder::getStatus, ORDER_STATUS_PAID, ORDER_STATUS_CONFIRMED)
+            .isNotNull(HolidaysOrder::getReturnDate)
+            .lt(HolidaysOrder::getReturnDate, cutoff)
+            .last("limit 500"));
+        int completed = 0;
+        for (HolidaysOrder order : eligible) {
+            int updated = orderMapper.update(null, Wrappers.lambdaUpdate(HolidaysOrder.class)
+                .eq(HolidaysOrder::getId, order.getId())
+                .eq(HolidaysOrder::getStatus, order.getStatus())
+                .set(HolidaysOrder::getStatus, ORDER_STATUS_COMPLETED));
+            completed += updated;
+        }
+        return completed;
     }
 
     @Override
@@ -141,7 +170,11 @@ public class HolidaysOrderServiceImpl implements IHolidaysOrderService {
         LambdaQueryWrapper<HolidaysOrder> wrapper = Wrappers.lambdaQuery(HolidaysOrder.class)
             .like(StringUtils.isNotBlank(query.getOrderNo()), HolidaysOrder::getOrderNo, query.getOrderNo())
             .like(StringUtils.isNotBlank(query.getTourName()), HolidaysOrder::getTourName, query.getTourName())
-            .eq(query.getStatus() != null, HolidaysOrder::getStatus, query.getStatus());
+            .eq(query.getStatus() != null, HolidaysOrder::getStatus, query.getStatus())
+            // #152 B13: only applies when no specific status was asked for, so filtering by
+            // "Cancelled" explicitly still works.
+            .ne(query.getStatus() == null && Boolean.TRUE.equals(query.getExcludeAbandoned()),
+                HolidaysOrder::getStatus, ORDER_STATUS_CANCELLED);
         if (StringUtils.isNotBlank(query.getCustomerKeyword())) {
             wrapper.and(w -> w.like(HolidaysOrder::getCustomerUsername, query.getCustomerKeyword())
                 .or()

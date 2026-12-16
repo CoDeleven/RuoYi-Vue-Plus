@@ -28,6 +28,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
@@ -39,6 +40,7 @@ class StripeExpirationRegressionTest {
 
     private HolidaysOrder order;
     private StripeWebhookService service;
+    private StripePaymentService paymentService;
     private final List<LambdaUpdateWrapper<HolidaysOrder>> updates = new ArrayList<>();
 
     @BeforeEach
@@ -70,15 +72,19 @@ class StripeExpirationRegressionTest {
             updates.add(invocation.getArgument(1));
             return 1;
         });
-        service = new StripeWebhookService(new StripeProperties(), null, mock(StripePaymentService.class),
+        paymentService = mock(StripePaymentService.class);
+        service = new StripeWebhookService(new StripeProperties(), null, paymentService,
             currencies, mock(StripeRefundService.class), null, orders, payments,
-            mock(ApplicationEventPublisher.class), Clock.systemDefaultZone());
+            mock(ApplicationEventPublisher.class), Clock.systemDefaultZone(), mock(com.boxhilltravel.core.service.TeamNotificationService.class));
     }
 
     @Test
-    void expiredOrderMustNotBecomeFulfillableBeforeTheCancellationScan() {
+    void pendingOrderPastDeadlineIsAcceptedBeforeTheCancellationScanCatchesUp() {
+        // Status is still 0 (pending): nothing has released this order's own seats yet, so a
+        // payment that beats the cancellation scan to the row lock is accepted, not refunded
+        // (#152 B2c).
         ReflectionTestUtils.invokeMethod(service, "markPaid", checkout("paid"));
-        assertFalse(changesBusinessStatusToPaid(), "An expired reservation must not become a paid business order");
+        assertTrue(changesBusinessStatusToPaid(), "A payment that arrives before the cancellation scan runs must be accepted");
     }
 
     @Test
@@ -86,6 +92,22 @@ class StripeExpirationRegressionTest {
         order.setStatus(4);
         ReflectionTestUtils.invokeMethod(service, "markPaid", checkout("paid"));
         assertFalse(changesBusinessStatusToPaid(), "Refund processing must preserve the canceled business state");
+    }
+
+    @Test
+    void lateSuccessIsAcceptedWhenTheSeatsAreStillAvailable() {
+        order.setStatus(4);
+        when(paymentService.reserveSeatsIfAvailable(order)).thenReturn(true);
+        ReflectionTestUtils.invokeMethod(service, "markPaid", checkout("paid"));
+        assertTrue(changesBusinessStatusToPaid(), "A late payment must still be accepted when its seats can be won back");
+    }
+
+    @Test
+    void lateSuccessIsRefundedWhenTheSeatsAreGone() {
+        order.setStatus(4);
+        when(paymentService.reserveSeatsIfAvailable(order)).thenReturn(false);
+        ReflectionTestUtils.invokeMethod(service, "markPaid", checkout("paid"));
+        assertFalse(changesBusinessStatusToPaid(), "A late payment must be refunded, not accepted, once the seats are gone");
     }
 
     @Test

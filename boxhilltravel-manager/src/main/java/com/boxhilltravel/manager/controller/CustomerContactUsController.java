@@ -60,6 +60,30 @@ public class CustomerContactUsController extends BaseController {
         return toAjax(contactUsManageService.updateReadStatus(bo.getId(), bo.getReadStatus()));
     }
 
+    @SaCheckPermission("boxhilltravel_manager:contact_us:edit")
+    @Log(title = "Contact Us", businessType = BusinessType.UPDATE)
+    @RepeatSubmit
+    @PutMapping("/changeHandleStatus")
+    public R<Void> changeHandleStatus(@Validated @RequestBody ContactUsHandleStatusBo bo) {
+        return toAjax(contactUsManageService.updateHandleStatus(bo.getId(), bo.getHandleStatus()));
+    }
+
+    @SaCheckPermission("boxhilltravel_manager:contact_us:edit")
+    @Log(title = "Contact Us", businessType = BusinessType.UPDATE)
+    @RepeatSubmit
+    @PutMapping("/assign")
+    public R<Void> assign(@Validated @RequestBody ContactUsAssignBo bo) {
+        return toAjax(contactUsManageService.assignTo(bo.getId(), bo.getAssigneeId()));
+    }
+
+    @SaCheckPermission("boxhilltravel_manager:contact_us:edit")
+    @Log(title = "Contact Us", businessType = BusinessType.UPDATE)
+    @RepeatSubmit
+    @PutMapping("/staffNote")
+    public R<Void> staffNote(@Validated @RequestBody ContactUsStaffNoteBo bo) {
+        return toAjax(contactUsManageService.updateStaffNote(bo.getId(), bo.getStaffNote()));
+    }
+
     @SaCheckPermission("boxhilltravel_manager:contact_us:remove")
     @Log(title = "Contact Us", businessType = BusinessType.DELETE)
     @DeleteMapping("/{ids}")
@@ -90,5 +114,32 @@ public class CustomerContactUsController extends BaseController {
 
         @NotNull(message = "Contact us read status is required")
         private Integer readStatus;
+    }
+
+    @Data
+    public static class ContactUsHandleStatusBo {
+        @NotNull(message = "Contact us record id is required")
+        private Long id;
+
+        @NotNull(message = "Contact us handle status is required")
+        private Integer handleStatus;
+    }
+
+    @Data
+    public static class ContactUsAssignBo {
+        @NotNull(message = "Contact us record id is required")
+        private Long id;
+
+        /** Null unassigns the enquiry. */
+        private Long assigneeId;
+    }
+
+    @Data
+    public static class ContactUsStaffNoteBo {
+        @NotNull(message = "Contact us record id is required")
+        private Long id;
+
+        @jakarta.validation.constraints.Size(max = 2000, message = "Staff note cannot exceed 2000 characters")
+        private String staffNote;
     }
 }

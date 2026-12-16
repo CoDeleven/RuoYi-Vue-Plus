@@ -110,6 +110,9 @@ public class HolidaysDepartureBo implements Serializable {
      */
     private String remark;
 
+    /** Query-only: list departures with departureDate on or after this date (#152 B4). Ignored
+     * on add/edit. */
+    private java.time.LocalDate fromDate;
 
 }
 

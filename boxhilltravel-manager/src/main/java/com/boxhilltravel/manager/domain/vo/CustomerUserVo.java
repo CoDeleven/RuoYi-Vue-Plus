@@ -6,6 +6,7 @@ import org.dromara.common.translation.constant.TransConstant;
 
 import java.io.Serial;
 import java.io.Serializable;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
@@ -51,5 +52,13 @@ public class CustomerUserVo implements Serializable {
     private LocalDateTime createTime;
 
     private LocalDateTime updateTime;
+
+    /** How many bookings this customer has made, paid or not (#152 B12). */
+    private Long orderCount;
+
+    /** Sum of {@code paid_amount} across all of this customer's orders (#152 B12). */
+    private BigDecimal paidTotal;
+
+    private LocalDateTime lastOrderTime;
 
 }

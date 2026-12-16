@@ -49,4 +49,10 @@ public class HolidaysDepartureVo implements Serializable {
 
     private String remark;
 
+    /** Not mapped from the entity; set by the service for GET /{id} only, so the admin can warn
+     * before deleting or cancelling a departure that already has bookings (#152 B4). */
+    private Long activeOrderCount;
+
+    private Long activeTravelerCount;
+
 }

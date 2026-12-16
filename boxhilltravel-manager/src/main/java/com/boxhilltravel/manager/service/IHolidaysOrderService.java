@@ -19,6 +19,15 @@ public interface IHolidaysOrderService {
 
     Boolean markCompleted(Long id);
 
+    /** @param force skips the return-date-has-passed check (#152 B5). */
+    Boolean markCompleted(Long id, boolean force);
+
+    /** Completes paid/confirmed orders whose return date is more than {@code daysAfterReturn}
+     * days ago, so reviews become possible without a manual click (#152 B5).
+     *
+     * @return how many orders were completed */
+    int autoCompleteEligibleOrders(int daysAfterReturn);
+
     /**
      * Rows for the order CSV/Excel export, gated separately behind {@code boxhilltravel_manager:order:export}.
      * Capped defensively so a single export can't pull an unbounded number of rows.

@@ -55,6 +55,19 @@ public class CustomerContactUs {
 
     private String bestContactTime;
 
+    /** 0 new, 1 in progress, 2 resolved (#152 B11). */
+    private Integer handleStatus;
+
+    private Long assigneeId;
+
+    /** Internal note for staff only; never shown or emailed to the customer (#152 B11). */
+    private String staffNote;
+
+    /** Soft delete: 0 active, 1 deleted (#152 B11). This table has no established soft-delete
+     * convention elsewhere in the project, so it is a plain flag checked explicitly in queries
+     * rather than a global {@code @TableLogic}. */
+    private Integer deleted;
+
     /**
      * 创建时间
      */

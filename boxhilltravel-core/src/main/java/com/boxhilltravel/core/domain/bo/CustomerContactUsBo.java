@@ -58,6 +58,12 @@ public class CustomerContactUsBo implements Serializable {
 
     private LocalDateTime readTime;
 
+    /** Query filter only (#152 B11). */
+    private Integer handleStatus;
+
+    /** Query filter only (#152 B11). */
+    private Long assigneeId;
+
     private String ipAddress;
 
     @Pattern(regexp = "^$|^(WHATSAPP|WECHAT|TELEGRAM|LINE|VIBER|OTHER)$", message = "Invalid messaging app", groups = { AddGroup.class })

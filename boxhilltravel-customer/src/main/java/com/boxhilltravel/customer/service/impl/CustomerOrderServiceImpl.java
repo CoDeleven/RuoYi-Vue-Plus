@@ -60,6 +60,9 @@ public class CustomerOrderServiceImpl implements ICustomerOrderService {
 
     private static final Integer ORDER_STATUS_PENDING_PAYMENT = 0;
 
+    /** Caps how many unpaid holds one customer can have open at once (#152 B3). */
+    private static final long MAX_PENDING_ORDERS_PER_CUSTOMER = 3;
+
     // Uppercase letters and digits without easily-confused characters (0/O, 1/I/L, 5/S, 2/Z, 8/B)
     private static final String ORDER_NO_ALPHABET = "34679ACDEFGHJKMNPQRTUVWXY";
     private static final int ORDER_NO_LENGTH = 6;
@@ -87,7 +90,13 @@ public class CustomerOrderServiceImpl implements ICustomerOrderService {
             throw new ServiceException("User not found");
         }
         validateCreateOrder(bo);
+        HolidaysOrder existingPending = findPendingOrderForDeparture(userId, bo.getDepartureId());
+        if (existingPending != null) {
+            return queryById(existingPending.getId());
+        }
+        enforcePendingOrderCap(userId);
         CheckoutServiceImpl.QuoteContext quote = checkoutService.buildQuoteContext(bo);
+        validatePassportExpiry(bo.getTravelers(), quote.departure().getReturnDate());
         reserveDepartureSeats(quote);
 
         HolidaysOrder order = new HolidaysOrder();
@@ -201,6 +210,18 @@ public class CustomerOrderServiceImpl implements ICustomerOrderService {
         }
         if (bo.getTravelers() == null || bo.getTravelers().size() != bo.getTravelerCount()) {
             throw new ServiceException("Traveler count does not match traveler information");
+        }
+    }
+
+    /** A passport that expires before the trip is back is an unbookable itinerary (#152 B7). */
+    private void validatePassportExpiry(List<CreateOrderBo.TravelerBo> travelers, LocalDate returnDate) {
+        if (travelers == null || returnDate == null) {
+            return;
+        }
+        for (CreateOrderBo.TravelerBo traveler : travelers) {
+            if (traveler.getPassportExpiryDate() != null && traveler.getPassportExpiryDate().isBefore(returnDate)) {
+                throw new ServiceException("One or more passports will have expired before the return date");
+            }
         }
     }
 
@@ -355,6 +376,26 @@ public class CustomerOrderServiceImpl implements ICustomerOrderService {
         vo.setStatus(order.getStatus());
         vo.setCreateTime(order.getCreateTime());
         return vo;
+    }
+
+    private HolidaysOrder findPendingOrderForDeparture(Long userId, Long departureId) {
+        return orderMapper.selectOne(Wrappers.lambdaQuery(HolidaysOrder.class)
+            .eq(HolidaysOrder::getCustomerUserId, userId)
+            .eq(HolidaysOrder::getDepartureId, departureId)
+            .eq(HolidaysOrder::getStatus, ORDER_STATUS_PENDING_PAYMENT)
+            .orderByDesc(HolidaysOrder::getCreateTime)
+            .last("limit 1"));
+    }
+
+    /** One account should not be able to hold an unlimited number of 30-minute seat reservations
+     * open at once (#152 B3). */
+    private void enforcePendingOrderCap(Long userId) {
+        Long pendingCount = orderMapper.selectCount(Wrappers.lambdaQuery(HolidaysOrder.class)
+            .eq(HolidaysOrder::getCustomerUserId, userId)
+            .eq(HolidaysOrder::getStatus, ORDER_STATUS_PENDING_PAYMENT));
+        if (pendingCount != null && pendingCount >= MAX_PENDING_ORDERS_PER_CUSTOMER) {
+            throw new ServiceException("You already have bookings waiting for payment. Please pay or cancel one before starting another.");
+        }
     }
 
     // Pre-checking the DB and then inserting would leave a gap for two concurrent requests to pick
