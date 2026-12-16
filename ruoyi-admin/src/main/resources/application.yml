@@ -233,6 +233,11 @@ boxhilltravel:
   auth:
     remember-me-timeout-seconds: ${AUTH_REMEMBER_ME_TIMEOUT_SECONDS:2592000}
     password-reset-token-minutes: ${AUTH_PASSWORD_RESET_TOKEN_MINUTES:30}
+    content-ai:
+      # Role key for the content-only AI service account (#153); members of this role get a
+      # long-lived admin session instead of the normal staff client timeout.
+      role-key: ${AUTH_CONTENT_AI_ROLE_KEY:content-ai}
+      timeout-seconds: ${AUTH_CONTENT_AI_TIMEOUT_SECONDS:15552000}
 
 --- # 分布式锁 lock4j 全局配置
 lock4j:

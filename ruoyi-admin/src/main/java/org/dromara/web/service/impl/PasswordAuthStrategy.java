@@ -4,7 +4,9 @@ import cn.dev33.satoken.stp.StpUtil;
 import cn.dev33.satoken.stp.parameter.SaLoginParameter;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.crypto.digest.BCrypt;
+import com.boxhilltravel.core.config.ContentAiAuthProperties;
 import com.boxhilltravel.core.config.CustomerAuthProperties;
+import com.boxhilltravel.core.util.LoginSessionTimeoutResolver;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.dromara.common.core.constant.Constants;
@@ -47,6 +49,7 @@ public class PasswordAuthStrategy implements IAuthStrategy {
     private final SysLoginService loginService;
     private final SysUserMapper userMapper;
     private final CustomerAuthProperties customerAuthProperties;
+    private final ContentAiAuthProperties contentAiAuthProperties;
 
     /**
      * 执行账号密码登录，并按客户端配置生成访问令牌。
@@ -77,14 +80,15 @@ public class PasswordAuthStrategy implements IAuthStrategy {
         loginUser.setDeviceType(client.getDeviceType());
         // "Keep me signed in" only applies to the customer-facing app; other password-grant
         // clients (admin/manager portals) always keep their configured client timeout, so a
-        // tampered request body can't widen a staff session.
-        boolean rememberMe = Boolean.TRUE.equals(loginBody.getRememberMe())
-            && UserType.APP_USER.getUserType().equals(user.getUserType());
-        SaLoginParameter model = IAuthStrategy.buildLoginParameter(client, m -> {
-            if (rememberMe) {
-                m.setTimeout(customerAuthProperties.getRememberMeTimeoutSeconds());
-            }
-        });
+        // tampered request body can't widen a staff session. The content-only AI service
+        // account (#153) is the one exception, and it is decided purely from the account's own
+        // verified role membership, never from anything the client sent.
+        boolean rememberMeRequested = Boolean.TRUE.equals(loginBody.getRememberMe());
+        boolean isCustomerAccount = UserType.APP_USER.getUserType().equals(user.getUserType());
+        var timeout = LoginSessionTimeoutResolver.resolve(rememberMeRequested, isCustomerAccount,
+            customerAuthProperties.getRememberMeTimeoutSeconds(), loginUser.getRolePermission(),
+            contentAiAuthProperties.getRoleKey(), contentAiAuthProperties.getTimeoutSeconds());
+        SaLoginParameter model = IAuthStrategy.buildLoginParameter(client, m -> timeout.ifPresent(m::setTimeout));
         // 生成token
         LoginHelper.login(loginUser, model);
 
