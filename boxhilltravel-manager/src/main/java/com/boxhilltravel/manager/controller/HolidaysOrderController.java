@@ -5,7 +5,10 @@ import com.boxhilltravel.core.domain.bo.CancellationQuoteBo;
 import com.boxhilltravel.core.domain.bo.HolidaysOrderBo;
 import com.boxhilltravel.core.domain.vo.CancellationQuoteVo;
 import com.boxhilltravel.core.domain.vo.HolidaysOrderDocumentVo;
+import com.boxhilltravel.core.domain.vo.HolidaysOrderEventVo;
 import com.boxhilltravel.core.domain.vo.HolidaysOrderVo;
+import com.boxhilltravel.manager.domain.bo.OrderCancelBo;
+import com.boxhilltravel.manager.domain.bo.StaffTravelerEditBo;
 import com.boxhilltravel.manager.domain.excel.HolidaysOrderExportVo;
 import com.boxhilltravel.manager.service.IHolidaysOrderDocumentService;
 import com.boxhilltravel.manager.service.IHolidaysOrderService;
@@ -93,6 +96,56 @@ public class HolidaysOrderController extends BaseController {
         return toAjax(holidaysOrderService.markCompleted(id, force));
     }
 
+    @SaCheckPermission("boxhilltravel_manager:order:confirm")
+    @Log(title = "Order confirm", businessType = BusinessType.UPDATE)
+    @RepeatSubmit
+    @PutMapping("/{id}/confirm")
+    public R<Void> confirm(@NotNull(message = "{boxhilltravel.validation.orderId.required}") @PathVariable Long id) {
+        return toAjax(holidaysOrderService.confirm(id));
+    }
+
+    @SaCheckPermission("boxhilltravel_manager:order:confirm")
+    @Log(title = "Order confirmation resend", businessType = BusinessType.UPDATE)
+    @RepeatSubmit
+    @PostMapping("/{id}/resendConfirmation")
+    public R<Void> resendConfirmation(@NotNull(message = "{boxhilltravel.validation.orderId.required}") @PathVariable Long id) {
+        return toAjax(holidaysOrderService.resendConfirmation(id));
+    }
+
+    @SaCheckPermission("boxhilltravel_manager:order:cancel")
+    @Log(title = "Order cancel", businessType = BusinessType.UPDATE)
+    @RepeatSubmit
+    @PutMapping("/{id}/cancel")
+    public R<Void> cancel(@NotNull(message = "{boxhilltravel.validation.orderId.required}") @PathVariable Long id,
+                          @Valid @RequestBody OrderCancelBo bo) {
+        return toAjax(holidaysOrderService.cancel(id, bo));
+    }
+
+    @SaCheckPermission("boxhilltravel_manager:order:edit")
+    @Log(title = "Order traveller edit", businessType = BusinessType.UPDATE)
+    @RepeatSubmit
+    @PutMapping("/{id}/travelers/{travelerId}")
+    public R<Void> updateTraveler(@NotNull(message = "{boxhilltravel.validation.orderId.required}") @PathVariable Long id,
+                                   @NotNull @PathVariable Long travelerId,
+                                   @Valid @RequestBody StaffTravelerEditBo bo) {
+        return toAjax(holidaysOrderService.updateTraveler(id, travelerId, bo));
+    }
+
+    @SaCheckPermission("boxhilltravel_manager:order:edit")
+    @Log(title = "Order staff remark", businessType = BusinessType.UPDATE)
+    @RepeatSubmit
+    @PutMapping("/{id}/staffRemark")
+    public R<Void> updateStaffRemark(@NotNull(message = "{boxhilltravel.validation.orderId.required}") @PathVariable Long id,
+                                      @Valid @RequestBody StaffRemarkBo bo) {
+        return toAjax(holidaysOrderService.updateStaffRemark(id, bo.getStaffRemark()));
+    }
+
+    @SaCheckPermission("boxhilltravel_manager:order:query")
+    @GetMapping("/{id}/events")
+    public R<List<HolidaysOrderEventVo>> events(@NotNull(message = "{boxhilltravel.validation.orderId.required}") @PathVariable Long id) {
+        return R.ok(holidaysOrderService.listEvents(id));
+    }
+
     @SaCheckPermission("boxhilltravel_manager:order:refund")
     @PostMapping("/{id}/cancellationQuote")
     public R<CancellationQuoteVo> cancellationQuote(@NotNull(message = "{boxhilltravel.validation.orderId.required}") @PathVariable Long id,
@@ -139,6 +192,12 @@ public class HolidaysOrderController extends BaseController {
                                    @NotNull @PathVariable Long documentId) {
         orderDocumentService.remove(id, documentId);
         return R.ok();
+    }
+
+    @lombok.Data
+    public static class StaffRemarkBo {
+        @jakarta.validation.constraints.Size(max = 2000, message = "Staff remark cannot exceed 2000 characters")
+        private String staffRemark;
     }
 
 }

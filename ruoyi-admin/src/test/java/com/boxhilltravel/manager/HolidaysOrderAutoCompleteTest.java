@@ -2,15 +2,21 @@ package com.boxhilltravel.manager;
 
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
+import com.boxhilltravel.core.config.NotifyProperties;
 import com.boxhilltravel.core.domain.HolidaysOrder;
+import com.boxhilltravel.core.mapper.HolidaysOrderEventMapper;
 import com.boxhilltravel.core.mapper.HolidaysOrderExtraMapper;
 import com.boxhilltravel.core.mapper.HolidaysOrderMapper;
 import com.boxhilltravel.core.mapper.HolidaysOrderPaymentMapper;
 import com.boxhilltravel.core.mapper.HolidaysOrderRefundMapper;
 import com.boxhilltravel.core.mapper.HolidaysOrderTravelerMapper;
+import com.boxhilltravel.core.service.OrderEventRecorder;
 import com.boxhilltravel.manager.service.impl.HolidaysOrderServiceImpl;
+import com.boxhilltravel.payment.service.StripePaymentService;
+import com.boxhilltravel.payment.service.StripeRefundService;
 import org.apache.ibatis.builder.MapperBuilderAssistant;
 import org.dromara.common.core.exception.ServiceException;
+import org.dromara.common.mail.config.properties.MailProperties;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -47,6 +53,18 @@ class HolidaysOrderAutoCompleteTest {
     private HolidaysOrderPaymentMapper paymentMapper;
     @Mock
     private HolidaysOrderRefundMapper refundMapper;
+    @Mock
+    private HolidaysOrderEventMapper eventMapper;
+    @Mock
+    private OrderEventRecorder eventRecorder;
+    @Mock
+    private StripePaymentService stripePaymentService;
+    @Mock
+    private StripeRefundService stripeRefundService;
+    @Mock
+    private NotifyProperties notifyProperties;
+    @Mock
+    private MailProperties mailProperties;
 
     private HolidaysOrderServiceImpl service;
 
@@ -54,7 +72,8 @@ class HolidaysOrderAutoCompleteTest {
     void setUp() {
         MybatisConfiguration configuration = new MybatisConfiguration();
         TableInfoHelper.initTableInfo(new MapperBuilderAssistant(configuration, "test"), HolidaysOrder.class);
-        service = new HolidaysOrderServiceImpl(orderMapper, travelerMapper, extraMapper, paymentMapper, refundMapper);
+        service = new HolidaysOrderServiceImpl(orderMapper, travelerMapper, extraMapper, paymentMapper, refundMapper,
+            eventMapper, eventRecorder, stripePaymentService, stripeRefundService, notifyProperties, mailProperties);
     }
 
     @Test

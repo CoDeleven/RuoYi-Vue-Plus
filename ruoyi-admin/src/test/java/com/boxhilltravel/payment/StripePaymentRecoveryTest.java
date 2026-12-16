@@ -219,6 +219,30 @@ class StripePaymentRecoveryTest {
     }
 
     @Test
+    void aFullManagerRefundOfAStillPaidOrderReleasesItsSeats() {
+        // Unlike the late-payment path above, this order was never cancelled or expired: a
+        // manager is refunding a still-paid/confirmed order in full, which used to leave its
+        // seat stuck as booked forever (#134).
+        db.update("UPDATE holidays_order SET status=1, paid_amount=100.00 WHERE id=101");
+
+        refundService.createRefund(101L, new BigDecimal("100.00"), "Customer request");
+
+        assertEquals(RefundStatus.SUCCEEDED, onlyRefund().getStatus());
+        assertEquals(5, orders.selectById(101L).getStatus());
+        assertEquals(10, availableSeats(), "a full refund of a still-active order must release its seat");
+    }
+
+    @Test
+    void aPartialManagerRefundOfAStillPaidOrderDoesNotReleaseItsSeats() {
+        db.update("UPDATE holidays_order SET status=1, paid_amount=100.00 WHERE id=101");
+
+        refundService.createRefund(101L, new BigDecimal("40.00"), "Partial goodwill refund");
+
+        assertEquals(1, orders.selectById(101L).getStatus(), "the order is still active after a partial refund");
+        assertEquals(9, availableSeats(), "a partial refund must not release the seat");
+    }
+
+    @Test
     void networkFailureKeepsDurableRefundAndRetriesTheSameIdempotencyKey() throws Exception {
         // Simulate the cancellation scan having already run (status 4) with another customer
         // having since taken every remaining seat, so a late success cannot be won back and must
@@ -542,8 +566,9 @@ class StripePaymentRecoveryTest {
         }
         @Bean
         StripeRefundService refundService(StripeProperties properties, ObjectProvider<StripeClient> client, ObjectProvider<StripeRefundService> self,
-            StripeCurrencyResolver currencies, HolidaysOrderMapper orders, HolidaysOrderPaymentMapper payments, HolidaysOrderRefundMapper refunds, Clock clock) {
-            return new StripeRefundService(properties, client, self, currencies, orders, payments, refunds, clock);
+            StripeCurrencyResolver currencies, HolidaysOrderMapper orders, HolidaysOrderPaymentMapper payments, HolidaysOrderRefundMapper refunds,
+            StripePaymentService paymentService, Clock clock) {
+            return new StripeRefundService(properties, client, self, currencies, orders, payments, refunds, paymentService, clock);
         }
         @Bean
         StripeWebhookService webhookService(StripeProperties properties, ObjectProvider<StripeWebhookService> self, StripePaymentService payments,

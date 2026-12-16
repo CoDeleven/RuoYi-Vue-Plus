@@ -1,0 +1,279 @@
+package com.boxhilltravel.manager;
+
+import cn.dev33.satoken.stp.StpUtil;
+import com.baomidou.mybatisplus.core.MybatisConfiguration;
+import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
+import com.boxhilltravel.core.config.NotifyProperties;
+import com.boxhilltravel.core.domain.HolidaysOrder;
+import com.boxhilltravel.core.domain.vo.HolidaysOrderVo;
+import com.boxhilltravel.core.domain.bo.HolidaysOrderBo;
+import com.boxhilltravel.core.mapper.HolidaysOrderEventMapper;
+import com.boxhilltravel.core.mapper.HolidaysOrderExtraMapper;
+import com.boxhilltravel.core.mapper.HolidaysOrderMapper;
+import com.boxhilltravel.core.mapper.HolidaysOrderPaymentMapper;
+import com.boxhilltravel.core.mapper.HolidaysOrderRefundMapper;
+import com.boxhilltravel.core.mapper.HolidaysOrderTravelerMapper;
+import com.boxhilltravel.core.service.OrderEventRecorder;
+import com.boxhilltravel.manager.domain.bo.OrderCancelBo;
+import com.boxhilltravel.manager.domain.bo.StaffTravelerEditBo;
+import com.boxhilltravel.manager.service.impl.HolidaysOrderServiceImpl;
+import com.boxhilltravel.payment.service.StripePaymentService;
+import com.boxhilltravel.payment.service.StripeRefundService;
+import org.apache.ibatis.builder.MapperBuilderAssistant;
+import org.dromara.common.core.exception.ServiceException;
+import org.dromara.common.mail.config.properties.MailProperties;
+import org.dromara.common.mybatis.core.page.PageQuery;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.MockedStatic;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+/** #134: confirm, staff cancel, traveller edit and passport masking. */
+@ExtendWith(MockitoExtension.class)
+@Tag("dev")
+class HolidaysOrderAdminActionsTest {
+
+    @Mock
+    private HolidaysOrderMapper orderMapper;
+    @Mock
+    private HolidaysOrderTravelerMapper travelerMapper;
+    @Mock
+    private HolidaysOrderExtraMapper extraMapper;
+    @Mock
+    private HolidaysOrderPaymentMapper paymentMapper;
+    @Mock
+    private HolidaysOrderRefundMapper refundMapper;
+    @Mock
+    private HolidaysOrderEventMapper eventMapper;
+    @Mock
+    private OrderEventRecorder eventRecorder;
+    @Mock
+    private StripePaymentService stripePaymentService;
+    @Mock
+    private StripeRefundService stripeRefundService;
+    @Mock
+    private NotifyProperties notifyProperties;
+    @Mock
+    private MailProperties mailProperties;
+
+    private HolidaysOrderServiceImpl service;
+
+    @BeforeEach
+    void setUp() {
+        MybatisConfiguration configuration = new MybatisConfiguration();
+        TableInfoHelper.initTableInfo(new MapperBuilderAssistant(configuration, "test"), HolidaysOrder.class);
+        service = new HolidaysOrderServiceImpl(orderMapper, travelerMapper, extraMapper, paymentMapper, refundMapper,
+            eventMapper, eventRecorder, stripePaymentService, stripeRefundService, notifyProperties, mailProperties);
+        lenient().when(mailProperties.getEnabled()).thenReturn(false);
+    }
+
+    private HolidaysOrder orderWithStatus(long id, int status) {
+        HolidaysOrder order = new HolidaysOrder();
+        order.setId(id);
+        order.setStatus(status);
+        order.setDepartureId(301L);
+        order.setTravelerCount(2);
+        order.setOrderNo("BH-TEST" + id);
+        return order;
+    }
+
+    @Test
+    void confirmMovesAPaidOrderToConfirmed() {
+        HolidaysOrder order = orderWithStatus(1L, 1);
+        when(orderMapper.selectById(1L)).thenReturn(order);
+        when(orderMapper.update(any(), any())).thenReturn(1);
+
+        assertEquals(true, service.confirm(1L));
+
+        verify(eventRecorder).recordStatusChange(eq(1L), eq(1), eq(2), any(), any());
+    }
+
+    @Test
+    void confirmRejectsAnOrderThatIsNotPaid() {
+        HolidaysOrder order = orderWithStatus(2L, 0);
+        when(orderMapper.selectById(2L)).thenReturn(order);
+
+        assertThrows(ServiceException.class, () -> service.confirm(2L));
+    }
+
+    @Test
+    void cancelReleasesSeatsAndRecordsTheEvent() {
+        HolidaysOrder order = orderWithStatus(3L, 1);
+        when(orderMapper.selectById(3L)).thenReturn(order);
+        when(orderMapper.update(any(), any())).thenReturn(1);
+        OrderCancelBo bo = new OrderCancelBo();
+        bo.setReason("Customer requested");
+
+        assertEquals(true, service.cancel(3L, bo));
+
+        verify(stripePaymentService).releaseSeats(order);
+        verify(eventRecorder).recordStatusChange(eq(3L), eq(1), eq(4), eq("Customer requested"), any());
+        verify(stripeRefundService, never()).createRefund(anyLong(), any(), any());
+    }
+
+    @Test
+    void cancelWithARefundAmountTriggersTheRefund() {
+        HolidaysOrder order = orderWithStatus(4L, 2);
+        when(orderMapper.selectById(4L)).thenReturn(order);
+        when(orderMapper.update(any(), any())).thenReturn(1);
+        OrderCancelBo bo = new OrderCancelBo();
+        bo.setReason("Weather");
+        bo.setRefundAmount(new BigDecimal("150.00"));
+
+        service.cancel(4L, bo);
+
+        verify(stripeRefundService).createRefund(4L, new BigDecimal("150.00"), "Weather");
+    }
+
+    @Test
+    void cancelWithNoRefundAmountNeverTriggersARefund() {
+        HolidaysOrder order = orderWithStatus(5L, 1);
+        when(orderMapper.selectById(5L)).thenReturn(order);
+        when(orderMapper.update(any(), any())).thenReturn(1);
+        OrderCancelBo bo = new OrderCancelBo();
+        bo.setReason("No refund due");
+
+        service.cancel(5L, bo);
+
+        verify(stripeRefundService, never()).createRefund(anyLong(), any(), any());
+    }
+
+    @Test
+    void cancelRejectsAnAlreadyCancelledOrder() {
+        HolidaysOrder order = orderWithStatus(6L, 4);
+        when(orderMapper.selectById(6L)).thenReturn(order);
+        OrderCancelBo bo = new OrderCancelBo();
+        bo.setReason("Too late");
+
+        assertThrows(ServiceException.class, () -> service.cancel(6L, bo));
+        verify(stripePaymentService, never()).releaseSeats(any());
+    }
+
+    @Test
+    void cancelRejectsACompletedOrder() {
+        HolidaysOrder order = orderWithStatus(7L, 3);
+        when(orderMapper.selectById(7L)).thenReturn(order);
+        OrderCancelBo bo = new OrderCancelBo();
+        bo.setReason("Change of mind");
+
+        assertThrows(ServiceException.class, () -> service.cancel(7L, bo));
+    }
+
+    @Test
+    void updateTravelerRejectsATravelerThatBelongsToAnotherOrder() {
+        HolidaysOrder order = orderWithStatus(8L, 1);
+        when(orderMapper.selectById(8L)).thenReturn(order);
+        com.boxhilltravel.core.domain.HolidaysOrderTraveler traveler = new com.boxhilltravel.core.domain.HolidaysOrderTraveler();
+        traveler.setId(50L);
+        traveler.setOrderId(999L);
+        when(travelerMapper.selectById(50L)).thenReturn(traveler);
+        StaffTravelerEditBo bo = new StaffTravelerEditBo();
+
+        assertThrows(ServiceException.class, () -> service.updateTraveler(8L, 50L, bo));
+    }
+
+    @Test
+    void updateTravelerSavesTheNewDetails() {
+        HolidaysOrder order = orderWithStatus(9L, 1);
+        when(orderMapper.selectById(9L)).thenReturn(order);
+        com.boxhilltravel.core.domain.HolidaysOrderTraveler traveler = new com.boxhilltravel.core.domain.HolidaysOrderTraveler();
+        traveler.setId(51L);
+        traveler.setOrderId(9L);
+        traveler.setTravelerNo(1);
+        when(travelerMapper.selectById(51L)).thenReturn(traveler);
+        StaffTravelerEditBo bo = new StaffTravelerEditBo();
+        bo.setFirstName("Jane");
+        bo.setLastName("Doe");
+        bo.setNationality("Australian");
+        bo.setPassportNumber("PA1234567");
+        bo.setPassportExpiryDate(java.time.LocalDate.now().plusYears(2));
+        bo.setDateOfBirth(java.time.LocalDate.now().minusYears(30));
+
+        service.updateTraveler(9L, 51L, bo);
+
+        assertEquals("Jane", traveler.getFirstName());
+        verify(travelerMapper).updateById(traveler);
+        verify(eventRecorder).record(eq(9L), eq(null), eq(null), eq("TRAVELER_EDITED"), any(), any());
+    }
+
+    @Test
+    void queryByIdMasksThePassportWithoutThePiiPermission() {
+        HolidaysOrder order = orderWithStatus(10L, 1);
+        HolidaysOrderVo vo = new HolidaysOrderVo();
+        vo.setId(10L);
+        when(orderMapper.selectVoById(10L)).thenReturn(vo);
+        com.boxhilltravel.core.domain.vo.HolidaysOrderTravelerVo traveler = new com.boxhilltravel.core.domain.vo.HolidaysOrderTravelerVo();
+        traveler.setPassportNumber("PA1234567");
+        when(travelerMapper.selectVoList(any())).thenReturn(List.of(traveler));
+
+        try (MockedStatic<StpUtil> stp = mockStatic(StpUtil.class)) {
+            stp.when(() -> StpUtil.hasPermission("boxhilltravel_manager:order:pii")).thenReturn(false);
+
+            HolidaysOrderVo result = service.queryById(10L);
+
+            String masked = result.getTravelers().get(0).getPassportNumber();
+            assertEquals("PA" + "•".repeat(5) + "67", masked);
+            assertEquals(9, masked.length(), "the masked value keeps the same length as the real passport number");
+        }
+    }
+
+    @Test
+    void queryByIdShowsTheFullPassportWithThePiiPermission() {
+        HolidaysOrder order = orderWithStatus(11L, 1);
+        HolidaysOrderVo vo = new HolidaysOrderVo();
+        vo.setId(11L);
+        when(orderMapper.selectVoById(11L)).thenReturn(vo);
+        com.boxhilltravel.core.domain.vo.HolidaysOrderTravelerVo traveler = new com.boxhilltravel.core.domain.vo.HolidaysOrderTravelerVo();
+        traveler.setPassportNumber("PA1234567");
+        when(travelerMapper.selectVoList(any())).thenReturn(List.of(traveler));
+
+        try (MockedStatic<StpUtil> stp = mockStatic(StpUtil.class)) {
+            stp.when(() -> StpUtil.hasPermission("boxhilltravel_manager:order:pii")).thenReturn(true);
+
+            HolidaysOrderVo result = service.queryById(11L);
+
+            assertEquals("PA1234567", result.getTravelers().get(0).getPassportNumber());
+        }
+    }
+
+    @Test
+    void listMarksAnOrderIncompleteWhenAnyTravelerIsMissingAPassport() {
+        HolidaysOrderVo complete = new HolidaysOrderVo();
+        complete.setId(20L);
+        HolidaysOrderVo incomplete = new HolidaysOrderVo();
+        incomplete.setId(21L);
+        com.baomidou.mybatisplus.extension.plugins.pagination.Page<HolidaysOrderVo> page =
+            new com.baomidou.mybatisplus.extension.plugins.pagination.Page<>(1, 10);
+        page.setRecords(List.of(complete, incomplete));
+        page.setTotal(2);
+        when(orderMapper.selectVoPage(any(), any())).thenReturn(page);
+        when(travelerMapper.selectPassportCompletenessByOrderIds(any()))
+            .thenReturn(List.of(Map.of("orderId", 20L, "missing", 0L), Map.of("orderId", 21L, "missing", 1L)));
+
+        var result = service.queryPageList(new HolidaysOrderBo(), new PageQuery());
+
+        assertTrue(result.getRows().stream().filter(row -> row.getId().equals(20L)).findFirst().orElseThrow().getPassportComplete());
+        assertFalse(result.getRows().stream().filter(row -> row.getId().equals(21L)).findFirst().orElseThrow().getPassportComplete());
+    }
+}

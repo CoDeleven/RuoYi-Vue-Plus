@@ -3,7 +3,10 @@ package com.boxhilltravel.manager.service;
 import com.boxhilltravel.core.domain.bo.CancellationQuoteBo;
 import com.boxhilltravel.core.domain.bo.HolidaysOrderBo;
 import com.boxhilltravel.core.domain.vo.CancellationQuoteVo;
+import com.boxhilltravel.core.domain.vo.HolidaysOrderEventVo;
 import com.boxhilltravel.core.domain.vo.HolidaysOrderVo;
+import com.boxhilltravel.manager.domain.bo.OrderCancelBo;
+import com.boxhilltravel.manager.domain.bo.StaffTravelerEditBo;
 import com.boxhilltravel.manager.domain.excel.HolidaysOrderExportVo;
 import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.mybatis.core.page.PageQuery;
@@ -39,5 +42,26 @@ public interface IHolidaysOrderService {
     /** Previews a cancellation charge/refund for this order (#158). Read-only: nothing is
      * charged, refunded or saved. */
     CancellationQuoteVo quoteCancellation(Long id, CancellationQuoteBo bo);
+
+    /** Paid -> confirmed, then emails the customer a confirmation (#134). */
+    Boolean confirm(Long id);
+
+    /** Re-sends the confirmation email for an order that is already confirmed or completed. */
+    Boolean resendConfirmation(Long id);
+
+    /** Staff cancellation: releases the order's seats and optionally refunds the amount the
+     * staff member confirms (#134). Never calculates the refund amount itself - see
+     * {@link #quoteCancellation}. */
+    Boolean cancel(Long id, OrderCancelBo bo);
+
+    /** Staff edit of one traveller's details, same validation as the customer-facing booking
+     * form (#134). */
+    Boolean updateTraveler(Long id, Long travelerId, StaffTravelerEditBo bo);
+
+    /** Internal note for staff only; never shown to the customer. */
+    Boolean updateStaffRemark(Long id, String staffRemark);
+
+    /** This order's history: every status change and staff edit, newest first (#134). */
+    List<HolidaysOrderEventVo> listEvents(Long id);
 
 }

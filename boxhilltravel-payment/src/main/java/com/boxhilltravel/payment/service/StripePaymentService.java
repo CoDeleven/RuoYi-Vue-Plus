@@ -372,7 +372,12 @@ public class StripePaymentService {
         return vo;
     }
 
-    private void releaseSeats(HolidaysOrder order) {
+    /**
+     * Credits this order's travellers back to its departure. Safe to call exactly once per
+     * order: every caller must guard against calling it twice for the same order (e.g. by
+     * checking that the status change which made the seats releasable actually happened).
+     */
+    public void releaseSeats(HolidaysOrder order) {
         if (order.getDepartureId() == null || order.getTravelerCount() == null || order.getTravelerCount() <= 0) {
             return;
         }
