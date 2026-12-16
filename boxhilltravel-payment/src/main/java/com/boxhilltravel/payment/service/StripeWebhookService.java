@@ -10,6 +10,7 @@ import com.boxhilltravel.core.mapper.StripeWebhookEventMapper;
 import com.boxhilltravel.payment.config.StripeProperties;
 import com.boxhilltravel.payment.constant.PaymentStatus;
 import com.boxhilltravel.payment.constant.WebhookStatus;
+import com.boxhilltravel.payment.event.OrderPaidEvent;
 import com.boxhilltravel.payment.util.MoneyMinorUnitConverter;
 import com.stripe.exception.SignatureVerificationException;
 import com.stripe.model.Event;
@@ -19,6 +20,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.StringUtils;
 import org.dromara.common.json.utils.JsonUtils;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
@@ -47,6 +49,7 @@ public class StripeWebhookService {
     private final StripeWebhookEventMapper eventMapper;
     private final HolidaysOrderMapper orderMapper;
     private final HolidaysOrderPaymentMapper paymentMapper;
+    private final ApplicationEventPublisher eventPublisher;
     private final Clock stripeClock;
 
     /**
@@ -211,7 +214,7 @@ public class StripeWebhookService {
         if (late && Integer.valueOf(0).equals(order.getStatus())) {
             paymentService.expireOrder(orderId);
         }
-        orderMapper.update(null, Wrappers.lambdaUpdate(HolidaysOrder.class)
+        int updated = orderMapper.update(null, Wrappers.lambdaUpdate(HolidaysOrder.class)
             .set(!late, HolidaysOrder::getStatus, 1)
             .set(HolidaysOrder::getPaidAmount, order.getTotalAmount())
             .eq(HolidaysOrder::getId, orderId)
@@ -222,6 +225,11 @@ public class StripeWebhookService {
             .set(HolidaysOrderPayment::getStripePaymentIntentId, paymentIntent)
             .set(HolidaysOrderPayment::getPaidTime, LocalDateTime.now(stripeClock))
             .eq(HolidaysOrderPayment::getId, payment.getId()));
+        if (!late && updated > 0) {
+            // Deferred to after this transaction commits, so a later failure in this same method
+            // can never cause the "new booking" email to go out for an order that got rolled back.
+            eventPublisher.publishEvent(new OrderPaidEvent(order.getId()));
+        }
         return late ? refundService.enqueueLatePaymentRefund(orderId) : null;
     }
 

@@ -6,8 +6,10 @@ import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import com.boxhilltravel.core.domain.HolidaysOrder;
 import com.boxhilltravel.core.domain.HolidaysOrderPayment;
+import com.boxhilltravel.core.mapper.HolidaysOrderExtraMapper;
 import com.boxhilltravel.core.mapper.HolidaysOrderMapper;
 import com.boxhilltravel.core.mapper.HolidaysOrderPaymentMapper;
+import com.boxhilltravel.core.service.TeamNotificationService;
 import com.boxhilltravel.payment.config.StripeProperties;
 import com.boxhilltravel.payment.service.StripeCurrencyResolver;
 import com.boxhilltravel.payment.service.StripePaymentService;
@@ -70,7 +72,8 @@ class StripeExpirationRegressionTest {
             return 1;
         });
         service = new StripeWebhookService(new StripeProperties(), null, mock(StripePaymentService.class),
-            currencies, mock(StripeRefundService.class), null, orders, payments, Clock.systemDefaultZone());
+            currencies, mock(StripeRefundService.class), null, orders, payments,
+            mock(HolidaysOrderExtraMapper.class), mock(TeamNotificationService.class), Clock.systemDefaultZone());
     }
 
     @Test

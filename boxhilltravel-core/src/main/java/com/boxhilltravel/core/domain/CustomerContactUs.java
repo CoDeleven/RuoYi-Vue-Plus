@@ -41,6 +41,20 @@ public class CustomerContactUs {
 
     private LocalDateTime readTime;
 
+    private LocalDateTime lastRepliedAt;
+
+    private Long repliedBy;
+
+    private String messagingApp;
+
+    private String messagingAppName;
+
+    private String messagingId;
+
+    private String preferredContactMethod;
+
+    private String bestContactTime;
+
     /**
      * 创建时间
      */

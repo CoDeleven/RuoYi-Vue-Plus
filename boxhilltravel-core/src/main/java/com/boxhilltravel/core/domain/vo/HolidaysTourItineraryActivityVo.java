@@ -77,6 +77,17 @@ public class HolidaysTourItineraryActivityVo implements Serializable {
 
     private Long showInPreview;
 
+    /**
+     * 是否自费活动
+     */
+
+    private Boolean isOptional;
+
+    /**
+     * 自费活动参考价格，自由文本，例如 "about 30 USD"
+     */
+
+    private String optionalPriceNote;
 
 }
 

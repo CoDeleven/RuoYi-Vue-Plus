@@ -145,7 +145,13 @@ public class HolidaysOrderServiceImpl implements IHolidaysOrderService {
         if (StringUtils.isNotBlank(query.getCustomerKeyword())) {
             wrapper.and(w -> w.like(HolidaysOrder::getCustomerUsername, query.getCustomerKeyword())
                 .or()
-                .like(HolidaysOrder::getCustomerEmail, query.getCustomerKeyword()));
+                .like(HolidaysOrder::getCustomerEmail, query.getCustomerKeyword())
+                .or()
+                .like(HolidaysOrder::getContactName, query.getCustomerKeyword())
+                .or()
+                .like(HolidaysOrder::getContactEmail, query.getCustomerKeyword())
+                .or()
+                .like(HolidaysOrder::getContactPhone, query.getCustomerKeyword()));
         }
         Map<String, Object> params = query.getParams();
         if (params != null) {

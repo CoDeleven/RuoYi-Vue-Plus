@@ -40,6 +40,8 @@ public class CustomerUserVo implements Serializable {
 
     private String contactPhone;
 
+    private String preferredContactMethod;
+
     private String status;
 
     private String loginIp;

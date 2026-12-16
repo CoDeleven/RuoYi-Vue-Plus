@@ -6,6 +6,7 @@ import org.dromara.common.translation.constant.TransConstant;
 
 import java.io.Serial;
 import java.io.Serializable;
+import java.util.List;
 
 /**
  * City or attraction card payload for country page content.
@@ -26,5 +27,7 @@ public class DestinationPageCityVo implements Serializable {
     private String imageUrl;
 
     private String description;
+
+    private List<DestinationPageCityHighlightVo> highlights;
 
 }

@@ -2,8 +2,10 @@ package com.boxhilltravel.manager.controller;
 
 import cn.dev33.satoken.annotation.SaCheckPermission;
 import com.boxhilltravel.core.domain.bo.HolidaysOrderBo;
+import com.boxhilltravel.core.domain.vo.HolidaysOrderDocumentVo;
 import com.boxhilltravel.core.domain.vo.HolidaysOrderVo;
 import com.boxhilltravel.manager.domain.excel.HolidaysOrderExportVo;
+import com.boxhilltravel.manager.service.IHolidaysOrderDocumentService;
 import com.boxhilltravel.manager.service.IHolidaysOrderService;
 import com.boxhilltravel.payment.domain.bo.RefundOrderBo;
 import com.boxhilltravel.payment.domain.vo.RefundVo;
@@ -20,14 +22,19 @@ import org.dromara.common.log.enums.BusinessType;
 import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.common.redis.annotation.RepeatSubmit;
 import org.dromara.common.web.core.BaseController;
+import org.springframework.http.MediaType;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 import java.util.List;
 
 /**
@@ -48,6 +55,7 @@ public class HolidaysOrderController extends BaseController {
 
     private final IHolidaysOrderService holidaysOrderService;
     private final StripeRefundService stripeRefundService;
+    private final IHolidaysOrderDocumentService orderDocumentService;
 
     @SaCheckPermission("boxhilltravel_manager:order:list")
     @GetMapping("/list")
@@ -95,6 +103,32 @@ public class HolidaysOrderController extends BaseController {
     @GetMapping("/{id}/refunds")
     public R<List<RefundVo>> refunds(@NotNull(message = "{boxhilltravel.validation.orderId.required}") @PathVariable Long id) {
         return R.ok(stripeRefundService.list(id));
+    }
+
+    @SaCheckPermission("boxhilltravel_manager:order:query")
+    @GetMapping("/{id}/documents")
+    public R<List<HolidaysOrderDocumentVo>> documents(@NotNull(message = "{boxhilltravel.validation.orderId.required}") @PathVariable Long id) {
+        return R.ok(orderDocumentService.list(id));
+    }
+
+    @SaCheckPermission("boxhilltravel_manager:order:edit")
+    @Log(title = "Order document upload", businessType = BusinessType.INSERT)
+    @RepeatSubmit
+    @PostMapping(value = "/{id}/documents", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public R<HolidaysOrderDocumentVo> uploadDocument(@NotNull(message = "{boxhilltravel.validation.orderId.required}") @PathVariable Long id,
+                                                      @RequestPart("file") MultipartFile file,
+                                                      @RequestParam String label,
+                                                      @RequestParam(required = false) String documentType) {
+        return R.ok(orderDocumentService.upload(id, file, label, documentType));
+    }
+
+    @SaCheckPermission("boxhilltravel_manager:order:edit")
+    @Log(title = "Order document delete", businessType = BusinessType.DELETE)
+    @DeleteMapping("/{id}/documents/{documentId}")
+    public R<Void> removeDocument(@NotNull(message = "{boxhilltravel.validation.orderId.required}") @PathVariable Long id,
+                                   @NotNull @PathVariable Long documentId) {
+        orderDocumentService.remove(id, documentId);
+        return R.ok();
     }
 
 }

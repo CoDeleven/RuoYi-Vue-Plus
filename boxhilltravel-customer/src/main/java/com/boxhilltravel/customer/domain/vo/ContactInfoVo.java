@@ -22,4 +22,14 @@ public class ContactInfoVo {
 
     private String phone;
 
+    private String messagingApp;
+
+    private String messagingAppName;
+
+    private String messagingId;
+
+    private String preferredContactMethod;
+
+    private String bestContactTime;
+
 }

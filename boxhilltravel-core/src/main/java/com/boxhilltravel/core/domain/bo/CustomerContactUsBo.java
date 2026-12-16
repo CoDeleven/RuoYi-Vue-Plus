@@ -1,6 +1,7 @@
 package com.boxhilltravel.core.domain.bo;
 
 import com.boxhilltravel.core.domain.CustomerContactUs;
+import com.boxhilltravel.core.utils.ContactPreferenceValidator;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import io.github.linpeilie.annotations.AutoMapper;
@@ -59,6 +60,21 @@ public class CustomerContactUsBo implements Serializable {
 
     private String ipAddress;
 
+    @Pattern(regexp = "^$|^(WHATSAPP|WECHAT|TELEGRAM|LINE|VIBER|OTHER)$", message = "Invalid messaging app", groups = { AddGroup.class })
+    private String messagingApp;
+
+    @Size(max = 30, message = "Messaging app name cannot exceed 30 characters", groups = { AddGroup.class })
+    private String messagingAppName;
+
+    @Size(max = 60, message = "Messaging ID cannot exceed 60 characters", groups = { AddGroup.class })
+    private String messagingId;
+
+    @Pattern(regexp = "^$|^(EMAIL|PHONE|WHATSAPP|WECHAT|OTHER_APP)$", message = "Invalid preferred contact method", groups = { AddGroup.class })
+    private String preferredContactMethod;
+
+    @Pattern(regexp = "^$|^(ANY|MORNING|AFTERNOON|EVENING)$", message = "Invalid best contact time", groups = { AddGroup.class })
+    private String bestContactTime;
+
     /**
      * Cloudflare Turnstile token from the form; only checked, never stored
      */
@@ -92,12 +108,31 @@ public class CustomerContactUsBo implements Serializable {
     }
 
     /**
-     * The free-quote form accepts an email address or a WhatsApp number, so at least one is required.
+     * The free-quote form accepts an email address, phone number or messaging ID (e.g. a WeChat ID
+     * with no phone), so at least one contact channel is required.
      */
     @JsonIgnore
-    @AssertTrue(message = "Email address or phone number is required", groups = { AddGroup.class })
+    @AssertTrue(message = "Email address, phone number or messaging ID is required", groups = { AddGroup.class })
     public boolean isContactProvided() {
-        return StringUtils.isNotBlank(emailAddress) || StringUtils.isNotBlank(phoneNumber);
+        return StringUtils.isNotBlank(emailAddress) || StringUtils.isNotBlank(phoneNumber) || StringUtils.isNotBlank(messagingId);
+    }
+
+    @JsonIgnore
+    @AssertTrue(message = "Messaging ID is required when a messaging app is selected", groups = { AddGroup.class })
+    public boolean isMessagingIdProvidedWhenAppSelected() {
+        return StringUtils.isBlank(messagingApp) || StringUtils.isNotBlank(messagingId);
+    }
+
+    @JsonIgnore
+    @AssertTrue(message = "A messaging app name is required when 'Other' is selected", groups = { AddGroup.class })
+    public boolean isMessagingAppNameProvidedWhenOther() {
+        return !"OTHER".equals(messagingApp) || StringUtils.isNotBlank(messagingAppName);
+    }
+
+    @JsonIgnore
+    @AssertTrue(message = "The preferred contact method needs a matching contact detail", groups = { AddGroup.class })
+    public boolean isPreferredContactMethodSatisfied() {
+        return ContactPreferenceValidator.isSatisfied(preferredContactMethod, emailAddress, phoneNumber, messagingApp);
     }
 
 }

@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.boxhilltravel.core.domain.HolidaysDestination;
 import com.boxhilltravel.core.domain.HolidaysDestinationPageContent;
 import com.boxhilltravel.core.domain.bo.HolidaysDestinationPageContentBo;
+import com.boxhilltravel.core.domain.vo.DestinationPageCityHighlightVo;
 import com.boxhilltravel.core.domain.vo.DestinationPageCityVo;
 import com.boxhilltravel.core.domain.vo.DestinationPageHighlightVo;
 import com.boxhilltravel.core.domain.vo.DestinationPagePracticalInfoVo;
@@ -318,6 +319,24 @@ public class HolidaysDestinationPageContentServiceImpl implements IHolidaysDesti
                 item.setName(StringUtils.trim(item.getName()));
                 item.setImage(StringUtils.trim(item.getImage()));
                 item.setDescription(StringUtils.trim(item.getDescription()));
+                item.setHighlights(normalizeCityHighlights(item.getHighlights()));
+            })
+            .toList();
+    }
+
+    private List<DestinationPageCityHighlightVo> normalizeCityHighlights(List<DestinationPageCityHighlightVo> list) {
+        if (list == null) {
+            return List.of();
+        }
+        return list.stream()
+            .filter(item -> item != null && (StringUtils.isNotBlank(item.getName()) || StringUtils.isNotBlank(item.getImage())
+                || StringUtils.isNotBlank(item.getAbout()) || StringUtils.isNotBlank(item.getPlan()) || StringUtils.isNotBlank(item.getTip())))
+            .peek(item -> {
+                item.setName(StringUtils.trim(item.getName()));
+                item.setImage(StringUtils.trim(item.getImage()));
+                item.setAbout(StringUtils.trim(item.getAbout()));
+                item.setPlan(StringUtils.trim(item.getPlan()));
+                item.setTip(StringUtils.trim(item.getTip()));
             })
             .toList();
     }

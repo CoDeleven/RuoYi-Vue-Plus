@@ -4,12 +4,14 @@ import cn.dev33.satoken.stp.StpUtil;
 import cn.dev33.satoken.stp.parameter.SaLoginParameter;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.crypto.digest.BCrypt;
+import com.boxhilltravel.core.config.CustomerAuthProperties;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.dromara.common.core.constant.Constants;
 import org.dromara.common.core.constant.GlobalConstants;
 import org.dromara.common.core.constant.SystemConstants;
 import org.dromara.common.core.enums.LoginType;
+import org.dromara.common.core.enums.UserType;
 import org.dromara.common.core.exception.user.CaptchaException;
 import org.dromara.common.core.exception.user.CaptchaExpireException;
 import org.dromara.common.core.exception.user.UserException;
@@ -44,6 +46,7 @@ public class PasswordAuthStrategy implements IAuthStrategy {
     private final CaptchaProperties captchaProperties;
     private final SysLoginService loginService;
     private final SysUserMapper userMapper;
+    private final CustomerAuthProperties customerAuthProperties;
 
     /**
      * 执行账号密码登录，并按客户端配置生成访问令牌。
@@ -72,7 +75,16 @@ public class PasswordAuthStrategy implements IAuthStrategy {
         LoginUser loginUser = loginService.buildLoginUser(user);
         loginUser.setClientKey(client.getClientKey());
         loginUser.setDeviceType(client.getDeviceType());
-        SaLoginParameter model = IAuthStrategy.buildLoginParameter(client);
+        // "Keep me signed in" only applies to the customer-facing app; other password-grant
+        // clients (admin/manager portals) always keep their configured client timeout, so a
+        // tampered request body can't widen a staff session.
+        boolean rememberMe = Boolean.TRUE.equals(loginBody.getRememberMe())
+            && UserType.APP_USER.getUserType().equals(user.getUserType());
+        SaLoginParameter model = IAuthStrategy.buildLoginParameter(client, m -> {
+            if (rememberMe) {
+                m.setTimeout(customerAuthProperties.getRememberMeTimeoutSeconds());
+            }
+        });
         // 生成token
         LoginHelper.login(loginUser, model);
 

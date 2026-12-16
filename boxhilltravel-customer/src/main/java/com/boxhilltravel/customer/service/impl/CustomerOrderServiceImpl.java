@@ -2,17 +2,21 @@ package com.boxhilltravel.customer.service.impl;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.boxhilltravel.core.constant.ContactPreferenceConstants;
 import com.boxhilltravel.core.domain.HolidaysDeparture;
 import com.boxhilltravel.core.domain.HolidaysOrder;
+import com.boxhilltravel.core.domain.HolidaysOrderDocument;
 import com.boxhilltravel.core.domain.HolidaysOrderExtra;
 import com.boxhilltravel.core.domain.HolidaysOrderPayment;
 import com.boxhilltravel.core.domain.HolidaysOrderTraveler;
+import com.boxhilltravel.core.domain.vo.HolidaysOrderDocumentVo;
 import com.boxhilltravel.core.domain.vo.HolidaysOrderExtraVo;
 import com.boxhilltravel.core.domain.vo.HolidaysOrderPaymentVo;
 import com.boxhilltravel.core.domain.vo.HolidaysOrderRefundVo;
 import com.boxhilltravel.core.domain.vo.HolidaysOrderTravelerVo;
 import com.boxhilltravel.core.domain.vo.HolidaysOrderVo;
 import com.boxhilltravel.core.mapper.HolidaysDepartureMapper;
+import com.boxhilltravel.core.mapper.HolidaysOrderDocumentMapper;
 import com.boxhilltravel.core.mapper.HolidaysOrderExtraMapper;
 import com.boxhilltravel.core.mapper.HolidaysOrderMapper;
 import com.boxhilltravel.core.mapper.HolidaysOrderPaymentMapper;
@@ -20,6 +24,7 @@ import com.boxhilltravel.core.mapper.HolidaysOrderRefundMapper;
 import com.boxhilltravel.core.mapper.HolidaysOrderTravelerMapper;
 import com.boxhilltravel.customer.domain.bo.CheckoutQuoteBo;
 import com.boxhilltravel.customer.domain.bo.CreateOrderBo;
+import com.boxhilltravel.customer.domain.vo.HolidaysOrderReceiptVo;
 import com.boxhilltravel.customer.domain.vo.OrderListItemVo;
 import com.boxhilltravel.customer.service.ICustomerOrderService;
 import com.boxhilltravel.payment.constant.PaymentStatus;
@@ -68,6 +73,7 @@ public class CustomerOrderServiceImpl implements ICustomerOrderService {
     private final HolidaysOrderExtraMapper extraMapper;
     private final HolidaysOrderPaymentMapper paymentMapper;
     private final HolidaysOrderRefundMapper refundMapper;
+    private final HolidaysOrderDocumentMapper documentMapper;
     private final HolidaysDepartureMapper departureMapper;
     private final StripePaymentService stripePaymentService;
     private final StripeProperties stripeProperties;
@@ -127,6 +133,46 @@ public class CustomerOrderServiceImpl implements ICustomerOrderService {
         }
         fillChildren(vo);
         return vo;
+    }
+
+    @Override
+    public List<HolidaysOrderDocumentVo> listDocuments(Long id) {
+        // queryById already checks the order belongs to the current customer
+        queryById(id);
+        return documentMapper.lambda()
+            .eq(HolidaysOrderDocument::getOrderId, id)
+            .orderByDesc(HolidaysOrderDocument::getCreateTime)
+            .voList();
+    }
+
+    @Override
+    public HolidaysOrderReceiptVo receipt(Long id) {
+        HolidaysOrderVo order = queryById(id);
+        HolidaysOrderPaymentVo payment = order.getPayment();
+        boolean paid = payment != null && (PaymentStatus.PAID.equals(payment.getStatus())
+            || PaymentStatus.PARTIALLY_REFUNDED.equals(payment.getStatus())
+            || PaymentStatus.REFUNDED.equals(payment.getStatus()));
+        if (!paid) {
+            throw new ServiceException("No payment found for this order yet");
+        }
+        HolidaysOrderReceiptVo receipt = new HolidaysOrderReceiptVo();
+        receipt.setReceiptNumber(order.getOrderNo() + "-R1");
+        receipt.setOrderNo(order.getOrderNo());
+        receipt.setPaymentNo(payment.getPaymentNo());
+        receipt.setPaidTime(payment.getPaidTime());
+        receipt.setPaymentMethod(payment.getPaymentMethod());
+        receipt.setCurrency(order.getCurrency());
+        receipt.setAmountPaid(payment.getAmount());
+        receipt.setRefundedAmount(order.getRefundedAmount());
+        receipt.setTourName(order.getTourName());
+        receipt.setTourCode(order.getTourCode());
+        receipt.setDepartureDate(order.getDepartureDate());
+        receipt.setReturnDate(order.getReturnDate());
+        receipt.setTravelerCount(order.getTravelerCount());
+        receipt.setBilledToName(order.getContactName());
+        receipt.setBilledToEmail(order.getContactEmail());
+        receipt.setGeneratedAt(LocalDateTime.now());
+        return receipt;
     }
 
     @Override
@@ -191,6 +237,13 @@ public class CustomerOrderServiceImpl implements ICustomerOrderService {
         order.setContactRegion(StringUtils.trim(contact.getRegion()));
         order.setContactPostalCode(StringUtils.trim(contact.getPostalCode()));
         order.setContactCountry(StringUtils.trim(contact.getCountry()));
+        String messagingApp = StringUtils.blankToDefault(StringUtils.trim(contact.getMessagingApp()), null);
+        order.setContactMessagingApp(messagingApp);
+        // Clear the app name/ID when no app is selected, so a cleared app doesn't leave a stale ID behind
+        order.setContactMessagingAppName(messagingApp == null ? null : StringUtils.trim(contact.getMessagingAppName()));
+        order.setContactMessagingId(messagingApp == null ? null : StringUtils.trim(contact.getMessagingId()));
+        order.setContactPreferredMethod(StringUtils.blankToDefault(StringUtils.trim(contact.getPreferredContactMethod()), ContactPreferenceConstants.DEFAULT_PREFERRED_CONTACT_METHOD));
+        order.setContactBestTime(StringUtils.trim(contact.getBestContactTime()));
     }
 
     private void insertTravelers(Long orderId, List<CreateOrderBo.TravelerBo> travelers) {

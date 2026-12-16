@@ -62,6 +62,7 @@ public class CustomerUserManageServiceImpl implements ICustomerUserManageService
         if (contactInfo != null) {
             vo.setContactEmail(contactInfo.getContactEmail());
             vo.setContactPhone(contactInfo.getPhone());
+            vo.setPreferredContactMethod(contactInfo.getPreferredContactMethod());
         }
         return vo;
     }
@@ -136,6 +137,7 @@ public class CustomerUserManageServiceImpl implements ICustomerUserManageService
             if (contactInfo != null) {
                 record.setContactEmail(contactInfo.getContactEmail());
                 record.setContactPhone(contactInfo.getPhone());
+                record.setPreferredContactMethod(contactInfo.getPreferredContactMethod());
             }
         });
     }

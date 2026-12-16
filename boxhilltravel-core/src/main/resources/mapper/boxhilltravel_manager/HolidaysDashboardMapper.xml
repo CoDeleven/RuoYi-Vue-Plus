@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.boxhilltravel.core.mapper.HolidaysDashboardMapper">
+
+    <select id="countOrdersByStatus" resultType="java.lang.Long">
+        select count(1) from holidays_order where status = #{status}
+    </select>
+
+    <select id="countOrdersByStatusAndDepartureWindow" resultType="java.lang.Long">
+        select count(1)
+        from holidays_order
+        where status in
+        <foreach collection="statuses" item="s" open="(" separator="," close=")">#{s}</foreach>
+        and departure_date between #{from} and #{to}
+    </select>
+
+    <select id="countOrdersWithIncompletePassports" resultType="java.lang.Long">
+        select count(1)
+        from holidays_order o
+        where o.status in
+        <foreach collection="statuses" item="s" open="(" separator="," close=")">#{s}</foreach>
+        and o.departure_date &gt;= #{fromDeparture}
+        <if test="toDeparture != null">
+            and o.departure_date &lt;= #{toDeparture}
+        </if>
+        and exists (
+            select 1 from holidays_order_traveler t
+            where t.order_id = o.id
+              and (t.passport_number is null or t.passport_number = ''
+                   or t.passport_expiry_date is null
+                   or t.passport_expiry_date &lt; date_add(o.return_date, interval 6 month))
+        )
+    </select>
+
+    <select id="countUnreadEnquiries" resultType="java.lang.Long">
+        select count(1) from holidays_customer_contact_us where read_status = 0
+    </select>
+
+    <select id="countPendingReviews" resultType="java.lang.Long">
+        select count(1) from holidays_review where status = 0
+    </select>
+
+    <select id="selectMonthlyOrderStats" resultType="com.boxhilltravel.core.domain.dto.DashboardOrderMonthDto">
+        select date_format(create_time, '%Y-%m') as month,
+               count(1) as orders,
+               coalesce(sum(traveler_count), 0) as travellers
+        from holidays_order
+        where status in
+        <foreach collection="statuses" item="s" open="(" separator="," close=")">#{s}</foreach>
+        and create_time &gt;= #{since}
+        group by date_format(create_time, '%Y-%m')
+    </select>
+
+    <select id="selectMonthlyCancellations" resultType="com.boxhilltravel.core.domain.dto.DashboardCountMonthDto">
+        select date_format(update_time, '%Y-%m') as month,
+               count(1) as count
+        from holidays_order
+        where status in
+        <foreach collection="statuses" item="s" open="(" separator="," close=")">#{s}</foreach>
+        and paid_amount &gt; 0
+        and update_time &gt;= #{since}
+        group by date_format(update_time, '%Y-%m')
+    </select>
+
+    <select id="selectMonthlyRevenue" resultType="com.boxhilltravel.core.domain.dto.DashboardCurrencyMonthDto">
+        select date_format(paid_time, '%Y-%m') as month,
+               currency,
+               sum(amount) as amount
+        from holidays_order_payment
+        where status in
+        <foreach collection="statuses" item="s" open="(" separator="," close=")">#{s}</foreach>
+        and paid_time &gt;= #{since}
+        group by date_format(paid_time, '%Y-%m'), currency
+    </select>
+
+    <select id="selectMonthlyRefunds" resultType="com.boxhilltravel.core.domain.dto.DashboardCurrencyMonthDto">
+        select date_format(create_time, '%Y-%m') as month,
+               currency,
+               sum(amount) as amount
+        from holidays_order_refund
+        where status = #{status}
+          and create_time &gt;= #{since}
+        group by date_format(create_time, '%Y-%m'), currency
+    </select>
+
+    <select id="selectTopTourCounts" resultType="com.boxhilltravel.core.domain.dto.DashboardTopTourCountDto">
+        select o.tour_id as tourId,
+               o.tour_name as tourName,
+               count(1) as orders,
+               coalesce(sum(o.traveler_count), 0) as travellers
+        from holidays_order o
+        where o.status in
+        <foreach collection="statuses" item="s" open="(" separator="," close=")">#{s}</foreach>
+        and o.create_time &gt;= #{since}
+        group by o.tour_id, o.tour_name
+        order by travellers desc
+        limit #{limit}
+    </select>
+
+    <select id="selectTopTourRevenue" resultType="com.boxhilltravel.core.domain.dto.DashboardTourCurrencyAmountDto">
+        select o.tour_id as tourId,
+               p.currency as currency,
+               sum(p.amount) as amount
+        from holidays_order_payment p
+        inner join holidays_order o on o.id = p.order_id
+        where p.status in
+        <foreach collection="statuses" item="s" open="(" separator="," close=")">#{s}</foreach>
+        and o.create_time &gt;= #{since}
+        and o.tour_id in
+        <foreach collection="tourIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+        group by o.tour_id, p.currency
+    </select>
+
+    <select id="selectUpcomingDepartures" resultType="com.boxhilltravel.core.domain.dto.DashboardDepartureRowDto">
+        select d.id as departureId,
+               d.tour_id as tourId,
+               t.name as tourName,
+               d.departure_date as departureDate,
+               d.return_date as returnDate,
+               d.max_capacity as maxCapacity,
+               d.min_capacity as minCapacity,
+               d.booked_count as bookedCount,
+               d.available_count as availableCount
+        from holidays_departure d
+        left join holidays_tour t on t.id = d.tour_id
+        where d.status in
+        <foreach collection="statuses" item="s" open="(" separator="," close=")">#{s}</foreach>
+        and d.departure_date between #{from} and #{to}
+        order by d.departure_date asc
+        limit 100
+    </select>
+
+    <select id="selectDepartureStats" resultType="com.boxhilltravel.core.domain.dto.DashboardDepartureStatDto">
+        select departure_id as departureId,
+               count(1) as orders,
+               coalesce(sum(traveler_count), 0) as paidTravellers
+        from holidays_order
+        where status in
+        <foreach collection="statuses" item="s" open="(" separator="," close=")">#{s}</foreach>
+        and departure_id in
+        <foreach collection="departureIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+        group by departure_id
+    </select>
+
+    <select id="selectDeparturePassportIssues" resultType="com.boxhilltravel.core.domain.dto.DashboardDeparturePassportDto">
+        select o.departure_id as departureId,
+               count(1) as incompleteCount
+        from holidays_order o
+        where o.status in
+        <foreach collection="statuses" item="s" open="(" separator="," close=")">#{s}</foreach>
+        and o.departure_id in
+        <foreach collection="departureIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+        and exists (
+            select 1 from holidays_order_traveler t
+            where t.order_id = o.id
+              and (t.passport_number is null or t.passport_number = ''
+                   or t.passport_expiry_date is null
+                   or t.passport_expiry_date &lt; date_add(o.return_date, interval 6 month))
+        )
+        group by o.departure_id
+    </select>
+
+</mapper>
