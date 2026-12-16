@@ -50,11 +50,32 @@ public class HolidaysOrder extends BaseEntity {
 
     private Integer travelerCount;
 
+    /**
+     * Number of single rooms booked (0..travelerCount). Each one is charged the tour's single supplement.
+     */
+    private Integer singleRooms;
+
+    /**
+     * True when an odd traveller is left after single rooms; BoxHillTravel guarantees a same-gender
+     * twin-share match at no extra cost. Computed server-side.
+     */
+    private Boolean roomShare;
+
     private String currency;
 
     private BigDecimal unitPrice;
 
     private BigDecimal tourAmount;
+
+    /**
+     * Single supplement per single room, snapshotted from the tour at booking time.
+     */
+    private BigDecimal singleSupplement;
+
+    /**
+     * singleRooms x singleSupplement.
+     */
+    private BigDecimal singleSupplementAmount;
 
     private BigDecimal extrasAmount;
 

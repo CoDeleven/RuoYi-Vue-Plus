@@ -143,6 +143,7 @@ public class StripePaymentService {
         }
 
         addLineItem(builder, order.getTourName(), order.getTourAmount(), currency);
+        addLineItem(builder, singleSupplementLineName(order), order.getSingleSupplementAmount(), currency);
         if (order.getExtrasAmount() != null && order.getExtrasAmount().signum() > 0) {
             addLineItem(builder, "Travel extras", order.getExtrasAmount(), currency);
         }
@@ -275,6 +276,14 @@ public class StripePaymentService {
         // the local deadline to match (#152 B2a) rather than cancelling a session Stripe still
         // considers payable.
         return Math.min(now + 24 * 60 * 60, Math.max(localDeadline, now + 31 * 60));
+    }
+
+    /**
+     * Stripe line item label for the single supplement, e.g. "Single room supplement × 2".
+     */
+    static String singleSupplementLineName(HolidaysOrder order) {
+        int rooms = order.getSingleRooms() == null ? 0 : order.getSingleRooms();
+        return "Single room supplement \u00d7 " + rooms;
     }
 
     private void addLineItem(SessionCreateParams.Builder builder, String name, BigDecimal amount, String currency) {
