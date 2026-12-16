@@ -76,6 +76,23 @@ public class HolidaysDestinationBo implements Serializable {
     private Long status;
 
     /**
+     * 地点类型（仅第3层）：Province、State、Prefecture、Region、County、Municipality、
+     * Autonomous region、SAR、Governorate、City、Area 等。为空表示未分类。
+     */
+    private String placeType;
+
+    /**
+     * 所属行政区ID（"In province"）：城市/景区所在的第3层省、州、大区；
+     * parent_id 仍指向国家。为空表示没有所属行政区（例如跨省的区域）。
+     */
+    private Long adminParentId;
+
+    /**
+     * 固定的网址片段（可选）。填写后不随名称修改而变化。
+     */
+    private String slug;
+
+    /**
      * 删除时间
      */
     private LocalDateTime deletedAt;

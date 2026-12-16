@@ -1,0 +1,354 @@
+country,name_en,name,type,in_province_id,in_province
+Vietnam,Hanoi,Hà Nội,City,5494,Hanoi
+Vietnam,Sa Pa,Sa Pa,City,5503,Lao Cai
+Vietnam,Ha Giang,Hà Giang,City,5515,Tuyen Quang
+Vietnam,Dong Van,Đồng Văn,City,5515,Tuyen Quang
+Vietnam,Ma Pi Leng Pass,Đèo Mã Pí Lèng,Area,5515,Tuyen Quang
+Vietnam,Ha Long,Hạ Long,City,5508,Quang Ninh
+Vietnam,Ha Long Bay,Vịnh Hạ Long,Area,5508,Quang Ninh
+Vietnam,Ninh Binh,Ninh Bình,City,5505,Ninh Binh
+Vietnam,Phong Nha,Phong Nha,Area,5509,Quang Tri
+Vietnam,Dong Hoi,Đồng Hới,City,5509,Quang Tri
+Vietnam,Hue,Huế,City,5514,Hue
+Vietnam,Da Nang,Đà Nẵng,City,5488,Da Nang
+Vietnam,Hoi An,Hội An,City,5488,Da Nang
+Vietnam,Quy Nhon,Quy Nhơn,City,5493,Gia Lai
+Vietnam,Nha Trang,Nha Trang,City,5499,Khanh Hoa
+Vietnam,Cam Ranh,Cam Ranh,City,5499,Khanh Hoa
+Vietnam,Da Lat,Đà Lạt,City,5501,Lam Dong
+Vietnam,Mui Ne,Mũi Né,Area,5501,Lam Dong
+Vietnam,Ho Chi Minh City,Thành phố Hồ Chí Minh,City,5497,Ho Chi Minh City
+Vietnam,Cu Chi Tunnels,Địa đạo Củ Chi,Area,5497,Ho Chi Minh City
+Vietnam,My Tho,Mỹ Tho,City,5492,Dong Thap
+Vietnam,Ben Tre,Bến Tre,City,5516,Vinh Long
+Vietnam,Can Tho,Cần Thơ,City,5486,Can Tho
+Vietnam,Cai Rang Floating Market,Chợ nổi Cái Răng,Area,5486,Can Tho
+Vietnam,Mekong Delta,Đồng bằng sông Cửu Long,Area,,
+China,Beijing,北京,City,1020,Beijing
+China,Mutianyu Great Wall,慕田峪长城,Area,1020,Beijing
+China,Jinshanling Great Wall,金山岭长城,Area,1028,Hebei
+China,Shanghai,上海,City,1044,Shanghai
+China,Zhujiajiao,朱家角,City,1044,Shanghai
+China,Xi'an,西安,City,1042,Shaanxi
+China,Chengdu,成都,City,1046,Sichuan
+China,Emeishan,峨眉山,Area,1046,Sichuan
+China,Guilin,桂林,City,1025,Guangxi
+China,Yangshuo,阳朔,City,1025,Guangxi
+China,Harbin,哈尔滨,City,1029,Heilongjiang
+China,Yabuli,亚布力,Area,1029,Heilongjiang
+China,Suzhou,苏州,City,1035,Jiangsu
+China,Yangzhou,扬州,City,1035,Jiangsu
+China,Luoyang,洛阳,City,1030,Henan
+China,Guangzhou,广州,City,1024,Guangdong
+China,Shenzhen,深圳,City,1024,Guangdong
+China,Yongding Tulou,永定土楼,Area,1022,Fujian
+Japan,Tokyo,東京,City,2419,Tokyo
+Japan,Kyoto,京都,City,2400,Kyoto
+Japan,Osaka,大阪,City,2411,Osaka
+Japan,Hiroshima,広島,City,2389,Hiroshima
+Japan,Takayama,高山,City,2387,Gifu
+Japan,Kanazawa,金沢,City,2393,Ishikawa
+Japan,Tsumago,妻籠,City,2404,Nagano
+Japan,Fujikawaguchiko,富士河口湖,City,2425,Yamanashi
+Japan,Sapporo,札幌,City,2390,Hokkaido
+Japan,Asahikawa,旭川,City,2390,Hokkaido
+Japan,Shiretoko,知床,Area,2390,Hokkaido
+Japan,Lake Akan,阿寒湖,Area,2390,Hokkaido
+Japan,Ishigaki,石垣,City,2410,Okinawa
+Japan,Iriomote,西表島,Area,2410,Okinawa
+Japan,Taketomi,竹富島,Area,2410,Okinawa
+Japan,Yanbaru National Park,やんばる国立公園,Area,2410,Okinawa
+Thailand,Bangkok,กรุงเทพฯ,City,4677,Bangkok
+Thailand,Ayutthaya,อยุธยา,City,4721,Ayutthaya
+Thailand,Kanchanaburi,กาญจนบุรี,City,4690,Kanchanaburi
+Thailand,Chiang Mai,เชียงใหม่,City,4684,Chiang Mai
+Thailand,Khao Sok,เขาสก,Area,4742,Surat Thani
+Thailand,Surat Thani,สุราษฎร์ธานี,City,4742,Surat Thani
+Thailand,Ko Samui,เกาะสมุย,Area,4742,Surat Thani
+Thailand,Ko Pha Ngan,เกาะพะงัน,Area,4742,Surat Thani
+Thailand,Ko Tao,เกาะเต่า,Area,4742,Surat Thani
+Thailand,Phuket,ภูเก็ต,City,4723,Phuket
+Thailand,Krabi,กระบี่,City,4692,Krabi
+Thailand,Ao Nang,อ่าวนาง,Area,4692,Krabi
+Thailand,Ko Lanta,เกาะลันตา,Area,4692,Krabi
+Thailand,Ko Ngai,เกาะไหง,Area,4745,Trang
+Sri Lanka,Negombo,මීගමුව,City,4527,Western
+Sri Lanka,Ella,ඇල්ල,City,4525,Uva
+Sri Lanka,Sigiriya,සීගිරිය,Area,4498,Central
+Sri Lanka,Dambulla,දඹුල්ල,City,4498,Central
+Sri Lanka,Habarana,හබරණ,City,4515,North Central
+Sri Lanka,Mirissa,මිරිස්ස,City,4523,Southern
+Sri Lanka,Unawatuna,උණවටුන,City,4523,Southern
+Sri Lanka,Hikkaduwa,හික්කඩුව,City,4523,Southern
+Sri Lanka,Weligama,වැලිගම,City,4523,Southern
+Sri Lanka,Yala National Park,යාල ජාතික වනෝද්‍යානය,Area,4523,Southern
+Sri Lanka,Udawalawe National Park,උඩවලව ජාතික වනෝද්‍යානය,Area,4522,Sabaragamuwa
+Sri Lanka,Horton Plains National Park,හෝර්ටන් තැන්න ජාතික වනෝද්‍යානය,Area,4498,Central
+Indonesia,Yogyakarta,Yogyakarta,City,2098,Yogyakarta
+Indonesia,Jakarta,Jakarta,City,2099,Jakarta
+Indonesia,Bandung,Bandung,City,2103,West Java
+Indonesia,Semarang,Semarang,City,2104,Central Java
+Indonesia,Magelang,Magelang,City,2104,Central Java
+Indonesia,Solo,Surakarta,City,2104,Central Java
+Indonesia,Dieng Plateau,Dataran Tinggi Dieng,Area,2104,Central Java
+Indonesia,Surabaya,Surabaya,City,2105,East Java
+Indonesia,Mount Bromo,Gunung Bromo,Area,2105,East Java
+Indonesia,Kuta,Kuta,City,2095,Bali
+Indonesia,Pemuteran,Pemuteran,City,2095,Bali
+Australia,Sydney,Sydney,City,474,New South Wales
+Australia,Blue Mountains,Blue Mountains,Area,474,New South Wales
+Australia,Byron Bay,Byron Bay,City,474,New South Wales
+Australia,Port Macquarie,Port Macquarie,City,474,New South Wales
+Australia,Arrawarra,Arrawarra,City,474,New South Wales
+Australia,Melbourne,Melbourne,City,479,Victoria
+Australia,French Island,French Island,Area,479,Victoria
+Australia,Brisbane,Brisbane,City,476,Queensland
+Australia,Noosa,Noosa,City,476,Queensland
+Australia,K'gari (Fraser Island),K'gari,Area,476,Queensland
+Australia,Cairns,Cairns,City,476,Queensland
+Australia,Port Douglas,Port Douglas,City,476,Queensland
+Australia,Daintree,Daintree,Area,476,Queensland
+Australia,Cape Tribulation,Cape Tribulation,Area,476,Queensland
+Australia,Airlie Beach,Airlie Beach,City,476,Queensland
+Australia,Whitsunday Islands,Whitsunday Islands,Area,476,Queensland
+Australia,Uluru,Uluru,Area,475,Northern Territory
+Australia,Yulara,Yulara,City,475,Northern Territory
+Australia,Kings Canyon,Kings Canyon,Area,475,Northern Territory
+Australia,Alice Springs,Alice Springs,City,475,Northern Territory
+New Zealand,Auckland,Auckland,City,3287,Auckland
+New Zealand,Raglan,Raglan,City,3301,Waikato
+New Zealand,Taupo,Taupō,City,3301,Waikato
+New Zealand,Rotorua,Rotorua,City,3288,Bay of Plenty
+New Zealand,Wellington,Wellington,City,3302,Wellington
+New Zealand,Kaikoura,Kaikōura,City,3289,Canterbury
+New Zealand,Christchurch,Christchurch,City,3289,Canterbury
+New Zealand,Hanmer Springs,Hanmer Springs,City,3289,Canterbury
+New Zealand,Lake Tekapo,Lake Tekapo,City,3289,Canterbury
+New Zealand,Hokitika,Hokitika,City,3303,West Coast
+New Zealand,Franz Josef,Franz Josef,City,3303,West Coast
+New Zealand,Queenstown,Queenstown,City,3297,Otago
+New Zealand,Fiordland National Park,Fiordland National Park,Area,3298,Southland
+New Zealand,Doubtful Sound,Doubtful Sound,Area,3298,Southland
+Greece,Athens,Αθήνα,City,1753,Attica
+Greece,Delphi,Δελφοί,City,1754,Central Greece
+Greece,Meteora,Μετέωρα,Area,1764,Thessaly
+Greece,Nafplio,Ναύπλιο,City,1762,Peloponnese
+Greece,Corfu,Κέρκυρα,Area,1760,Ionian Islands
+Greece,Santorini,Σαντορίνη,Area,1763,South Aegean
+Greece,Mykonos,Μύκονος,Area,1763,South Aegean
+Greece,Paros,Πάρος,Area,1763,South Aegean
+Greece,Naxos,Νάξος,Area,1763,South Aegean
+Greece,Ios,Ίος,Area,1763,South Aegean
+Greece,Syros,Σύρος,Area,1763,South Aegean
+Greece,Folegandros,Φολέγανδρος,Area,1763,South Aegean
+Greece,Cyclades,Κυκλάδες,Area,1763,South Aegean
+Greece,Chania,Χανιά,City,1756,Crete
+Greece,Heraklion,Ηράκλειο,City,1756,Crete
+Greece,Loutro,Λουτρό,City,1756,Crete
+Greece,Agia Roumeli,Αγία Ρούμελη,City,1756,Crete
+Peru,Lima,Lima,City,3612,Metropolitan Lima
+Peru,Cusco,Cusco,City,3601,Cusco
+Peru,Sacred Valley,Valle Sagrado,Area,3601,Cusco
+Peru,Ollantaytambo,Ollantaytambo,City,3601,Cusco
+Peru,Urubamba,Urubamba,City,3601,Cusco
+Peru,Aguas Calientes,Aguas Calientes,City,3601,Cusco
+Peru,Machu Picchu,Machu Picchu,Area,3601,Cusco
+Peru,Inca Trail,Camino Inca,Area,3601,Cusco
+Peru,Arequipa,Arequipa,City,3597,Arequipa
+Peru,Colca Canyon,Cañón del Colca,Area,3597,Arequipa
+Peru,Puno,Puno,City,3615,Puno
+Peru,Lake Titicaca,Lago Titicaca,Area,,
+Peru,Nazca,Nazca,City,3604,Ica
+Peru,Puerto Maldonado,Puerto Maldonado,City,3610,Madre de Dios
+Peru,Amazon Jungle,Selva amazónica,Area,,
+Bolivia,La Paz,La Paz,City,725,La Paz
+Bolivia,Sucre,Sucre,City,723,Chuquisaca
+Bolivia,Potosi,Potosí,City,728,Potosi
+Bolivia,Uyuni,Uyuni,City,728,Potosi
+Bolivia,Salar de Uyuni,Salar de Uyuni,Area,728,Potosi
+Chile,Santiago,Santiago,City,1016,Santiago Metropolitan
+Chile,Valparaiso,Valparaíso,City,1018,Valparaiso
+Chile,San Pedro de Atacama,San Pedro de Atacama,City,1004,Antofagasta
+Chile,Pucon,Pucón,City,1009,Araucania
+Chile,Puerto Varas,Puerto Varas,City,1011,Los Lagos
+Chile,Puerto Natales,Puerto Natales,City,1013,Magallanes
+Chile,Torres del Paine,Torres del Paine,Area,1013,Magallanes
+Chile,Patagonia,Patagonia,Area,,
+Argentina,Buenos Aires,Buenos Aires,City,429,Buenos Aires City
+Argentina,Salta,Salta,City,445,Salta
+Argentina,Iguazu Falls,Cataratas del Iguazú,Area,442,Misiones
+Argentina,Bariloche,San Carlos de Bariloche,City,444,Rio Negro
+Argentina,El Calafate,El Calafate,City,448,Santa Cruz
+Argentina,El Chalten,El Chaltén,City,448,Santa Cruz
+Argentina,Los Glaciares National Park,Parque Nacional Los Glaciares,Area,448,Santa Cruz
+Argentina,Ushuaia,Ushuaia,City,451,Tierra del Fuego
+Brazil,Rio de Janeiro,Rio de Janeiro,City,771,Rio de Janeiro
+Brazil,Paraty,Paraty,City,771,Rio de Janeiro
+Brazil,Ilha Grande,Ilha Grande,Area,771,Rio de Janeiro
+Brazil,Foz do Iguacu,Foz do Iguaçu,City,768,Parana
+Uruguay,Montevideo,Montevideo,City,5428,Montevideo
+Uruguay,Colonia del Sacramento,Colonia del Sacramento,City,5422,Colonia
+Mexico,Mexico City,Ciudad de México,City,2990,Mexico City
+Mexico,Puebla,Puebla,City,3004,Puebla
+Mexico,Atlixco,Atlixco,City,3004,Puebla
+Mexico,Oaxaca,Oaxaca,City,3003,Oaxaca
+Mexico,Puerto Escondido,Puerto Escondido,City,3003,Oaxaca
+Mexico,San Cristobal de las Casas,San Cristóbal de las Casas,City,2988,Chiapas
+Mexico,Palenque,Palenque,City,2988,Chiapas
+Mexico,Merida,Mérida,City,3014,Yucatan
+Mexico,Chichen Itza,Chichén Itzá,Area,3014,Yucatan
+Mexico,Valladolid,Valladolid,City,3014,Yucatan
+Mexico,Tulum,Tulum,City,3006,Quintana Roo
+Mexico,Playa del Carmen,Playa del Carmen,City,3006,Quintana Roo
+Mexico,Bacalar,Bacalar,City,3006,Quintana Roo
+Mexico,Guanajuato,Guanajuato,City,2995,Guanajuato
+Mexico,San Miguel de Allende,San Miguel de Allende,City,2995,Guanajuato
+Mexico,Guadalajara,Guadalajara,City,2998,Jalisco
+Mexico,Puerto Vallarta,Puerto Vallarta,City,2998,Jalisco
+Mexico,Yucatan Peninsula,Península de Yucatán,Area,,
+Costa Rica,San Jose,San José,City,1107,San Jose
+Costa Rica,La Fortuna,La Fortuna,City,1101,Alajuela
+Costa Rica,Sarapiqui,Sarapiquí,Area,1104,Heredia
+Costa Rica,Monteverde,Monteverde,Area,1106,Puntarenas
+Costa Rica,Manuel Antonio,Manuel Antonio,Area,1106,Puntarenas
+Costa Rica,Quepos,Quepos,City,1106,Puntarenas
+Costa Rica,Santa Teresa,Santa Teresa,City,1106,Puntarenas
+Costa Rica,Montezuma,Montezuma,City,1106,Puntarenas
+Costa Rica,Tamarindo,Tamarindo,City,1103,Guanacaste
+Costa Rica,Nosara,Nosara,City,1103,Guanacaste
+Costa Rica,Tortuguero,Tortuguero,Area,1105,Limon
+Costa Rica,Puerto Viejo de Talamanca,Puerto Viejo de Talamanca,City,1105,Limon
+Costa Rica,Pacuare River,Río Pacuare,Area,1105,Limon
+United States,Los Angeles,Los Angeles,City,5358,California
+United States,Santa Monica,Santa Monica,City,5358,California
+United States,San Francisco,San Francisco,City,5358,California
+United States,Yosemite National Park,Yosemite National Park,Area,5358,California
+United States,Joshua Tree National Park,Joshua Tree National Park,Area,5358,California
+United States,Bishop,Bishop,City,5358,California
+United States,Las Vegas,Las Vegas,City,5383,Nevada
+United States,Grand Canyon National Park,Grand Canyon National Park,Area,5353,Arizona
+United States,Page,Page,City,5353,Arizona
+United States,Zion National Park,Zion National Park,Area,5403,Utah
+United States,Bryce Canyon National Park,Bryce Canyon National Park,Area,5403,Utah
+Canada,Vancouver,Vancouver,City,924,British Columbia
+Canada,Victoria,Victoria,City,924,British Columbia
+Canada,Whistler,Whistler,City,924,British Columbia
+Canada,Kelowna,Kelowna,City,924,British Columbia
+Canada,Revelstoke,Revelstoke,City,924,British Columbia
+Canada,Prince George,Prince George,City,924,British Columbia
+Canada,Prince Rupert,Prince Rupert,City,924,British Columbia
+Canada,Port Hardy,Port Hardy,City,924,British Columbia
+Canada,Campbell River,Campbell River,City,924,British Columbia
+Canada,Smithers,Smithers,City,924,British Columbia
+Canada,Calgary,Calgary,City,923,Alberta
+Canada,Banff,Banff,City,923,Alberta
+Canada,Canmore,Canmore,City,923,Alberta
+Canada,Lake Louise,Lake Louise,City,923,Alberta
+Canada,Jasper,Jasper,City,923,Alberta
+Canada,Jasper National Park,Jasper National Park,Area,923,Alberta
+Canada,Waterton Lakes,Waterton Lakes,Area,923,Alberta
+Canada,Kananaskis,Kananaskis,Area,923,Alberta
+Kenya,Nairobi,Nairobi,City,2499,Nairobi
+Kenya,Amboseli National Park,Amboseli National Park,Area,2479,Kajiado
+Kenya,Maasai Mara,Maasai Mara,Area,2502,Narok
+Kenya,Lake Nakuru National Park,Lake Nakuru National Park,Area,2500,Nakuru
+Kenya,Lake Naivasha,Lake Naivasha,Area,2500,Nakuru
+Kenya,Samburu National Reserve,Samburu National Reserve,Area,2506,Samburu
+Tanzania,Arusha,Arusha,City,4644,Arusha
+Tanzania,Karatu,Karatu,City,4644,Arusha
+Tanzania,Ngorongoro Crater,Ngorongoro Crater,Area,4644,Arusha
+Tanzania,Serengeti National Park,Serengeti National Park,Area,4655,Mara
+Tanzania,Tarangire National Park,Tarangire National Park,Area,4654,Manyara
+Tanzania,Lake Manyara National Park,Lake Manyara National Park,Area,4654,Manyara
+Tanzania,Mto wa Mbu,Mto wa Mbu,City,4654,Manyara
+South Africa,Cape Town,Cape Town,City,4397,Western Cape
+South Africa,Cape Peninsula,Cape Peninsula,Area,4397,Western Cape
+South Africa,Stellenbosch,Stellenbosch,City,4397,Western Cape
+South Africa,Franschhoek,Franschhoek,City,4397,Western Cape
+South Africa,Knysna,Knysna,City,4397,Western Cape
+South Africa,Lambert's Bay,Lambert's Bay,City,4397,Western Cape
+South Africa,Tsitsikamma,Tsitsikamma,Area,4389,Eastern Cape
+South Africa,Gqeberha,Gqeberha,City,4389,Eastern Cape
+South Africa,Addo Elephant National Park,Addo Elephant National Park,Area,4389,Eastern Cape
+South Africa,Johannesburg,Johannesburg,City,4391,Gauteng
+South Africa,Soweto,Soweto,City,4391,Gauteng
+South Africa,Kruger National Park,Kruger National Park,Area,,
+South Africa,Greater Kruger Area,Greater Kruger,Area,,
+South Africa,Karongwe Private Game Reserve,Karongwe Private Game Reserve,Area,4393,Limpopo
+South Africa,Tshipise,Tshipise,City,4393,Limpopo
+South Africa,Orange River,Orange River,Area,,
+Botswana,Maun,Maun,City,748,North-West
+Botswana,Okavango Delta,Okavango Delta,Area,748,North-West
+Botswana,Moremi Game Reserve,Moremi Game Reserve,Area,748,North-West
+Botswana,Kasane,Kasane,City,738,Chobe
+Botswana,Chobe National Park,Chobe National Park,Area,738,Chobe
+Botswana,Nata,Nata,City,737,Central
+Botswana,Serowe,Serowe,City,737,Central
+Zimbabwe,Victoria Falls,Victoria Falls,City,5562,Matabeleland North
+Zimbabwe,Zambezi River,Zambezi River,Area,,
+Zimbabwe,Matobo National Park,Matobo National Park,Area,5563,Matabeleland South
+Namibia,Windhoek,Windhoek,City,3242,Khomas
+Namibia,Swakopmund,Swakopmund,City,3237,Erongo
+Namibia,Namib Desert,Namib Desert,Area,,
+Namibia,Etosha National Park,Etosha National Park,Area,,
+Namibia,Keetmanshoop,Keetmanshoop,City,3239,Karas
+Namibia,Fish River Canyon,Fish River Canyon,Area,3239,Karas
+Egypt,Cairo,القاهرة,City,1358,Cairo
+Egypt,Giza,الجيزة,City,1363,Giza
+Egypt,Alexandria,الإسكندرية,City,1353,Alexandria
+Egypt,Luxor,الأقصر,City,1366,Luxor
+Egypt,Aswan,أسوان,City,1354,Aswan
+Egypt,Kom Ombo,كوم أمبو,City,1354,Aswan
+Egypt,Hurghada,الغردقة,City,1375,Red Sea
+Morocco,Merzouga,مرزوكة,City,3143,Draa-Tafilalet
+Morocco,Ait Benhaddou,آيت بن حدو,City,3143,Draa-Tafilalet
+Morocco,Skoura,سكورة,City,3143,Draa-Tafilalet
+Morocco,Todra Gorge,مضيق تودغى,Area,3143,Draa-Tafilalet
+Morocco,Taghazout,تغازوت,City,3196,Souss-Massa
+Italy,Montepulciano,Montepulciano,City,2339,Tuscany
+Italy,Cinque Terre,Cinque Terre,Area,2279,Liguria
+Italy,Lake Como,Lago di Como,Area,2282,Lombardy
+Italy,Furore,Furore,City,2248,Campania
+Italy,Amalfi Coast,Costiera Amalfitana,Area,2248,Campania
+France,Versailles,Versailles,City,1623,Ile-de-France
+Belgium,Brussels,Bruxelles,City,663,Brussels-Capital
+Belgium,Bruges,Brugge,City,665,Flanders
+Netherlands,Amsterdam,Amsterdam,City,3279,North Holland
+Austria,Vienna,Wien,City,488,Vienna
+Germany,Berlin,Berlin,City,1722,Berlin
+Czech Republic,Prague,Praha,City,1212,Prague
+Poland,Krakow,Kraków,City,3722,Lesser Poland
+Hungary,Budapest,Budapest,City,1948,Budapest
+Romania,Bucharest,București,City,3854,Bucharest
+Romania,Brasov,Brașov,City,3853,Brasov
+Romania,Sighisoara,Sighișoara,City,3873,Mures
+Romania,Sinaia,Sinaia,City,3876,Prahova
+Romania,Buzau,Buzău,City,3855,Buzau
+Romania,Danube Delta,Delta Dunării,Area,3883,Tulcea
+Bulgaria,Sofia,София,City,804,Sofia City
+Bulgaria,Plovdiv,Пловдив,City,796,Plovdiv
+Bulgaria,Veliko Tarnovo,Велико Търново,City,808,Veliko Tarnovo
+Slovenia,Ljubljana,Ljubljana,City,4231,Ljubljana
+Slovenia,Lake Bled,Blejsko jezero,Area,4155,Bled
+Croatia,Zagreb,Zagreb,City,1127,Zagreb
+Croatia,Split,Split,City,1122,Split-Dalmatia
+Croatia,Makarska,Makarska,City,1122,Split-Dalmatia
+Croatia,Hvar,Hvar,Area,1122,Split-Dalmatia
+Croatia,Postira,Postira,City,1122,Split-Dalmatia
+Croatia,Dubrovnik,Dubrovnik,City,1110,Dubrovnik-Neretva
+Croatia,Mljet,Mljet,Area,1110,Dubrovnik-Neretva
+Croatia,Sibenik,Šibenik,City,1120,Sibenik-Knin
+Croatia,Plitvice Lakes National Park,Nacionalni park Plitvička jezera,Area,1115,Lika-Senj
+Turkey,Istanbul,İstanbul,City,4894,Istanbul
+Turkey,Canakkale,Çanakkale,City,4876,Canakkale
+Turkey,Ayvalik,Ayvalık,City,4866,Balikesir
+Turkey,Bergama,Bergama,City,4895,Izmir
+Turkey,Selcuk,Selçuk,City,4895,Izmir
+Turkey,Pamukkale,Pamukkale,Area,4879,Denizli
+Turkey,Fethiye,Fethiye,City,4913,Mugla
+Turkey,Kekova,Kekova,Area,4862,Antalya
+Turkey,Antalya,Antalya,City,4862,Antalya
+Turkey,Konya,Konya,City,4907,Konya
+Turkey,Cappadocia,Kapadokya,Area,4915,Nevsehir
+Turkey,Goreme,Göreme,City,4915,Nevsehir
+Turkey,Ankara,Ankara,City,4861,Ankara

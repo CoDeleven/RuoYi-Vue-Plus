@@ -3,6 +3,7 @@ package com.boxhilltravel.manager.controller;
 import java.util.List;
 
 import cn.hutool.core.lang.tree.Tree;
+import com.boxhilltravel.core.constant.DestinationPlaceType;
 import com.boxhilltravel.core.domain.bo.HolidaysDestinationBo;
 import com.boxhilltravel.core.domain.vo.HolidaysDestinationVo;
 import com.boxhilltravel.manager.service.IHolidaysDestinationService;
@@ -65,6 +66,16 @@ public class HolidaysDestinationController extends BaseController {
                     .setWeight(node.getSort());
             }
         ));
+    }
+
+    /**
+     * 第3层地点类型选项（Province、State、City、Area...）
+     * Allowed values for the "Type" dropdown of level-3 places.
+     */
+    @SaCheckPermission("boxhilltravel_manager:destination:list")
+    @GetMapping("/place_types")
+    public R<List<String>> placeTypes() {
+        return R.ok(DestinationPlaceType.ALL);
     }
 
     /**

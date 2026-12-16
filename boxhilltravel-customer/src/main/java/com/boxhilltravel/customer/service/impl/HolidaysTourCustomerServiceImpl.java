@@ -224,7 +224,7 @@ public class HolidaysTourCustomerServiceImpl implements IHolidaysTourCustomerSer
         vo.setStatus(toInteger(tour.getStatus()));
         vo.setVersion(tour.getVersion() == null ? null : tour.getVersion().longValue());
         vo.setTripType(toInteger(tour.getTripType()));
-        vo.setDestinations(queryDestinationsByTourId(tour.getId()).stream().map(DestinationVo::getName).toList());
+        vo.setDestinations(queryDestinationsByTourId(tour.getId()).stream().map(HolidaysTourCustomerServiceImpl::displayName).toList());
         vo.setTravelCollection(resolveFirstCollection(tour.getId()));
         vo.setUpcomingDepartureDate(resolveUpcomingDepartureDate(tour.getId()));
         fillServiceItems(vo, tour.getId());
@@ -248,7 +248,7 @@ public class HolidaysTourCustomerServiceImpl implements IHolidaysTourCustomerSer
         vo.setUpcomingDepartureDate(resolveUpcomingDepartureDate(tour.getId()));
         vo.setEarliestDepartureTime(tour.getEarliestDepartureTime());
         vo.setLatestArrivalTime(tour.getLatestArrivalTime());
-        vo.setDestinations(queryDestinationsByTourId(tour.getId()).stream().map(DestinationVo::getName).toList());
+        vo.setDestinations(queryDestinationsByTourId(tour.getId()).stream().map(HolidaysTourCustomerServiceImpl::displayName).toList());
     }
 
     /**
@@ -357,6 +357,14 @@ public class HolidaysTourCustomerServiceImpl implements IHolidaysTourCustomerSer
             sort++;
         }
         return result;
+    }
+
+    /**
+     * Text shown to customers for a destination (tour cards, tour page, compare): the English name,
+     * because the local name may be in another script (e.g. 西安, Huế).
+     */
+    private static String displayName(DestinationVo destination) {
+        return StringUtils.isNotBlank(destination.getNameEn()) ? destination.getNameEn() : destination.getName();
     }
 
     private DestinationVo toDestinationVo(HolidaysDestination destination) {
