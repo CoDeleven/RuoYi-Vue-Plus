@@ -54,8 +54,11 @@ public class SysRegisterService {
      */
     @Transactional(rollbackFor = Exception.class)
     public void register(RegisterBody registerBody) {
-        UserType userTypeEnum = UserType.getUserType(StringUtils.blankToDefault(registerBody.getUserType(), UserType.SYS_USER.getUserType()));
-        boolean appUser = UserType.APP_USER == userTypeEnum;
+        // This is the public, unauthenticated self-registration endpoint: it must never be able to
+        // create a staff (sys_user) account, no matter what userType the caller sends. Only website
+        // customers register here, so the account type is always app_user.
+        UserType userTypeEnum = UserType.APP_USER;
+        boolean appUser = true;
         String username = appUser ? normalizeEmail(registerBody.getEmail()) : registerBody.getUsername();
         String password = registerBody.getPassword();
         // 校验用户类型是否存在

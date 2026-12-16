@@ -66,7 +66,7 @@ public class PasswordAuthStrategy implements IAuthStrategy {
         if (captchaEnabled) {
             validateCaptcha(username, code, uuid);
         }
-        SysUserVo user = loadUserByUsername(username);
+        SysUserVo user = loadUserByUsername(username, client);
         loginService.checkLogin(LoginType.PASSWORD, username, () -> !BCrypt.checkpw(password, user.getPassword()));
         // 此处可根据登录用户的数据不同 自行创建 loginUser
         LoginUser loginUser = loginService.buildLoginUser(user);
@@ -105,19 +105,25 @@ public class PasswordAuthStrategy implements IAuthStrategy {
     }
 
     /**
-     * 按用户名加载可登录用户，并校验是否存在或被停用。
+     * 按用户名加载可登录用户，并校验是否存在、账号类型是否匹配当前客户端、是否被停用。
+     * <p>
+     * 账号类型校验很重要：网站客户账号（app_user）不能用后台客户端（pc）登录，反之亦然——否则
+     * 顾客拿着自己的登录凭证就能换到一个后台 token，访问到没有权限校验的后台接口。
      *
      * @param username 用户名
+     * @param client   当前客户端配置
      * @return 用户信息
      */
-    private SysUserVo loadUserByUsername(String username) {
+    private SysUserVo loadUserByUsername(String username, SysClientVo client) {
         SysUserVo user = userMapper.lambda()
             .eq(SysUser::getUserName, username)
             .voOne();
         if (ObjectUtil.isNull(user)) {
             log.info("登录用户：{} 不存在.", username);
             throw new UserException("user.not.exists", username);
-        } else if (SystemConstants.DISABLE.equals(user.getStatus())) {
+        }
+        IAuthStrategy.checkUserType(user, client, username);
+        if (SystemConstants.DISABLE.equals(user.getStatus())) {
             log.info("登录用户：{} 已被停用.", username);
             throw new UserException("user.blocked", username);
         }

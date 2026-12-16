@@ -54,7 +54,7 @@ public class SmsAuthStrategy implements IAuthStrategy {
         ValidatorUtils.validate(loginBody);
         String phoneNumber = loginBody.getPhoneNumber();
         String smsCode = loginBody.getSmsCode();
-        SysUserVo user = loadUserByPhoneNumber(phoneNumber);
+        SysUserVo user = loadUserByPhoneNumber(phoneNumber, client);
         loginService.checkLogin(LoginType.SMS, user.getUserName(), () -> !validateSmsCode(phoneNumber, smsCode));
         // 此处可根据登录用户的数据不同 自行创建 loginUser 属性不够用继承扩展就行了
         LoginUser loginUser = loginService.buildLoginUser(user);
@@ -88,19 +88,22 @@ public class SmsAuthStrategy implements IAuthStrategy {
     }
 
     /**
-     * 按手机号加载可登录用户，并校验是否存在或被停用。
+     * 按手机号加载可登录用户，并校验是否存在、账号类型是否匹配当前客户端、是否被停用。
      *
      * @param phoneNumber 手机号
+     * @param client      当前客户端配置
      * @return 用户信息
      */
-    private SysUserVo loadUserByPhoneNumber(String phoneNumber) {
+    private SysUserVo loadUserByPhoneNumber(String phoneNumber, SysClientVo client) {
         SysUserVo user = userMapper.lambda()
             .eq(SysUser::getPhoneNumber, phoneNumber)
             .voOne();
         if (ObjectUtil.isNull(user)) {
             log.info("登录用户：{} 不存在.", phoneNumber);
             throw new UserException("user.not.exists", phoneNumber);
-        } else if (SystemConstants.DISABLE.equals(user.getStatus())) {
+        }
+        IAuthStrategy.checkUserType(user, client, phoneNumber);
+        if (SystemConstants.DISABLE.equals(user.getStatus())) {
             log.info("登录用户：{} 已被停用.", phoneNumber);
             throw new UserException("user.blocked", phoneNumber);
         }

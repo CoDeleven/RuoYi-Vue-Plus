@@ -152,6 +152,7 @@ public class HolidaysTourController extends BaseController {
     /**
      * 下载线路批量导入模板
      */
+    @SaCheckPermission("boxhilltravel_manager:tour:add")
     @PostMapping("/importTemplate")
     public void importTemplate(HttpServletResponse response) throws IOException {
         ClassPathResource resource = new ClassPathResource("import-templates/tours_import_template.xlsx");
@@ -166,6 +167,11 @@ public class HolidaysTourController extends BaseController {
     @Resource
     private TourImageMigrationService migrationService;
 
+    /**
+     * 批量迁移线路图片（工具）
+     */
+    @SaCheckPermission("boxhilltravel_manager:tour:edit")
+    @Log(title = "线路图片迁移", businessType = BusinessType.UPDATE)
     @PostMapping("/migrate")
     public R<MigrationSummary> migrate(@RequestBody TourImageMigrationOptions options) {
         options.setReportFile(Paths.get("script", "logs", "tour-image-migration-" + System.currentTimeMillis() + ".csv"));

@@ -2,8 +2,11 @@ package com.boxhilltravel.manager.service;
 
 import com.boxhilltravel.core.domain.bo.HolidaysOrderBo;
 import com.boxhilltravel.core.domain.vo.HolidaysOrderVo;
+import com.boxhilltravel.manager.domain.excel.HolidaysOrderExportVo;
 import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.mybatis.core.page.PageQuery;
+
+import java.util.List;
 
 /**
  * Order manager service.
@@ -15,5 +18,11 @@ public interface IHolidaysOrderService {
     HolidaysOrderVo queryById(Long id);
 
     Boolean markCompleted(Long id);
+
+    /**
+     * Rows for the order CSV/Excel export, gated separately behind {@code boxhilltravel_manager:order:export}.
+     * Capped defensively so a single export can't pull an unbounded number of rows.
+     */
+    List<HolidaysOrderExportVo> queryExportList(HolidaysOrderBo bo);
 
 }
