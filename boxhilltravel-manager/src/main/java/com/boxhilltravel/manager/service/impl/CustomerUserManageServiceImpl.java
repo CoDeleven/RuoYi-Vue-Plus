@@ -156,7 +156,7 @@ public class CustomerUserManageServiceImpl implements ICustomerUserManageService
                 record.setPreferredContactMethod(contactInfo.getPreferredContactMethod());
             }
             record.setOrderCount(0L);
-            record.setPaidTotal(BigDecimal.ZERO);
+            record.setPaidTotals(new java.util.LinkedHashMap<>());
         });
         // #152 B12: lets staff see who is a repeat/high-value customer without opening the order list.
         Map<Long, Map<String, Object>> statsByUserId = orderMapper.selectOrderStatsByCustomerIds(userIds).stream()
@@ -167,11 +167,20 @@ public class CustomerUserManageServiceImpl implements ICustomerUserManageService
                 return;
             }
             record.setOrderCount(((Number) stats.get("orderCount")).longValue());
-            record.setPaidTotal((BigDecimal) stats.get("paidTotal"));
             Object lastOrderTime = stats.get("lastOrderTime");
             if (lastOrderTime instanceof LocalDateTime localDateTime) {
                 record.setLastOrderTime(localDateTime);
             }
+        });
+        // Kept separate from the stats above: a customer's orders can be priced in different
+        // currencies, so this is grouped per currency rather than summed into one total.
+        orderMapper.selectPaidTotalsByCustomerIds(userIds).forEach(row -> {
+            Long userId = ((Number) row.get("customerUserId")).longValue();
+            String currency = String.valueOf(row.get("currency"));
+            records.stream()
+                .filter(record -> record.getUserId().equals(userId))
+                .findFirst()
+                .ifPresent(record -> record.getPaidTotals().put(currency, (BigDecimal) row.get("paidTotal")));
         });
     }
 

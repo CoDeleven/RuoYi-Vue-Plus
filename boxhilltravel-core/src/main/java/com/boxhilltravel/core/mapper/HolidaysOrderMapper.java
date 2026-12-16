@@ -29,11 +29,23 @@ public interface HolidaysOrderMapper extends BaseMapperPlus<HolidaysOrder, Holid
     }
 
     /** Per-customer booking counts for the admin customer list (#152 B12). Each row has keys
-     * {@code customerUserId}, {@code orderCount}, {@code paidTotal}, {@code lastOrderTime}. */
+     * {@code customerUserId}, {@code orderCount}, {@code lastOrderTime}. */
     @Select("<script>SELECT customer_user_id AS customerUserId, COUNT(*) AS orderCount, "
-        + "COALESCE(SUM(paid_amount), 0) AS paidTotal, MAX(create_time) AS lastOrderTime "
+        + "MAX(create_time) AS lastOrderTime "
         + "FROM holidays_order WHERE customer_user_id IN "
         + "<foreach collection='userIds' item='id' open='(' separator=',' close=')'>#{id}</foreach> "
         + "GROUP BY customer_user_id</script>")
     List<Map<String, Object>> selectOrderStatsByCustomerIds(@Param("userIds") Collection<Long> userIds);
+
+    /** Per-customer, per-currency amount paid (#152 B12). Kept separate from
+     * {@link #selectOrderStatsByCustomerIds} because a customer's orders can be in different
+     * currencies, which cannot be summed into one meaningful total. Each row has keys
+     * {@code customerUserId}, {@code currency}, {@code paidTotal}. */
+    @Select("<script>SELECT customer_user_id AS customerUserId, currency, "
+        + "COALESCE(SUM(paid_amount), 0) AS paidTotal "
+        + "FROM holidays_order WHERE customer_user_id IN "
+        + "<foreach collection='userIds' item='id' open='(' separator=',' close=')'>#{id}</foreach> "
+        + "AND paid_amount > 0 "
+        + "GROUP BY customer_user_id, currency</script>")
+    List<Map<String, Object>> selectPaidTotalsByCustomerIds(@Param("userIds") Collection<Long> userIds);
 }
