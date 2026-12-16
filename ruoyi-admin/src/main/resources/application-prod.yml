@@ -4,6 +4,9 @@ spring.servlet.multipart.location: /ruoyi/server/temp
 --- # Cloudflare Turnstile 人机验证（联系我们 / 报价表单）
 turnstile:
   secret-key: 0x4AAAAAAGo8Z9ZvPkSo5Txv7N3BsTkiHkM
+  # Fail closed in production: if this secret key is ever left blank (misconfiguration,
+  # botched deploy), reject submissions instead of silently accepting every one of them.
+  required: true
 
 --- # 监控中心配置
 spring.boot.admin.client:
