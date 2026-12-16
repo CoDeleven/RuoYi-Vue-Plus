@@ -2,6 +2,7 @@ package org.dromara.common.oss.client;
 
 import cn.hutool.core.util.IdUtil;
 import org.dromara.common.oss.config.OssClientConfig;
+import org.dromara.common.oss.exception.S3StorageException;
 import org.dromara.common.oss.io.OutputStreamDownloadSubscriber;
 import org.dromara.common.oss.model.GetObjectResult;
 import org.dromara.common.oss.model.HandleAsyncResult;
@@ -370,6 +371,37 @@ public interface OssClient extends AutoCloseable {
      * @return 预签名上传 URL
      */
     String bucketPresignPutUrl(String bucket, String key, Duration expiredTime, Map<String, String> metadata);
+
+    /**
+     * 获取指定存储桶中文件的固定公开访问地址，不经过预签名，不带随请求变化的签名/过期参数。
+     * <p>
+     * 该地址直接基于桶的访问站点/自定义域名拼接而成（见 {@code OssClientConfig#getBucketUrl}），
+     * 是否能够被外部直接访问取决于该存储桶/对象是否真正配置为公开可读；调用方应先结合访问策略
+     * （{@link org.dromara.common.oss.enums.AccessPolicy}）确认对象是公开的，再调用本方法，
+     * 否则应继续使用 {@link #bucketPresignGetUrl(String, String, Duration)}。
+     * </p>
+     *
+     * @param bucket 存储桶名称
+     * @param key    对象键
+     * @return 固定公开访问地址
+     */
+    default String bucketDirectUrl(String bucket, String key) {
+        return "%s/%s".formatted(config().getBucketUrl(bucket), key);
+    }
+
+    /**
+     * 获取默认存储桶中文件的固定公开访问地址，不经过预签名，不带随请求变化的签名/过期参数。
+     *
+     * @param key 对象键
+     * @return 固定公开访问地址
+     * @see #bucketDirectUrl(String, String)
+     */
+    default String directUrl(String key) {
+        String bucket = config().bucket()
+            .filter(value -> !value.isBlank())
+            .orElseThrow(() -> S3StorageException.form("bucket is not configured."));
+        return bucketDirectUrl(bucket, key);
+    }
 
     /**
      * 将本地路径对应的文件上传到默认存储桶。
