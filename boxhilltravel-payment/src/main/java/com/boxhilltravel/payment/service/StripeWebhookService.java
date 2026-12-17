@@ -8,6 +8,7 @@ import com.boxhilltravel.core.domain.StripeWebhookEvent;
 import com.boxhilltravel.core.mapper.HolidaysOrderMapper;
 import com.boxhilltravel.core.mapper.HolidaysOrderPaymentMapper;
 import com.boxhilltravel.core.mapper.StripeWebhookEventMapper;
+import com.boxhilltravel.core.service.OrderEventRecorder;
 import com.boxhilltravel.payment.config.StripeProperties;
 import com.boxhilltravel.payment.constant.PaymentStatus;
 import com.boxhilltravel.payment.constant.WebhookStatus;
@@ -55,6 +56,7 @@ public class StripeWebhookService {
     private final ApplicationEventPublisher eventPublisher;
     private final Clock stripeClock;
     private final TeamNotificationService teamNotificationService;
+    private final OrderEventRecorder eventRecorder;
 
     /** After this many failed attempts, an event stops retrying and the team is emailed (#152 B8). */
     private static final int MAX_WEBHOOK_ATTEMPTS = 10;
@@ -241,6 +243,25 @@ public class StripeWebhookService {
                 .set(HolidaysOrderPayment::getStripePaymentIntentId, paymentIntent)
                 .set(HolidaysOrderPayment::getPaidTime, LocalDateTime.now(stripeClock))
                 .eq(HolidaysOrderPayment::getId, payment.getId()));
+            return null;
+        }
+        if (PaymentType.AMENDMENT.equals(payment.getPaymentType())) {
+            // A free-booking-change extra payment (#137): never changes the order's status or
+            // seat hold, and can land on top of any paid/confirmed/deposit-paid order, so it just
+            // adds to what's already been paid.
+            int updated = orderMapper.update(null, Wrappers.lambdaUpdate(HolidaysOrder.class)
+                .setSql("paid_amount = COALESCE(paid_amount, 0) + {0}", payment.getAmount())
+                .eq(HolidaysOrder::getId, orderId));
+            paymentMapper.update(null, Wrappers.lambdaUpdate(HolidaysOrderPayment.class)
+                .set(HolidaysOrderPayment::getStatus, PaymentStatus.PAID)
+                .set(HolidaysOrderPayment::getStripeCheckoutSessionId, string(object.get("id")))
+                .set(HolidaysOrderPayment::getStripePaymentIntentId, paymentIntent)
+                .set(HolidaysOrderPayment::getPaidTime, LocalDateTime.now(stripeClock))
+                .eq(HolidaysOrderPayment::getId, payment.getId()));
+            if (updated > 0) {
+                eventRecorder.record(orderId, null, null, "AMENDMENT_PAYMENT_RECEIVED",
+                    "Extra payment of " + payment.getAmount() + " " + order.getCurrency() + " received for a booking change", null);
+            }
             return null;
         }
         // Deposit or full payment: the order's initial payment, which holds its seats against a

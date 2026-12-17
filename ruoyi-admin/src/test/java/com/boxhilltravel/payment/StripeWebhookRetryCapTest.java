@@ -6,6 +6,7 @@ import com.boxhilltravel.core.domain.StripeWebhookEvent;
 import com.boxhilltravel.core.mapper.HolidaysOrderMapper;
 import com.boxhilltravel.core.mapper.HolidaysOrderPaymentMapper;
 import com.boxhilltravel.core.mapper.StripeWebhookEventMapper;
+import com.boxhilltravel.core.service.OrderEventRecorder;
 import com.boxhilltravel.core.service.TeamNotificationService;
 import com.boxhilltravel.payment.config.StripeProperties;
 import com.boxhilltravel.payment.constant.WebhookStatus;
@@ -53,7 +54,7 @@ class StripeWebhookRetryCapTest {
         service = new StripeWebhookService(new StripeProperties(), selfProvider, mock(StripePaymentService.class),
             mock(StripeCurrencyResolver.class), mock(StripeRefundService.class), eventMapper,
             mock(HolidaysOrderMapper.class), mock(HolidaysOrderPaymentMapper.class),
-            mock(ApplicationEventPublisher.class), clock, teamNotificationService);
+            mock(ApplicationEventPublisher.class), clock, teamNotificationService, mock(OrderEventRecorder.class));
     }
 
     private StripeWebhookEvent eventWithAttempts(int attempts) {

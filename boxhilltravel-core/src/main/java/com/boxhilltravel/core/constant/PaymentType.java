@@ -15,6 +15,11 @@ public final class PaymentType {
     /** The second, later payment on a {@link PaymentPlan#DEPOSIT} order. */
     public static final String BALANCE = "BALANCE";
 
+    /** An extra payment for a price increase from a free booking change (#137), e.g. a moved
+     * departure, an added traveller, or an added single room. An order can have any number of
+     * these over its lifetime, on top of its FULL/DEPOSIT/BALANCE payment(s). */
+    public static final String AMENDMENT = "AMENDMENT";
+
     private PaymentType() {
     }
 }

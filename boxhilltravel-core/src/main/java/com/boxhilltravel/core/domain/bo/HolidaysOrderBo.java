@@ -39,6 +39,10 @@ public class HolidaysOrderBo implements Serializable {
 
     private LocalDate toDepartureDate;
 
+    /** Filters to deposit-paid orders whose balance is due soon or already overdue; null/blank
+     * means no balance-specific filter. One of {@code DUE_SOON} or {@code OVERDUE} (#136). */
+    private String balanceFilter;
+
     private Map<String, Object> params = new HashMap<>();
 
 }

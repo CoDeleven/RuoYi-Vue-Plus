@@ -590,12 +590,17 @@ class StripePaymentRecoveryTest {
         StripeWebhookService webhookService(StripeProperties properties, ObjectProvider<StripeWebhookService> self, StripePaymentService payments,
             StripeCurrencyResolver currencies, StripeRefundService refunds, StripeWebhookEventMapper events, HolidaysOrderMapper orders,
             HolidaysOrderPaymentMapper paymentMapper, ApplicationEventPublisher eventPublisher, Clock clock,
-            com.boxhilltravel.core.service.TeamNotificationService teamNotificationService) {
-            return new StripeWebhookService(properties, self, payments, currencies, refunds, events, orders, paymentMapper, eventPublisher, clock, teamNotificationService);
+            com.boxhilltravel.core.service.TeamNotificationService teamNotificationService,
+            com.boxhilltravel.core.service.OrderEventRecorder eventRecorder) {
+            return new StripeWebhookService(properties, self, payments, currencies, refunds, events, orders, paymentMapper, eventPublisher, clock, teamNotificationService, eventRecorder);
         }
         @Bean
         com.boxhilltravel.core.service.TeamNotificationService teamNotificationService() {
             return mock(com.boxhilltravel.core.service.TeamNotificationService.class);
+        }
+        @Bean
+        com.boxhilltravel.core.service.OrderEventRecorder orderEventRecorder() {
+            return mock(com.boxhilltravel.core.service.OrderEventRecorder.class);
         }
         @Bean
         PaymentReservationScheduler reservationScheduler(HolidaysOrderMapper orders, StripePaymentService payments, StripeProperties properties, Clock clock) {
