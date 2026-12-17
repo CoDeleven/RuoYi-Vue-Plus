@@ -37,6 +37,14 @@ public interface HolidaysDashboardMapper {
 
     long countPendingReviews();
 
+    /** Deposit-paid orders (#136) whose balance is due within the window (inclusive), not yet overdue. */
+    long countOrdersWithBalanceDueSoon(@Param("status") int status,
+                                        @Param("from") LocalDate from,
+                                        @Param("to") LocalDate to);
+
+    /** Deposit-paid orders (#136) whose balance due date has already passed. */
+    long countOrdersWithBalanceOverdue(@Param("status") int status, @Param("today") LocalDate today);
+
     List<DashboardOrderMonthDto> selectMonthlyOrderStats(@Param("statuses") List<Integer> statuses,
                                                           @Param("since") LocalDate since);
 

@@ -8,6 +8,23 @@
         select count(1) from holidays_order where status = #{status}
     </select>
 
+    <select id="countOrdersWithBalanceDueSoon" resultType="java.lang.Long">
+        select count(1)
+        from holidays_order
+        where status = #{status}
+          and balance_due_date is not null
+          and balance_due_date &gt;= #{from}
+          and balance_due_date &lt;= #{to}
+    </select>
+
+    <select id="countOrdersWithBalanceOverdue" resultType="java.lang.Long">
+        select count(1)
+        from holidays_order
+        where status = #{status}
+          and balance_due_date is not null
+          and balance_due_date &lt; #{today}
+    </select>
+
     <select id="countOrdersByStatusAndDepartureWindow" resultType="java.lang.Long">
         select count(1)
         from holidays_order

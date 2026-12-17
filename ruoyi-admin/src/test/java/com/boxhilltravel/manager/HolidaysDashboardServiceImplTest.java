@@ -1,5 +1,6 @@
 package com.boxhilltravel.manager;
 
+import com.boxhilltravel.core.constant.OrderStatus;
 import com.boxhilltravel.core.domain.dto.DashboardDepartureRowDto;
 import com.boxhilltravel.core.domain.dto.DashboardDepartureStatDto;
 import com.boxhilltravel.core.domain.dto.DashboardOrderMonthDto;
@@ -14,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.LocalDate;
 import java.time.YearMonth;
@@ -41,11 +43,14 @@ class HolidaysDashboardServiceImplTest {
     @BeforeEach
     void setUp() {
         service = new HolidaysDashboardServiceImpl(dashboardMapper);
+        ReflectionTestUtils.setField(service, "balanceDueSoonWindowDays", 14);
         lenient().when(dashboardMapper.countOrdersByStatus(anyInt())).thenReturn(0L);
         lenient().when(dashboardMapper.countOrdersByStatusAndDepartureWindow(any(), any(), any())).thenReturn(0L);
         lenient().when(dashboardMapper.countOrdersWithIncompletePassports(any(), any(), any())).thenReturn(0L);
         lenient().when(dashboardMapper.countUnreadEnquiries()).thenReturn(0L);
         lenient().when(dashboardMapper.countPendingReviews()).thenReturn(0L);
+        lenient().when(dashboardMapper.countOrdersWithBalanceDueSoon(anyInt(), any(), any())).thenReturn(0L);
+        lenient().when(dashboardMapper.countOrdersWithBalanceOverdue(anyInt(), any())).thenReturn(0L);
         lenient().when(dashboardMapper.selectMonthlyOrderStats(any(), any())).thenReturn(List.of());
         lenient().when(dashboardMapper.selectMonthlyCancellations(any(), any())).thenReturn(List.of());
         lenient().when(dashboardMapper.selectMonthlyRevenue(any(), any())).thenReturn(List.of());
@@ -96,6 +101,31 @@ class HolidaysDashboardServiceImplTest {
         service.summary(0, 0);
         verify(dashboardMapper).selectUpcomingDepartures(any(), eq(today), eq(today.plusDays(1)));
         verify(dashboardMapper).selectTopTourCounts(any(), any(), eq(1));
+    }
+
+    @Test
+    void balanceDueTodosQueryDepositPaidOrdersWithinTheConfiguredWindow() {
+        LocalDate today = LocalDate.now();
+        when(dashboardMapper.countOrdersWithBalanceDueSoon(eq(OrderStatus.DEPOSIT_PAID.getCode()), eq(today), eq(today.plusDays(14))))
+            .thenReturn(3L);
+        when(dashboardMapper.countOrdersWithBalanceOverdue(eq(OrderStatus.DEPOSIT_PAID.getCode()), eq(today)))
+            .thenReturn(2L);
+
+        DashboardSummaryVo result = service.summary(null, null);
+
+        Assertions.assertEquals(3L, result.getTodos().getBalanceDue());
+        Assertions.assertEquals(2L, result.getTodos().getBalanceOverdue());
+    }
+
+    @Test
+    void balanceDueTodosUseTheConfiguredFirstReminderWindowNotAHardcodedOne() {
+        ReflectionTestUtils.setField(service, "balanceDueSoonWindowDays", 21);
+        LocalDate today = LocalDate.now();
+
+        service.summary(null, null);
+
+        verify(dashboardMapper).countOrdersWithBalanceDueSoon(
+            OrderStatus.DEPOSIT_PAID.getCode(), today, today.plusDays(21));
     }
 
     @Test
