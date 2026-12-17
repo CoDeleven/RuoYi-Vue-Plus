@@ -27,7 +27,7 @@ snail-job:
   # 需要在 SnailJob 后台组管理创建对应名称的组,然后创建任务的时候选择对应的组,才能正确分派任务
   group: "ruoyi_group"
   # SnailJob 接入验证令牌 详见 script/sql/ry_job.sql `sj_group_config`表
-  token: "SJ_cKqBTPzCsWA3VyuCfFoccmuIEGXjr5KT"
+  token: "${SNAIL_JOB_TOKEN:}"
   server:
     host: 127.0.0.1
     port: 17888
@@ -52,7 +52,7 @@ snail-ai:
   # 应用 ID（在 Server「应用管理」页面创建后获取）
   app-id: 1
   # 认证令牌（在 Server「应用管理」页面创建时自动生成）
-  token: SAI_566a6bfbc26e4998b4841cc927d50c5d
+  token: "${SNAIL_AI_TOKEN:}"
   port: 3${server.port}
   # Skill 文件临时目录
   skill-temp-dir: /tmp/snail-ai-agent/skills
@@ -112,7 +112,7 @@ spring:
           # rewriteBatchedStatements=true 批处理优化 大幅提升批量插入更新删除性能(对数据库有性能损耗 使用批量操作应考虑性能问题)
           url: jdbc:mysql://mysql-app:3306/boxhilltravel?useUnicode=true&characterEncoding=utf8&zeroDateTimeBehavior=convertToNull&useSSL=true&serverTimezone=GMT%2B8&autoReconnect=true&rewriteBatchedStatements=true&allowPublicKeyRetrieval=true&nullCatalogMeansCurrent=true
           username: root
-          password: GeL_YVYt&NsB#Fboxh(ll
+          password: ${DB_PASSWORD}
 #        # 从库数据源
 #        slave:
 #          lazy: true
@@ -163,7 +163,7 @@ spring.data:
     # 端口，默认为6379
     port: 6379
     # redis 密码必须配置
-    password: 111111
+    password: ${REDIS_PASSWORD}
     # 数据库索引
     database: 0
     # 连接超时时间
