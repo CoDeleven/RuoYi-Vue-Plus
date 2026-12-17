@@ -185,6 +185,10 @@ public class HolidaysTour extends BaseEntity {
      */
     private LocalDateTime deletedAt;
 
+    /** Which cancellation policy's text/table this tour's page should show, and which one new
+     * bookings for it are charged under (e.g. "STD-2026-12-10"); null means the current standard
+     * policy (#33). */
+    private String cancellationPolicyCode;
 
 }
 

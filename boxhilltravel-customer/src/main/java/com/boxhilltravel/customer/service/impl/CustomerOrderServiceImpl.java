@@ -145,7 +145,9 @@ public class CustomerOrderServiceImpl implements ICustomerOrderService {
         fillContact(order, bo.getContact());
         order.setTermsAccepted(bo.getTermsAccepted());
         order.setRemark(StringUtils.trim(bo.getRemark()));
-        order.setPolicyCode(CancellationPolicy.current().code());
+        // #33: a tour marked with its own policy is charged under that one; everything else
+        // keeps getting the current standard policy, same as before this tour-level override existed.
+        order.setPolicyCode(CancellationPolicy.forTour(quote.tour().getCancellationPolicyCode()).code());
         // #79: starts PENDING_CONFIRMATION only when every traveller's passport is already on
         // file; otherwise INCOMPLETE until the customer adds it (#55).
         boolean allComplete = bo.getTravelers().stream()

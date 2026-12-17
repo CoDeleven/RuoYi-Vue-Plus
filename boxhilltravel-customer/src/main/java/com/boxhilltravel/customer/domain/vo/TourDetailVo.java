@@ -42,6 +42,10 @@ public class TourDetailVo implements Serializable {
 
     private BigDecimal singleSupplement;
 
+    /** Which cancellation policy applies to this tour, e.g. "STD-2026-12-10" - always resolved,
+     * never null, so the website can look up the right table/text to show (#33). */
+    private String cancellationPolicyCode;
+
     private String currency;
 
     private String coverImage;

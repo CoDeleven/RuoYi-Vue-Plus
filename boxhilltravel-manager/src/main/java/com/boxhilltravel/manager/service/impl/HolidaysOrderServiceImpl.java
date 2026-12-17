@@ -547,6 +547,11 @@ public class HolidaysOrderServiceImpl implements IHolidaysOrderService {
             if (order.getDepartureDate() != null) {
                 html.append("<p>Departure date: ").append(order.getDepartureDate()).append("</p>");
             }
+            if (StringUtils.isNotBlank(order.getPolicyCode())) {
+                String policyLink = StringUtils.appendIfMissing(notifyProperties.getSiteUrl(), "/") + "terms#cancellation-refund";
+                html.append("<p>This booking's cancellation policy: <strong>").append(HtmlUtils.htmlEscape(order.getPolicyCode()))
+                    .append("</strong> (<a href=\"").append(policyLink).append("\">see full terms</a>)</p>");
+            }
             html.append("<p><a href=\"").append(link).append("\">View your booking</a></p>");
             html.append("<p>Best regards,<br>BoxHillTravel Team</p>");
             MailBuilder.of()

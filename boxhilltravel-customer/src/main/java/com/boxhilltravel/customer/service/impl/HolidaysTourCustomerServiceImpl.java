@@ -212,6 +212,7 @@ public class HolidaysTourCustomerServiceImpl implements IHolidaysTourCustomerSer
         vo.setBasePrice(tour.getBasePrice());
         vo.setSalePrice(tour.getSalePrice());
         vo.setSingleSupplement(tour.getSingleSupplement());
+        vo.setCancellationPolicyCode(com.boxhilltravel.core.domain.cancellation.CancellationPolicy.forTour(tour.getCancellationPolicyCode()).code());
         vo.setCurrency(tour.getCurrency());
         vo.setCoverImage(resolveImageUrl(tour.getCoverImage()));
         vo.setMapImage(resolveImageUrl(tour.getMapImage()));
