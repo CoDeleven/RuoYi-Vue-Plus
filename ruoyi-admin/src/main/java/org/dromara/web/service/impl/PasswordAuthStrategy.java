@@ -65,8 +65,10 @@ public class PasswordAuthStrategy implements IAuthStrategy {
         String uuid = loginBody.getUuid();
 
         boolean captchaEnabled = captchaProperties.getEnable();
-        // 验证码开关
-        if (captchaEnabled) {
+        // 验证码开关：顾客端网站没有图形验证码，已经有 Turnstile/频率限制/蜜罐防护（见
+        // SysRegisterService 同样的 appUser 判断），这里跳过，仅后台客户端校验。
+        boolean appUser = UserType.APP_USER.equals(IAuthStrategy.expectedUserType(client));
+        if (captchaEnabled && !appUser) {
             validateCaptcha(username, code, uuid);
         }
         SysUserVo user = loadUserByUsername(username, client);
