@@ -93,7 +93,19 @@ public class HolidaysOrderServiceImpl implements IHolidaysOrderService {
 
     @Override
     public PageResult<HolidaysOrderVo> queryPageList(HolidaysOrderBo bo, PageQuery pageQuery) {
-        Page<HolidaysOrderVo> page = orderMapper.selectVoPage(pageQuery.build(), buildQueryWrapper(bo));
+        Page<HolidaysOrderVo> page;
+        try {
+            page = orderMapper.selectVoPage(pageQuery.build(), buildQueryWrapper(bo));
+        } catch (Exception e) {
+            // TEMPORARY diagnostic (remove once the real 500 on the order list is found):
+            // surface the real exception instead of letting it hit the generic handler.
+            Throwable root = e;
+            while (root.getCause() != null && root.getCause() != root) {
+                root = root.getCause();
+            }
+            throw new org.dromara.common.core.exception.ServiceException(
+                "DIAG: " + root.getClass().getName() + ": " + root.getMessage());
+        }
         try {
             fillPassportCompleteness(page.getRecords());
         } catch (Exception e) {
