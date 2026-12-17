@@ -121,6 +121,15 @@ public class HolidaysOrderVo implements Serializable {
 
     private String policyCode;
 
+    /** INCOMPLETE | PENDING_CONFIRMATION | CONFIRMED, see {@code TravelerDetailsStatus} (#79). */
+    private String travelerStatus;
+
+    private LocalDateTime travelerConfirmedAt;
+
+    private Long travelerConfirmedBy;
+
+    private LocalDate travelerLockDeadline;
+
     private LocalDateTime createTime;
 
     /** True when every traveller has a passport number and expiry date on file. Only set on the

@@ -126,4 +126,20 @@ public class HolidaysOrder extends BaseEntity {
      * order placed before policy versioning existed. */
     private String policyCode;
 
+    /** INCOMPLETE | PENDING_CONFIRMATION | CONFIRMED, see {@code TravelerDetailsStatus} (#79). */
+    private String travelerStatus;
+
+    private LocalDateTime travelerConfirmedAt;
+
+    /** customer_user_id when the customer confirmed, null when staff locked/unlocked it or the
+     * deadline auto-locked it (#79). */
+    private Long travelerConfirmedBy;
+
+    /** departureDate minus 30 days; null when there is no departure date yet (#79). */
+    private LocalDate travelerLockDeadline;
+
+    private LocalDateTime travelerReminder14SentAt;
+
+    private LocalDateTime travelerReminder7SentAt;
+
 }

@@ -65,6 +65,8 @@ class HolidaysOrderAutoCompleteTest {
     private NotifyProperties notifyProperties;
     @Mock
     private MailProperties mailProperties;
+    @Mock
+    private com.boxhilltravel.core.service.TeamNotificationService teamNotificationService;
 
     private HolidaysOrderServiceImpl service;
 
@@ -73,7 +75,7 @@ class HolidaysOrderAutoCompleteTest {
         MybatisConfiguration configuration = new MybatisConfiguration();
         TableInfoHelper.initTableInfo(new MapperBuilderAssistant(configuration, "test"), HolidaysOrder.class);
         service = new HolidaysOrderServiceImpl(orderMapper, travelerMapper, extraMapper, paymentMapper, refundMapper,
-            eventMapper, eventRecorder, stripePaymentService, stripeRefundService, notifyProperties, mailProperties);
+            eventMapper, eventRecorder, stripePaymentService, stripeRefundService, notifyProperties, mailProperties, teamNotificationService);
     }
 
     @Test
