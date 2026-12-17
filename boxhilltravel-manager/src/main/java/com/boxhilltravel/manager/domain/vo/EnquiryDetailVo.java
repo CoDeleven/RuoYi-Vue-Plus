@@ -8,8 +8,8 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 /**
- * Admin enquiry detail (#142 1.4): the enquiry plus its activity log, linked customer and
- * linked order, if any. Proposal data (Step 2) is left out until the proposal editor exists.
+ * Admin enquiry detail (#142 1.4): the enquiry plus its activity log, linked customer, linked
+ * order and tailor-made proposals (Step 2), if any.
  */
 @Data
 public class EnquiryDetailVo {
@@ -77,5 +77,7 @@ public class EnquiryDetailVo {
     private Integer orderStatus;
 
     private List<HolidaysEnquiryNoteVo> notes;
+
+    private List<TmProposalWithVersionsVo> proposals;
 
 }

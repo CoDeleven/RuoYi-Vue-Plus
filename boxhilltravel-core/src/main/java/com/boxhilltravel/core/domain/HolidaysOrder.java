@@ -185,4 +185,9 @@ public class HolidaysOrder extends BaseEntity {
      * with the deposit and never part of a suggested refund (#142). Zero on a STANDARD order. */
     private BigDecimal nonRefundableAmount;
 
+    /** The accepted proposal version this order was created from, when converted by a customer's
+     * online accept rather than typed in by staff (#142 Step 2). Null for a staff-typed
+     * conversion or a STANDARD order. */
+    private Long proposalVersionId;
+
 }
