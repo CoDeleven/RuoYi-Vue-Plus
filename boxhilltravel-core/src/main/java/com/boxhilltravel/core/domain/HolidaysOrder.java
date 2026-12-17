@@ -1,6 +1,7 @@
 package com.boxhilltravel.core.domain;
 
 import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
@@ -138,8 +139,13 @@ public class HolidaysOrder extends BaseEntity {
     /** departureDate minus 30 days; null when there is no departure date yet (#79). */
     private LocalDate travelerLockDeadline;
 
+    // MyBatis-Plus's camelCase-to-column conversion doesn't put an underscore before a digit that
+    // follows a letter, so these two need an explicit column name to match the real schema
+    // (traveler_reminder_14_sent_at / traveler_reminder_7_sent_at, not ...reminder14... / ...reminder7...).
+    @TableField("traveler_reminder_14_sent_at")
     private LocalDateTime travelerReminder14SentAt;
 
+    @TableField("traveler_reminder_7_sent_at")
     private LocalDateTime travelerReminder7SentAt;
 
 }
