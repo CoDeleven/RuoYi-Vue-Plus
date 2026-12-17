@@ -2,6 +2,7 @@ package com.boxhilltravel.manager;
 
 import cn.dev33.satoken.stp.StpUtil;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import com.boxhilltravel.core.config.NotifyProperties;
 import com.boxhilltravel.core.domain.HolidaysOrder;
@@ -29,11 +30,15 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 
@@ -94,6 +99,7 @@ class HolidaysOrderAdminActionsTest {
         service = new HolidaysOrderServiceImpl(orderMapper, travelerMapper, extraMapper, paymentMapper, refundMapper,
             eventMapper, departureMapper, tourMapper, eventRecorder, stripePaymentService, stripeRefundService, notifyProperties, mailProperties, teamNotificationService);
         lenient().when(mailProperties.getEnabled()).thenReturn(false);
+        ReflectionTestUtils.setField(service, "balanceDueSoonWindowDays", 14);
     }
 
     private HolidaysOrder orderWithStatus(long id, int status) {
@@ -333,5 +339,62 @@ class HolidaysOrderAdminActionsTest {
             org.mockito.ArgumentCaptor.forClass(com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper.class);
         verify(orderMapper).update(org.mockito.ArgumentMatchers.isNull(), captor.capture());
         return new ArgumentCaptorWrapper(captor.getValue().getParamNameValuePairs().values());
+    }
+
+    /** #136: "balance due soon / overdue" admin filter. */
+    @SuppressWarnings("unchecked")
+    private LambdaQueryWrapper<HolidaysOrder> queryWrapperFor(HolidaysOrderBo bo) {
+        com.baomidou.mybatisplus.extension.plugins.pagination.Page<HolidaysOrderVo> page =
+            new com.baomidou.mybatisplus.extension.plugins.pagination.Page<>(1, 10);
+        page.setRecords(List.of());
+        page.setTotal(0);
+        when(orderMapper.selectVoPage(any(), any())).thenReturn(page);
+
+        service.queryPageList(bo, new PageQuery());
+
+        ArgumentCaptor<LambdaQueryWrapper<HolidaysOrder>> captor = ArgumentCaptor.forClass(LambdaQueryWrapper.class);
+        verify(orderMapper).selectVoPage(any(), captor.capture());
+        LambdaQueryWrapper<HolidaysOrder> wrapper = captor.getValue();
+        // getParamNameValuePairs() is a live view backed by lazy WHERE-clause segment merging;
+        // it isn't fully populated until getSqlSegment() has been evaluated at least once.
+        wrapper.getSqlSegment();
+        return wrapper;
+    }
+
+    @Test
+    void overdueBalanceFilterMatchesDepositPaidOrdersPastTheirDueDate() {
+        HolidaysOrderBo bo = new HolidaysOrderBo();
+        bo.setBalanceFilter("OVERDUE");
+
+        LambdaQueryWrapper<HolidaysOrder> wrapper = queryWrapperFor(bo);
+
+        Collection<Object> params = wrapper.getParamNameValuePairs().values();
+        assertTrue(params.contains(OrderStatusCode.DEPOSIT_PAID), "filters to deposit-paid orders");
+        assertTrue(params.contains(LocalDate.now()), "compares the balance due date against today");
+    }
+
+    @Test
+    void dueSoonBalanceFilterUsesTheConfiguredWindow() {
+        HolidaysOrderBo bo = new HolidaysOrderBo();
+        bo.setBalanceFilter("DUE_SOON");
+
+        LambdaQueryWrapper<HolidaysOrder> wrapper = queryWrapperFor(bo);
+
+        Collection<Object> params = wrapper.getParamNameValuePairs().values();
+        assertTrue(params.contains(OrderStatusCode.DEPOSIT_PAID), "filters to deposit-paid orders");
+        assertTrue(params.contains(LocalDate.now().plusDays(14)), "upper bound is today plus the configured window");
+    }
+
+    @Test
+    void noBalanceFilterLeavesTheDueDateUnconstrained() {
+        LambdaQueryWrapper<HolidaysOrder> wrapper = queryWrapperFor(new HolidaysOrderBo());
+
+        assertFalse(wrapper.getParamNameValuePairs().values().contains(OrderStatusCode.DEPOSIT_PAID),
+            "an order list with no balance filter should not be narrowed to deposit-paid orders");
+    }
+
+    /** Avoids a magic number in the assertions above; kept local since it's test-only. */
+    private interface OrderStatusCode {
+        Integer DEPOSIT_PAID = com.boxhilltravel.core.constant.OrderStatus.DEPOSIT_PAID.getCode();
     }
 }
