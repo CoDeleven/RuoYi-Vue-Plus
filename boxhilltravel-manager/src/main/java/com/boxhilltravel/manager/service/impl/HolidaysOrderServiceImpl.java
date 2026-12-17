@@ -208,12 +208,6 @@ public class HolidaysOrderServiceImpl implements IHolidaysOrderService {
         if (order == null) {
             throw new ServiceException("Order not found");
         }
-        if (OrderType.TAILOR_MADE.equals(order.getOrderType())) {
-            // The standard per-tour cancellation bands don't apply to a tailor-made trip, which
-            // gets its own, stricter terms (#142) - not yet configured, so refuse rather than
-            // silently charging the wrong percentages.
-            throw new ServiceException("Tailor-made cancellation terms are not configured yet. Please confirm the charge with the owner directly.");
-        }
         if (order.getDepartureDate() == null) {
             throw new ServiceException("Order has no departure date");
         }
@@ -240,6 +234,7 @@ public class HolidaysOrderServiceImpl implements IHolidaysOrderService {
             : bo.getNonRefundableItems().stream()
                 .map(item -> new CancellationChargeCalculator.NonRefundableItem(item.getLabel(), item.getAmount()))
                 .toList();
+        nonRefundableItems = withTailorMadeNonRefundable(order, nonRefundableItems, perTravelerShare);
 
         CancellationChargeCalculator.Result result = CancellationChargeCalculator.calculate(
             chargeBase, amountConsidered, nonRefundableItems, daysBeforeDeparture, order.getPolicyCode());
@@ -1000,20 +995,32 @@ public class HolidaysOrderServiceImpl implements IHolidaysOrderService {
         if (order.getDepartureDate() == null) {
             return BigDecimal.ZERO;
         }
-        if (OrderType.TAILOR_MADE.equals(order.getOrderType())) {
-            // Same reason as quoteCancellation: the standard per-tour bands don't apply here, and
-            // the tailor-made terms aren't configured yet (#142).
-            throw new ServiceException("Tailor-made cancellation terms are not configured yet. Please confirm the refund with the owner directly.");
-        }
         long daysBeforeDeparture = CancellationChargeCalculator.daysBeforeDeparture(order.getDepartureDate(), requestReceivedDate);
         BigDecimal orderTourAmount = order.getTourAmount() == null ? BigDecimal.ZERO : order.getTourAmount();
         BigDecimal orderPaidAmount = order.getPaidAmount() == null ? BigDecimal.ZERO : order.getPaidAmount();
         BigDecimal perTravelerShare = BigDecimal.ONE.divide(BigDecimal.valueOf(travelerCountBeforeRemoval), 10, RoundingMode.HALF_UP);
         BigDecimal chargeBase = orderTourAmount.multiply(perTravelerShare).setScale(2, RoundingMode.HALF_UP);
         BigDecimal amountConsidered = orderPaidAmount.multiply(perTravelerShare).setScale(2, RoundingMode.HALF_UP);
+        items = withTailorMadeNonRefundable(order, items, perTravelerShare);
         CancellationChargeCalculator.Result result = CancellationChargeCalculator.calculate(
             chargeBase, amountConsidered, items, daysBeforeDeparture, order.getPolicyCode());
         return result.suggestedRefund();
+    }
+
+    /** Tailor-made orders have no itemized non-refundable proposal lines (#142) - just a single
+     * lump sum on the order (from the accepted proposal's "non-refundable" field) - so it's added
+     * here as one labelled item, additive to whatever ad-hoc items staff enter for this specific
+     * cancellation, scaled by the same per-traveller share as the rest of the charge. */
+    private List<CancellationChargeCalculator.NonRefundableItem> withTailorMadeNonRefundable(
+            HolidaysOrder order, List<CancellationChargeCalculator.NonRefundableItem> adHocItems, BigDecimal perTravelerShare) {
+        if (!OrderType.TAILOR_MADE.equals(order.getOrderType())
+            || order.getNonRefundableAmount() == null || order.getNonRefundableAmount().signum() <= 0) {
+            return adHocItems;
+        }
+        BigDecimal share = order.getNonRefundableAmount().multiply(perTravelerShare).setScale(2, RoundingMode.HALF_UP);
+        List<CancellationChargeCalculator.NonRefundableItem> combined = new java.util.ArrayList<>(adHocItems);
+        combined.add(new CancellationChargeCalculator.NonRefundableItem("Proposal non-refundable amount", share));
+        return combined;
     }
 
     private String travelerFullName(HolidaysOrderTraveler traveler) {
