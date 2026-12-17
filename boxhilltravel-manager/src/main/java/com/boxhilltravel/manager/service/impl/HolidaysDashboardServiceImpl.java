@@ -15,10 +15,12 @@ import com.boxhilltravel.manager.domain.vo.DashboardSummaryVo;
 import com.boxhilltravel.manager.domain.vo.DashboardTodosVo;
 import com.boxhilltravel.manager.domain.vo.DashboardTopTourVo;
 import com.boxhilltravel.manager.domain.vo.DashboardUpcomingDepartureVo;
+import com.boxhilltravel.core.constant.OrderStatus;
 import com.boxhilltravel.manager.service.IHolidaysDashboardService;
 import com.boxhilltravel.payment.constant.PaymentStatus;
 import com.boxhilltravel.payment.constant.RefundStatus;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
@@ -70,6 +72,11 @@ public class HolidaysDashboardServiceImpl implements IHolidaysDashboardService {
 
     private final HolidaysDashboardMapper dashboardMapper;
 
+    /** Same setting as the admin "balance due soon" order filter and the first balance-reminder
+     * email, so this card matches what staff see there (#136). */
+    @Value("${holidays.deposit.first-reminder-days:14}")
+    private int balanceDueSoonWindowDays;
+
     @Override
     public DashboardSummaryVo summary(Integer departureDays, Integer topToursLimit) {
         int resolvedDepartureDays = clamp(departureDays, DEFAULT_DEPARTURE_DAYS, 1, MAX_DEPARTURE_DAYS);
@@ -100,9 +107,11 @@ public class HolidaysDashboardServiceImpl implements IHolidaysDashboardService {
             List.of(1, 2), today, null));
         todos.setPassportsIncompleteDeparting60(dashboardMapper.countOrdersWithIncompletePassports(
             List.of(1, 2), today, today.plusDays(PASSPORT_URGENT_DAYS)));
-        // #136 (deposits) hasn't shipped yet: the page hides this card while it's null.
-        todos.setBalanceDue(null);
-        todos.setBalanceOverdue(null);
+        // #136 (deposits) has shipped: deposit-paid orders with a balance due soon/overdue.
+        todos.setBalanceDue(dashboardMapper.countOrdersWithBalanceDueSoon(
+            OrderStatus.DEPOSIT_PAID.getCode(), today, today.plusDays(balanceDueSoonWindowDays)));
+        todos.setBalanceOverdue(dashboardMapper.countOrdersWithBalanceOverdue(
+            OrderStatus.DEPOSIT_PAID.getCode(), today));
         todos.setUnreadEnquiries(dashboardMapper.countUnreadEnquiries());
         todos.setPendingReviews(dashboardMapper.countPendingReviews());
         return todos;
