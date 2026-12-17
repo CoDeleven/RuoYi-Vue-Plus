@@ -190,6 +190,9 @@ public class HolidaysTour extends BaseEntity {
      * policy (#33). */
     private String cancellationPolicyCode;
 
+    /** Deposit per traveller for this tour; null means the configured global default (#136). */
+    private BigDecimal depositPerPerson;
+
 }
 
 

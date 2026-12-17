@@ -130,6 +130,17 @@ public class HolidaysOrderVo implements Serializable {
 
     private LocalDate travelerLockDeadline;
 
+    /** FULL | DEPOSIT, see {@code PaymentPlan} (#136). */
+    private String paymentPlan;
+
+    private BigDecimal depositAmount;
+
+    private BigDecimal balanceAmount;
+
+    private LocalDate balanceDueDate;
+
+    private LocalDateTime balanceOverdueNotifiedAt;
+
     private LocalDateTime createTime;
 
     /** True when every traveller has a passport number and expiry date on file. Only set on the
@@ -140,7 +151,12 @@ public class HolidaysOrderVo implements Serializable {
 
     private List<HolidaysOrderExtraVo> extras;
 
+    /** The most recent payment (the balance, once a deposit has been paid) (#136). */
     private HolidaysOrderPaymentVo payment;
+
+    /** Every payment on this order, oldest first - one row on a FULL-plan order, up to two
+     * (deposit, then balance) on a DEPOSIT-plan order (#136). */
+    private List<HolidaysOrderPaymentVo> payments;
 
     private List<HolidaysOrderRefundVo> refunds;
 

@@ -4,8 +4,12 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.boxhilltravel.core.config.NotifyProperties;
 import com.boxhilltravel.core.constant.ContactPreferenceConstants;
+import com.boxhilltravel.core.config.DepositProperties;
 import com.boxhilltravel.core.constant.OrderStatus;
+import com.boxhilltravel.core.constant.PaymentPlan;
+import com.boxhilltravel.core.constant.PaymentType;
 import com.boxhilltravel.core.constant.TravelerDetailsStatus;
+import com.boxhilltravel.core.util.DepositCalculator;
 import com.boxhilltravel.core.domain.HolidaysDeparture;
 import com.boxhilltravel.core.domain.HolidaysOrder;
 import com.boxhilltravel.core.domain.HolidaysOrderDocument;
@@ -95,6 +99,7 @@ public class CustomerOrderServiceImpl implements ICustomerOrderService {
     private final StripeProperties stripeProperties;
     private final NotifyProperties notifyProperties;
     private final MailProperties mailProperties;
+    private final DepositProperties depositProperties;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -148,6 +153,7 @@ public class CustomerOrderServiceImpl implements ICustomerOrderService {
         // #33: a tour marked with its own policy is charged under that one; everything else
         // keeps getting the current standard policy, same as before this tour-level override existed.
         order.setPolicyCode(CancellationPolicy.forTour(quote.tour().getCancellationPolicyCode()).code());
+        applyPaymentPlan(order, bo, quote);
         // #79: starts PENDING_CONFIRMATION only when every traveller's passport is already on
         // file; otherwise INCOMPLETE until the customer adds it (#55).
         boolean allComplete = bo.getTravelers().stream()
@@ -162,6 +168,30 @@ public class CustomerOrderServiceImpl implements ICustomerOrderService {
         insertExtras(order.getId(), bo.getTravelExtras(), quote.departure().getDepartureDate(), quote.departure().getReturnDate());
         insertPayment(order);
         return queryById(order.getId());
+    }
+
+    /**
+     * Resolves whether this booking actually gets the deposit plan the customer asked for, and
+     * stamps the order accordingly. Eligibility is always recomputed server-side (#136): what the
+     * client sent in {@code bo.getPaymentPlan()} is only ever a request, never trusted directly.
+     */
+    private void applyPaymentPlan(HolidaysOrder order, CreateOrderBo bo, CheckoutServiceImpl.QuoteContext quote) {
+        boolean requestedDeposit = PaymentPlan.DEPOSIT.equalsIgnoreCase(StringUtils.trim(bo.getPaymentPlan()));
+        if (!requestedDeposit) {
+            order.setPaymentPlan(PaymentPlan.FULL);
+            return;
+        }
+        BigDecimal depositPerPerson = quote.tour().getDepositPerPerson() != null
+            ? quote.tour().getDepositPerPerson() : depositProperties.getPerPersonAmount();
+        DepositCalculator.Result deposit = DepositCalculator.calculate(quote.travelerCount(), quote.totalAmount(),
+            depositPerPerson, quote.departure().getDepartureDate(), LocalDate.now(), depositProperties.getBalanceDueDaysBeforeDeparture());
+        if (!deposit.eligible()) {
+            throw new ServiceException("A deposit is not available for this booking; please pay in full");
+        }
+        order.setPaymentPlan(PaymentPlan.DEPOSIT);
+        order.setDepositAmount(deposit.depositAmount());
+        order.setBalanceAmount(deposit.balanceAmount());
+        order.setBalanceDueDate(deposit.balanceDueDate());
     }
 
     @Override
@@ -494,11 +524,13 @@ public class CustomerOrderServiceImpl implements ICustomerOrderService {
     }
 
     private void insertPayment(HolidaysOrder order) {
+        boolean deposit = PaymentPlan.DEPOSIT.equals(order.getPaymentPlan());
         HolidaysOrderPayment payment = new HolidaysOrderPayment();
         payment.setOrderId(order.getId());
         payment.setPaymentNo("PAY" + order.getOrderNo());
         payment.setPaymentMethod("STRIPE_CHECKOUT");
-        payment.setAmount(order.getTotalAmount());
+        payment.setPaymentType(deposit ? PaymentType.DEPOSIT : PaymentType.FULL);
+        payment.setAmount(deposit ? order.getDepositAmount() : order.getTotalAmount());
         payment.setCurrency(order.getCurrency());
         payment.setStatus(PaymentStatus.PENDING);
         paymentMapper.insert(payment);
@@ -512,13 +544,15 @@ public class CustomerOrderServiceImpl implements ICustomerOrderService {
         List<HolidaysOrderExtraVo> extras = extraMapper.selectVoList(Wrappers.lambdaQuery(HolidaysOrderExtra.class)
             .eq(HolidaysOrderExtra::getOrderId, vo.getId())
             .orderByAsc(HolidaysOrderExtra::getId));
-        HolidaysOrderPaymentVo payment = paymentMapper.selectVoOne(Wrappers.lambdaQuery(HolidaysOrderPayment.class)
+        List<HolidaysOrderPaymentVo> payments = paymentMapper.selectVoList(Wrappers.lambdaQuery(HolidaysOrderPayment.class)
             .eq(HolidaysOrderPayment::getOrderId, vo.getId())
-            .orderByAsc(HolidaysOrderPayment::getId)
-            .last("limit 1"));
+            .orderByAsc(HolidaysOrderPayment::getId));
         vo.setTravelers(travelers);
         vo.setExtras(extras);
-        vo.setPayment(payment);
+        vo.setPayments(payments);
+        // The most recent payment is the one currently relevant (the balance, once a deposit has
+        // been paid) (#136).
+        vo.setPayment(payments.isEmpty() ? null : payments.get(payments.size() - 1));
         List<HolidaysOrderRefundVo> refunds = refundMapper.selectVoList(Wrappers.lambdaQuery(com.boxhilltravel.core.domain.HolidaysOrderRefund.class)
             .eq(com.boxhilltravel.core.domain.HolidaysOrderRefund::getOrderId, vo.getId())
             .orderByDesc(com.boxhilltravel.core.domain.HolidaysOrderRefund::getId));
@@ -540,6 +574,10 @@ public class CustomerOrderServiceImpl implements ICustomerOrderService {
         vo.setCurrency(order.getCurrency());
         vo.setTotalAmount(order.getTotalAmount());
         vo.setStatus(order.getStatus());
+        vo.setPaymentPlan(order.getPaymentPlan());
+        vo.setPaidAmount(order.getPaidAmount());
+        vo.setBalanceAmount(order.getBalanceAmount());
+        vo.setBalanceDueDate(order.getBalanceDueDate());
         vo.setCreateTime(order.getCreateTime());
         return vo;
     }

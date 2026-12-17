@@ -1,6 +1,7 @@
 package com.boxhilltravel.payment.service;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.boxhilltravel.core.constant.PaymentType;
 import com.boxhilltravel.core.domain.HolidaysDeparture;
 import com.boxhilltravel.core.domain.HolidaysOrder;
 import com.boxhilltravel.core.domain.HolidaysOrderPayment;
@@ -43,6 +44,8 @@ public class StripePaymentService {
     private static final Integer ORDER_STATUS_PENDING_PAYMENT = 0;
     private static final Integer ORDER_STATUS_PAID = 1;
     private static final Integer ORDER_STATUS_CANCELLED = 4;
+    /** Deposit paid, balance still owed (#136). */
+    private static final Integer ORDER_STATUS_DEPOSIT_PAID = 6;
 
     /**
      * Added on top of the real Stripe Checkout Session expiry when extending the local payment
@@ -74,9 +77,13 @@ public class StripePaymentService {
             throw new ServiceException("Order not found");
         }
         validatePayable(order);
-        HolidaysOrderPayment payment = getPayment(orderId);
+        // The initial payment (deposit or full) holds this order's seats against a deadline; the
+        // later balance payment on a deposit-plan order does not - the booking is already
+        // committed, so there is nothing left to protect with a hold (#136).
+        boolean isInitialPayment = !ORDER_STATUS_DEPOSIT_PAID.equals(order.getStatus());
+        HolidaysOrderPayment payment = getOrCreateCurrentPayment(order);
         LocalDateTime now = LocalDateTime.now(stripeClock);
-        if (order.getPaymentDeadline() == null && payment.getCheckoutExpiresAt() != null) {
+        if (isInitialPayment && order.getPaymentDeadline() == null && payment.getCheckoutExpiresAt() != null) {
             order.setPaymentDeadline(payment.getCheckoutExpiresAt());
             orderMapper.updateById(order);
             validatePayable(order);
@@ -91,20 +98,26 @@ public class StripePaymentService {
         StripeClient client = requireClient();
         String currency = currencyResolver.resolve(order.getCurrency());
         validateCurrency(currency);
-        long totalMinor = MoneyMinorUnitConverter.toMinor(order.getTotalAmount(), currency);
-        if (totalMinor <= 0) {
+        long dueMinor = MoneyMinorUnitConverter.toMinor(payment.getAmount(), currency);
+        if (dueMinor <= 0) {
             throw new ServiceException("Payment amount must be greater than zero");
         }
 
-        LocalDateTime expiresAt = order.getPaymentDeadline() != null
-            ? order.getPaymentDeadline()
-            : (order.getCreateTime() == null ? now : order.getCreateTime()).plusMinutes(properties.getPaymentExpireMinutes());
-        if (!expiresAt.isAfter(now)) {
-            throw new ServiceException("Payment deadline has expired");
-        }
-        if (order.getPaymentDeadline() == null) {
-            order.setPaymentDeadline(expiresAt);
-            orderMapper.updateById(order);
+        LocalDateTime expiresAt;
+        if (isInitialPayment) {
+            expiresAt = order.getPaymentDeadline() != null
+                ? order.getPaymentDeadline()
+                : (order.getCreateTime() == null ? now : order.getCreateTime()).plusMinutes(properties.getPaymentExpireMinutes());
+            if (!expiresAt.isAfter(now)) {
+                throw new ServiceException("Payment deadline has expired");
+            }
+            if (order.getPaymentDeadline() == null) {
+                order.setPaymentDeadline(expiresAt);
+                orderMapper.updateById(order);
+            }
+        } else {
+            // No hold to protect: a generous, fixed window (capped by Stripe's own 24h maximum).
+            expiresAt = now.plusHours(24);
         }
 
         SessionCreateParams.Builder builder = SessionCreateParams.builder()
@@ -142,10 +155,16 @@ public class StripePaymentService {
             builder.setCustomerEmail(customerEmail);
         }
 
-        addLineItem(builder, order.getTourName(), order.getTourAmount(), currency);
-        addLineItem(builder, singleSupplementLineName(order), order.getSingleSupplementAmount(), currency);
-        if (order.getExtrasAmount() != null && order.getExtrasAmount().signum() > 0) {
-            addLineItem(builder, "Travel extras", order.getExtrasAmount(), currency);
+        if (PaymentType.DEPOSIT.equals(payment.getPaymentType())) {
+            addLineItem(builder, "Deposit - " + order.getTourName(), payment.getAmount(), currency);
+        } else if (PaymentType.BALANCE.equals(payment.getPaymentType())) {
+            addLineItem(builder, "Balance - " + order.getTourName(), payment.getAmount(), currency);
+        } else {
+            addLineItem(builder, order.getTourName(), order.getTourAmount(), currency);
+            addLineItem(builder, singleSupplementLineName(order), order.getSingleSupplementAmount(), currency);
+            if (order.getExtrasAmount() != null && order.getExtrasAmount().signum() > 0) {
+                addLineItem(builder, "Travel extras", order.getExtrasAmount(), currency);
+            }
         }
 
         try {
@@ -158,21 +177,24 @@ public class StripePaymentService {
             payment.setStatus(PaymentStatus.CHECKOUT_CREATED);
             payment.setStripeCheckoutSessionId(session.getId());
             payment.setStripePaymentIntentId(session.getPaymentIntent());
-            payment.setAmountMinor(totalMinor);
+            payment.setAmountMinor(dueMinor);
             LocalDateTime checkoutExpiresAt = session.getExpiresAt() == null ? expiresAt
                 : LocalDateTime.ofInstant(Instant.ofEpochSecond(session.getExpiresAt()), stripeClock.getZone());
             payment.setCheckoutExpiresAt(checkoutExpiresAt);
             payment.setFailureCode(null);
             payment.setCheckoutUrl(session.getUrl());
             paymentMapper.updateById(payment);
-            // Stripe enforces its own minimum session lifetime (at least 30 minutes from
-            // creation), which can run past our local deadline, especially when "Pay" is clicked
-            // late in the window. Extend the local deadline to match so the recovery scheduler
-            // never cancels an order while its Stripe session can still be paid (#152 B2a).
-            LocalDateTime requiredDeadline = checkoutExpiresAt.plusMinutes(PAYMENT_DEADLINE_GRACE_MINUTES);
-            if (requiredDeadline.isAfter(order.getPaymentDeadline())) {
-                order.setPaymentDeadline(requiredDeadline);
-                orderMapper.updateById(order);
+            if (isInitialPayment) {
+                // Stripe enforces its own minimum session lifetime (at least 30 minutes from
+                // creation), which can run past our local deadline, especially when "Pay" is
+                // clicked late in the window. Extend the local deadline to match so the recovery
+                // scheduler never cancels an order while its Stripe session can still be paid
+                // (#152 B2a).
+                LocalDateTime requiredDeadline = checkoutExpiresAt.plusMinutes(PAYMENT_DEADLINE_GRACE_MINUTES);
+                if (requiredDeadline.isAfter(order.getPaymentDeadline())) {
+                    order.setPaymentDeadline(requiredDeadline);
+                    orderMapper.updateById(order);
+                }
             }
             return toCheckoutVo(order, payment);
         } catch (StripeException ex) {
@@ -325,6 +347,10 @@ public class StripePaymentService {
     }
 
     private void validatePayable(HolidaysOrder order) {
+        if (ORDER_STATUS_DEPOSIT_PAID.equals(order.getStatus())) {
+            // No hold, no deadline: the balance can be paid at any time before departure.
+            return;
+        }
         if (!ORDER_STATUS_PENDING_PAYMENT.equals(order.getStatus())) {
             if (ORDER_STATUS_PAID.equals(order.getStatus())) {
                 throw new ServiceException("Order has already been paid");
@@ -334,6 +360,35 @@ public class StripePaymentService {
         if (order.getPaymentDeadline() != null && !order.getPaymentDeadline().isAfter(LocalDateTime.now(stripeClock))) {
             throw new ServiceException("Payment deadline has expired");
         }
+    }
+
+    /**
+     * Returns the payment that's currently due: the order's original (deposit or full) payment
+     * while pending, or its balance payment once the deposit has been paid - creating that
+     * balance row the first time it's needed (#136).
+     */
+    private HolidaysOrderPayment getOrCreateCurrentPayment(HolidaysOrder order) {
+        if (!ORDER_STATUS_DEPOSIT_PAID.equals(order.getStatus())) {
+            return getPayment(order.getId());
+        }
+        HolidaysOrderPayment balance = paymentMapper.selectOne(Wrappers.lambdaQuery(HolidaysOrderPayment.class)
+            .eq(HolidaysOrderPayment::getOrderId, order.getId())
+            .eq(HolidaysOrderPayment::getPaymentType, PaymentType.BALANCE)
+            .orderByDesc(HolidaysOrderPayment::getId)
+            .last("limit 1"));
+        if (balance != null) {
+            return balance;
+        }
+        HolidaysOrderPayment created = new HolidaysOrderPayment();
+        created.setOrderId(order.getId());
+        created.setPaymentNo("PAY" + order.getOrderNo() + "-BAL");
+        created.setPaymentMethod("STRIPE_CHECKOUT");
+        created.setPaymentType(PaymentType.BALANCE);
+        created.setAmount(order.getBalanceAmount());
+        created.setCurrency(order.getCurrency());
+        created.setStatus(PaymentStatus.PENDING);
+        paymentMapper.insert(created);
+        return created;
     }
 
     private void validateCurrency(String currency) {
@@ -375,9 +430,10 @@ public class StripePaymentService {
         vo.setSessionId(payment.getStripeCheckoutSessionId());
         vo.setCheckoutUrl(payment.getCheckoutUrl());
         vo.setCurrency(currencyResolver.resolve(order.getCurrency()));
-        vo.setAmount(order.getTotalAmount());
+        vo.setAmount(payment.getAmount());
         vo.setPaymentStatus(payment.getStatus());
-        vo.setExpiresAt(order.getPaymentDeadline() != null ? order.getPaymentDeadline() : payment.getCheckoutExpiresAt());
+        vo.setExpiresAt(ORDER_STATUS_DEPOSIT_PAID.equals(order.getStatus()) ? payment.getCheckoutExpiresAt()
+            : (order.getPaymentDeadline() != null ? order.getPaymentDeadline() : payment.getCheckoutExpiresAt()));
         return vo;
     }
 

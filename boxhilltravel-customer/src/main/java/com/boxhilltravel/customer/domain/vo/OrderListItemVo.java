@@ -46,6 +46,15 @@ public class OrderListItemVo implements Serializable {
 
     private Integer status;
 
+    /** FULL | DEPOSIT, see {@code PaymentPlan} (#136). */
+    private String paymentPlan;
+
+    private BigDecimal paidAmount;
+
+    private BigDecimal balanceAmount;
+
+    private LocalDate balanceDueDate;
+
     private LocalDateTime createTime;
 
 }

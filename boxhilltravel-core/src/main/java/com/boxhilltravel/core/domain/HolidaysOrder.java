@@ -1,6 +1,7 @@
 package com.boxhilltravel.core.domain;
 
 import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
@@ -141,5 +142,32 @@ public class HolidaysOrder extends BaseEntity {
     private LocalDateTime travelerReminder14SentAt;
 
     private LocalDateTime travelerReminder7SentAt;
+
+    /** FULL | DEPOSIT, see {@code PaymentPlan} (#136). */
+    private String paymentPlan;
+
+    /** Amount charged up front on a DEPOSIT-plan order; null on a FULL-plan order. */
+    private BigDecimal depositAmount;
+
+    /** totalAmount minus depositAmount on a DEPOSIT-plan order; null on a FULL-plan order. */
+    private BigDecimal balanceAmount;
+
+    /** departureDate minus the configured balance-due window; null on a FULL-plan order (#136). */
+    private LocalDate balanceDueDate;
+
+    // Explicit column names: MyBatis-Plus's camelCase-to-column conversion doesn't put an
+    // underscore before a digit that follows a letter (see the identical bug fixed in
+    // travelerReminder14SentAt/travelerReminder7SentAt above).
+    @TableField("balance_reminder_14_sent_at")
+    private LocalDateTime balanceReminder14SentAt;
+
+    @TableField("balance_reminder_3_sent_at")
+    private LocalDateTime balanceReminder3SentAt;
+
+    private LocalDateTime balanceReminderDueSentAt;
+
+    /** Set once the balance passes its due date unpaid, so staff can find it; never auto-cancels
+     * the order (#136). */
+    private LocalDateTime balanceOverdueNotifiedAt;
 
 }

@@ -484,7 +484,7 @@ class StripePaymentRecoveryTest {
     @Test
     void aPendingRefundReservesItsBalanceAgainstAnotherManagerRequest() {
         db.update("UPDATE holidays_order SET status=1, paid_amount=100 WHERE id=101");
-        Long id = refundService.prepareRefund(101L, new BigDecimal("60.00"), "First request");
+        Long id = refundService.prepareRefund(101L, new BigDecimal("60.00"), "First request").get(0);
         assertThrows(org.dromara.common.core.exception.ServiceException.class,
             () -> refundService.prepareRefund(101L, new BigDecimal("50.00"), "Second request"));
         assertEquals(RefundStatus.PENDING, refunds.selectById(id).getStatus());

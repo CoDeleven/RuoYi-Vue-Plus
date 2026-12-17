@@ -31,6 +31,7 @@ import org.springframework.transaction.annotation.Isolation;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -55,25 +56,28 @@ public class StripeRefundService {
     private final Clock stripeClock;
 
     /** Creates a manager refund, returning PENDING when Stripe needs to be retried. */
-    public RefundVo refund(Long orderId, RefundOrderBo bo) {
+    public List<RefundVo> refund(Long orderId, RefundOrderBo bo) {
         if (bo == null) throw new ServiceException("Refund request is required");
         return createRefund(orderId, bo.getAmount(), bo.getReason());
     }
 
-    /** Persists the request in a separate transaction before contacting Stripe. */
-    public RefundVo createRefund(Long orderId, BigDecimal amount, String reason) {
-        Long refundId = selfProvider.getObject().prepareRefund(orderId, amount, reason);
-        return selfProvider.getObject().submitRefund(refundId);
+    /** Persists the request(s) in a separate transaction before contacting Stripe. A deposit-plan
+     * order that has paid both its deposit and balance holds two separate Stripe payment
+     * intents; a refund that exceeds what either alone can cover is split across both, oldest
+     * payment first (#136). */
+    public List<RefundVo> createRefund(Long orderId, BigDecimal amount, String reason) {
+        List<Long> refundIds = selfProvider.getObject().prepareRefund(orderId, amount, reason);
+        return refundIds.stream().map(id -> selfProvider.getObject().submitRefund(id)).toList();
     }
 
     /** Serializes refund reservations so managers and recovery workers cannot over-refund. */
     @Transactional(rollbackFor = Exception.class, isolation = Isolation.READ_COMMITTED)
-    public Long prepareRefund(Long orderId, BigDecimal amount, String reason) {
+    public List<Long> prepareRefund(Long orderId, BigDecimal amount, String reason) {
         if (!properties.isEnabled()) throw new ServiceException("Stripe payment is not enabled");
         HolidaysOrder order = orderMapper.selectByIdForUpdate(orderId);
         if (order == null) throw new ServiceException("Order not found");
-        HolidaysOrderPayment payment = paymentForOrder(orderId);
-        if (payment == null || StringUtils.isBlank(payment.getStripePaymentIntentId())) {
+        List<HolidaysOrderPayment> payments = paymentsForOrder(orderId);
+        if (payments.isEmpty()) {
             throw new ServiceException("Stripe payment intent is not available");
         }
         List<HolidaysOrderRefund> refunds = refundMapper.selectList(Wrappers.lambdaQuery(HolidaysOrderRefund.class)
@@ -86,6 +90,27 @@ public class StripeRefundService {
             throw new ServiceException("Refund amount exceeds the refundable balance");
         }
         String currency = currencyResolver.resolve(order.getCurrency());
+        BigDecimal remaining = amount;
+        List<Long> created = new ArrayList<>();
+        for (HolidaysOrderPayment payment : payments) {
+            if (remaining.signum() <= 0) break;
+            BigDecimal reservedOnThisPayment = sum(refunds, payment.getId(), RefundStatus.SUCCEEDED, RefundStatus.PENDING);
+            BigDecimal availableOnThisPayment = zero(payment.getAmount()).subtract(reservedOnThisPayment);
+            if (availableOnThisPayment.signum() <= 0) continue;
+            BigDecimal take = remaining.min(availableOnThisPayment);
+            created.add(insertRefundRecord(orderId, payment, take, reason, currency));
+            remaining = remaining.subtract(take);
+        }
+        if (remaining.signum() > 0) {
+            // Each payment's own Stripe refund cannot exceed what was captured on it; this would
+            // only happen if order.paidAmount/refundedAmount drifted out of sync with its
+            // payment rows, which the webhook and refund paths are written to prevent.
+            throw new ServiceException("Refund amount exceeds what is available across this order's payments");
+        }
+        return created;
+    }
+
+    private Long insertRefundRecord(Long orderId, HolidaysOrderPayment payment, BigDecimal amount, String reason, String currency) {
         HolidaysOrderRefund record = new HolidaysOrderRefund();
         record.setOrderId(orderId);
         record.setPaymentId(payment.getId());
@@ -100,7 +125,9 @@ public class StripeRefundService {
         return record.getId();
     }
 
-    /** Enqueues exactly one late-payment refund while the caller holds the order transaction. */
+    /** Enqueues exactly one late-payment refund while the caller holds the order transaction.
+     * Only the order's initial (deposit or full) payment can ever be "paid too late" (#152 B2c),
+     * so exactly one payment is involved and exactly one refund is created. */
     @Transactional(rollbackFor = Exception.class, isolation = Isolation.READ_COMMITTED)
     public Long enqueueLatePaymentRefund(Long orderId) {
         HolidaysOrder order = orderMapper.selectByIdForUpdate(orderId);
@@ -113,7 +140,8 @@ public class StripeRefundService {
         if (existing != null) return existing.getId();
         BigDecimal remaining = zero(order.getPaidAmount()).subtract(zero(order.getRefundedAmount()));
         if (remaining.signum() <= 0) return null;
-        return prepareRefund(orderId, remaining, LATE_PAYMENT_REASON);
+        List<Long> refundIds = prepareRefund(orderId, remaining, LATE_PAYMENT_REASON);
+        return refundIds.isEmpty() ? null : refundIds.get(0);
     }
 
     /**
@@ -251,13 +279,24 @@ public class StripeRefundService {
         }
     }
 
-    private HolidaysOrderPayment paymentForOrder(Long orderId) {
-        return paymentMapper.selectOne(Wrappers.lambdaQuery(HolidaysOrderPayment.class)
-            .eq(HolidaysOrderPayment::getOrderId, orderId).orderByDesc(HolidaysOrderPayment::getId).last("limit 1"));
+    /** Every payment with a Stripe payment intent, oldest first (deposit before balance). */
+    private List<HolidaysOrderPayment> paymentsForOrder(Long orderId) {
+        return paymentMapper.selectList(Wrappers.lambdaQuery(HolidaysOrderPayment.class)
+            .eq(HolidaysOrderPayment::getOrderId, orderId)
+            .isNotNull(HolidaysOrderPayment::getStripePaymentIntentId)
+            .orderByAsc(HolidaysOrderPayment::getId));
     }
 
     private BigDecimal sum(List<HolidaysOrderRefund> refunds, String status) {
         return refunds.stream().filter(refund -> status.equals(refund.getStatus()))
+            .map(HolidaysOrderRefund::getAmount).filter(java.util.Objects::nonNull)
+            .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    private BigDecimal sum(List<HolidaysOrderRefund> refunds, Long paymentId, String... statuses) {
+        List<String> allowed = List.of(statuses);
+        return refunds.stream()
+            .filter(refund -> paymentId.equals(refund.getPaymentId()) && allowed.contains(refund.getStatus()))
             .map(HolidaysOrderRefund::getAmount).filter(java.util.Objects::nonNull)
             .reduce(BigDecimal.ZERO, BigDecimal::add);
     }

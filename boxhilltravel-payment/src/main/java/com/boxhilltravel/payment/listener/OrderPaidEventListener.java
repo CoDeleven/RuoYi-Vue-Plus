@@ -64,7 +64,10 @@ public class OrderPaidEventListener {
             }
             html.append("</p>");
         }
-        html.append("<p><strong>Amount paid:</strong> ").append(order.getTotalAmount()).append(' ').append(order.getCurrency()).append("</p>");
+        // Shows what was actually collected just now, not the order total - on a deposit-plan
+        // booking this event fires when only the deposit has cleared (#136).
+        html.append("<p><strong>Amount paid:</strong> ").append(order.getPaidAmount()).append(' ').append(order.getCurrency())
+            .append(" of ").append(order.getTotalAmount()).append(' ').append(order.getCurrency()).append("</p>");
         String adminLink = teamNotificationService.adminUrl("boxhilltravel_manager/order");
         if (StringUtils.isNotBlank(adminLink)) {
             html.append("<p><a href=\"").append(adminLink).append("\">View in admin</a></p>");

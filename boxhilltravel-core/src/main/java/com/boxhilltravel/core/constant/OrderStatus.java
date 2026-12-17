@@ -15,7 +15,11 @@ public enum OrderStatus {
     CONFIRMED(2),
     COMPLETED(3),
     CANCELLED(4),
-    REFUNDED(5);
+    REFUNDED(5),
+    /** Deposit paid, balance still owed (#136). Sits between PENDING_PAYMENT and PAID in the
+     * booking flow; given a new code rather than renumbering, since 0-5 are already persisted
+     * and used by the website. */
+    DEPOSIT_PAID(6);
 
     private final int code;
 

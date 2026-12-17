@@ -44,6 +44,10 @@ public class CreateOrderBo extends CheckoutQuoteBo {
 
     private String remark;
 
+    /** FULL | DEPOSIT (#136); blank/null is treated as FULL. The server always re-checks that a
+     * requested DEPOSIT plan is actually eligible, ignoring what the client claims. */
+    private String paymentPlan;
+
     @Data
     public static class ContactBo implements Serializable {
 
