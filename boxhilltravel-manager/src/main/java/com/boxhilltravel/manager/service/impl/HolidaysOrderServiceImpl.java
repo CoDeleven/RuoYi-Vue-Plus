@@ -94,7 +94,13 @@ public class HolidaysOrderServiceImpl implements IHolidaysOrderService {
     @Override
     public PageResult<HolidaysOrderVo> queryPageList(HolidaysOrderBo bo, PageQuery pageQuery) {
         Page<HolidaysOrderVo> page = orderMapper.selectVoPage(pageQuery.build(), buildQueryWrapper(bo));
-        fillPassportCompleteness(page.getRecords());
+        try {
+            fillPassportCompleteness(page.getRecords());
+        } catch (Exception e) {
+            // The order list itself must still load even if this best-effort enrichment fails;
+            // staff can still see and action every order without the passport-complete flag.
+            log.error("Failed to compute passport completeness for the order list; continuing without it", e);
+        }
         return PageResult.build(page.getRecords(), page.getTotal());
     }
 
