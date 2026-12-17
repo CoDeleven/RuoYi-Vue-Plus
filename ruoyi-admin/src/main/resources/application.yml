@@ -236,6 +236,9 @@ boxhilltravel:
   deposit:
     per-person-amount: ${DEPOSIT_PER_PERSON_AMOUNT:500}
     balance-due-days-before-departure: ${DEPOSIT_BALANCE_DUE_DAYS:60}
+  tailor-made:
+    payment-deadline-days: ${TAILOR_MADE_PAYMENT_DEADLINE_DAYS:7}
+    proposal-valid-days: ${TAILOR_MADE_PROPOSAL_VALID_DAYS:14}
 
 --- # 分布式锁 lock4j 全局配置
 lock4j:

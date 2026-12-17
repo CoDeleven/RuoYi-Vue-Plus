@@ -93,6 +93,10 @@ public interface IHolidaysOrderService {
     /** Re-sends the balance-payment link for a deposit-plan order whose balance is still owed. */
     Boolean resendBalanceLink(Long id);
 
+    /** Creates or reuses a Stripe Checkout Session for an order on the customer's behalf, so
+     * staff can paste the link into WhatsApp/email (#142 1.6); optionally also emails it. */
+    com.boxhilltravel.payment.domain.vo.PaymentCheckoutVo createPaymentLink(Long id, boolean sendEmail);
+
     /** Emails customers on a deposit plan whose balance is due within {@code firstReminderDays},
      * {@code secondReminderDays}, or that reaches its due date today, at most once per reminder
      * stage (#136).

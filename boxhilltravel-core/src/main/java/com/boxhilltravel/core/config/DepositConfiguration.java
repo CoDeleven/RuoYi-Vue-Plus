@@ -4,6 +4,6 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Configuration;
 
 @Configuration
-@EnableConfigurationProperties(DepositProperties.class)
+@EnableConfigurationProperties({DepositProperties.class, TailorMadeProperties.class})
 public class DepositConfiguration {
 }

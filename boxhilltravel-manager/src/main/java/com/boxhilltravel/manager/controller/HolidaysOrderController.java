@@ -125,6 +125,16 @@ public class HolidaysOrderController extends BaseController {
         return toAjax(holidaysOrderService.resendBalanceLink(id));
     }
 
+    @SaCheckPermission("boxhilltravel_manager:order:paylink")
+    @Log(title = "Order payment link", businessType = BusinessType.INSERT)
+    @RepeatSubmit
+    @PostMapping("/{id}/payment-link")
+    public R<com.boxhilltravel.payment.domain.vo.PaymentCheckoutVo> paymentLink(
+        @NotNull(message = "{boxhilltravel.validation.orderId.required}") @PathVariable Long id,
+        @RequestParam(required = false, defaultValue = "false") boolean sendEmail) {
+        return R.ok(holidaysOrderService.createPaymentLink(id, sendEmail));
+    }
+
     @SaCheckPermission("boxhilltravel_manager:order:cancel")
     @Log(title = "Order cancel", businessType = BusinessType.UPDATE)
     @RepeatSubmit
