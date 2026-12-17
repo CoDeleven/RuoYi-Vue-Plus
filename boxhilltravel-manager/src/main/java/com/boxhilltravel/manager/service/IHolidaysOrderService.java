@@ -85,4 +85,20 @@ public interface IHolidaysOrderService {
      * @return how many orders were auto-locked */
     int autoLockOverdueTravelerDetails();
 
+    /** Re-sends the balance-payment link for a deposit-plan order whose balance is still owed. */
+    Boolean resendBalanceLink(Long id);
+
+    /** Emails customers on a deposit plan whose balance is due within {@code firstReminderDays},
+     * {@code secondReminderDays}, or that reaches its due date today, at most once per reminder
+     * stage (#136).
+     *
+     * @return how many reminder emails were sent */
+    int sendBalanceReminders(int firstReminderDays, int secondReminderDays);
+
+    /** Flags (never auto-cancels) any DEPOSIT_PAID order whose balance passed its due date
+     * unpaid, and notifies the team (#136).
+     *
+     * @return how many orders were newly flagged */
+    int flagOverdueBalances();
+
 }

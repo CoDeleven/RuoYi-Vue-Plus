@@ -233,6 +233,9 @@ boxhilltravel:
   auth:
     remember-me-timeout-seconds: ${AUTH_REMEMBER_ME_TIMEOUT_SECONDS:2592000}
     password-reset-token-minutes: ${AUTH_PASSWORD_RESET_TOKEN_MINUTES:30}
+  deposit:
+    per-person-amount: ${DEPOSIT_PER_PERSON_AMOUNT:500}
+    balance-due-days-before-departure: ${DEPOSIT_BALANCE_DUE_DAYS:60}
 
 --- # 分布式锁 lock4j 全局配置
 lock4j:

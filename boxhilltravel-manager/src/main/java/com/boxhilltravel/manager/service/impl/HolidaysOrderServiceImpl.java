@@ -342,9 +342,10 @@ public class HolidaysOrderServiceImpl implements IHolidaysOrderService {
     }
 
     /** Statuses whose traveller details can still be self-edited or need chasing up: pending,
-     * paid, confirmed. Cancelled/refunded/completed orders are left alone (#79). */
+     * deposit paid, paid, confirmed. Cancelled/refunded/completed orders are left alone (#79). */
     private static final List<Integer> TRAVELER_LOCK_ELIGIBLE_STATUSES =
-        List.of(OrderStatus.PENDING_PAYMENT.getCode(), OrderStatus.PAID.getCode(), OrderStatus.CONFIRMED.getCode());
+        List.of(OrderStatus.PENDING_PAYMENT.getCode(), OrderStatus.DEPOSIT_PAID.getCode(),
+            OrderStatus.PAID.getCode(), OrderStatus.CONFIRMED.getCode());
 
     @Override
     public int sendTravelerLockReminders(int firstReminderDays, int secondReminderDays) {
@@ -442,6 +443,124 @@ public class HolidaysOrderServiceImpl implements IHolidaysOrderService {
             + "It has been auto-locked; please check it for missing details.</p>"
             + "<p><a href=\"" + teamNotificationService.adminUrl("boxhilltravel_manager/order") + "\">View in admin</a></p>";
         teamNotificationService.notifyTeam(subject, html, order.getContactEmail());
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Boolean resendBalanceLink(Long id) {
+        HolidaysOrder order = orderMapper.selectById(id);
+        if (order == null) {
+            throw new ServiceException("Order not found");
+        }
+        if (!OrderStatus.DEPOSIT_PAID.is(order.getStatus())) {
+            throw new ServiceException("This order has no balance payment to send");
+        }
+        if (!sendBalanceEmail(order, "Your balance payment: " + order.getOrderNo())) {
+            throw new ServiceException("Unable to send the balance email");
+        }
+        return true;
+    }
+
+    private static final List<Integer> BALANCE_DUE_ELIGIBLE_STATUSES = List.of(OrderStatus.DEPOSIT_PAID.getCode());
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public int sendBalanceReminders(int firstReminderDays, int secondReminderDays) {
+        LocalDate today = LocalDate.now();
+        int sent = 0;
+        sent += sendBalanceRemindersDue(today.plusDays(firstReminderDays), HolidaysOrder::getBalanceReminder14SentAt,
+            HolidaysOrder::setBalanceReminder14SentAt);
+        sent += sendBalanceRemindersDue(today.plusDays(secondReminderDays), HolidaysOrder::getBalanceReminder3SentAt,
+            HolidaysOrder::setBalanceReminder3SentAt);
+        sent += sendBalanceRemindersDue(today, HolidaysOrder::getBalanceReminderDueSentAt,
+            HolidaysOrder::setBalanceReminderDueSentAt);
+        return sent;
+    }
+
+    private int sendBalanceRemindersDue(LocalDate notLaterThan, java.util.function.Function<HolidaysOrder, LocalDateTime> sentAtGetter,
+                                         java.util.function.BiConsumer<HolidaysOrder, LocalDateTime> sentAtSetter) {
+        List<HolidaysOrder> due = orderMapper.selectList(Wrappers.lambdaQuery(HolidaysOrder.class)
+            .in(HolidaysOrder::getStatus, BALANCE_DUE_ELIGIBLE_STATUSES)
+            .isNotNull(HolidaysOrder::getBalanceDueDate)
+            .le(HolidaysOrder::getBalanceDueDate, notLaterThan)
+            .last("limit 500"));
+        int sent = 0;
+        for (HolidaysOrder order : due) {
+            if (sentAtGetter.apply(order) != null) {
+                continue;
+            }
+            if (sendBalanceEmail(order, "Your balance is due: " + order.getOrderNo())) {
+                LocalDateTime now = LocalDateTime.now();
+                HolidaysOrder update = new HolidaysOrder();
+                update.setId(order.getId());
+                sentAtSetter.accept(update, now);
+                orderMapper.updateById(update);
+                sent++;
+            }
+        }
+        return sent;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public int flagOverdueBalances() {
+        List<HolidaysOrder> overdue = orderMapper.selectList(Wrappers.lambdaQuery(HolidaysOrder.class)
+            .in(HolidaysOrder::getStatus, BALANCE_DUE_ELIGIBLE_STATUSES)
+            .isNotNull(HolidaysOrder::getBalanceDueDate)
+            .lt(HolidaysOrder::getBalanceDueDate, LocalDate.now())
+            .isNull(HolidaysOrder::getBalanceOverdueNotifiedAt)
+            .last("limit 500"));
+        int flagged = 0;
+        for (HolidaysOrder order : overdue) {
+            int updated = orderMapper.update(null, Wrappers.lambdaUpdate(HolidaysOrder.class)
+                .eq(HolidaysOrder::getId, order.getId())
+                .isNull(HolidaysOrder::getBalanceOverdueNotifiedAt)
+                .set(HolidaysOrder::getBalanceOverdueNotifiedAt, LocalDateTime.now()));
+            if (updated == 0) {
+                continue;
+            }
+            flagged++;
+            eventRecorder.record(order.getId(), null, null, "BALANCE_OVERDUE",
+                "Balance payment passed its due date unpaid; staff notified. The order was not cancelled automatically.", null);
+            notifyTeamOfOverdueBalance(order);
+        }
+        return flagged;
+    }
+
+    private void notifyTeamOfOverdueBalance(HolidaysOrder order) {
+        String subject = "Balance overdue: " + order.getOrderNo();
+        String html = "<p>Order <strong>" + HtmlUtils.htmlEscape(order.getOrderNo())
+            + "</strong>'s balance of " + order.getBalanceAmount() + " " + HtmlUtils.htmlEscape(order.getCurrency())
+            + " was due on " + order.getBalanceDueDate() + " and has not been paid. The booking has <strong>not</strong>"
+            + " been cancelled automatically; please follow up per the cancellation terms.</p>"
+            + "<p><a href=\"" + teamNotificationService.adminUrl("boxhilltravel_manager/order") + "\">View in admin</a></p>";
+        teamNotificationService.notifyTeam(subject, html, order.getContactEmail());
+    }
+
+    private boolean sendBalanceEmail(HolidaysOrder order, String subject) {
+        if (!Boolean.TRUE.equals(mailProperties.getEnabled()) || StringUtils.isBlank(order.getContactEmail())) {
+            return false;
+        }
+        try {
+            String link = StringUtils.appendIfMissing(notifyProperties.getSiteUrl(), "/") + "account/orders/" + order.getId();
+            StringBuilder html = new StringBuilder();
+            html.append("<p>Hi ").append(HtmlUtils.htmlEscape(StringUtils.defaultIfBlank(order.getContactName(), "there"))).append(",</p>");
+            html.append("<p>The balance for booking <strong>").append(HtmlUtils.htmlEscape(order.getOrderNo()))
+                .append("</strong> is <strong>").append(order.getBalanceAmount()).append(' ').append(HtmlUtils.htmlEscape(order.getCurrency()))
+                .append("</strong>, due by <strong>").append(order.getBalanceDueDate()).append("</strong>.</p>");
+            html.append("<p>No automatic charge will be made - please pay it yourself from My bookings.</p>");
+            html.append("<p><a href=\"").append(link).append("\">Pay your balance</a></p>");
+            html.append("<p>Best regards,<br>BoxHillTravel Team</p>");
+            MailBuilder.of()
+                .to(order.getContactEmail())
+                .subject(subject)
+                .html(html.toString())
+                .send();
+            return true;
+        } catch (Exception ex) {
+            log.warn("Failed to send balance-payment email, orderId={}", order.getId(), ex);
+            return false;
+        }
     }
 
     @Override

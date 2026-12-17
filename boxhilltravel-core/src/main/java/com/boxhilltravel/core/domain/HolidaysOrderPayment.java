@@ -31,6 +31,9 @@ public class HolidaysOrderPayment extends BaseEntity {
 
     private String paymentMethod;
 
+    /** FULL | DEPOSIT | BALANCE, see {@code PaymentType} (#136). */
+    private String paymentType;
+
     private BigDecimal amount;
 
     private String currency;

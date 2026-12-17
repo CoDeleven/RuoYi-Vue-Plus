@@ -62,6 +62,7 @@ class StripeExpirationRegressionTest {
         HolidaysOrderPayment payment = new HolidaysOrderPayment();
         payment.setId(201L);
         payment.setOrderId(order.getId());
+        payment.setAmount(new BigDecimal("100.00"));
         payment.setStripeCheckoutSessionId("cs_test_expiration");
         when(orders.selectById(order.getId())).thenReturn(order);
         when(orders.selectByIdForUpdate(order.getId())).thenReturn(order);

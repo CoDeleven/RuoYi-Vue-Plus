@@ -1,6 +1,7 @@
 package com.boxhilltravel.payment.service;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.boxhilltravel.core.constant.PaymentType;
 import com.boxhilltravel.core.domain.HolidaysOrder;
 import com.boxhilltravel.core.domain.HolidaysOrderPayment;
 import com.boxhilltravel.core.domain.StripeWebhookEvent;
@@ -202,7 +203,7 @@ public class StripeWebhookService {
         }
         if (!"paid".equals(string(object.get("payment_status")))) {
             // Checkout can complete before an asynchronous payment method collects funds.
-            if (Integer.valueOf(0).equals(order.getStatus()) && payment.getPaidTime() == null) {
+            if (payment.getPaidTime() == null) {
                 paymentMapper.update(null, Wrappers.lambdaUpdate(HolidaysOrderPayment.class)
                     .set(HolidaysOrderPayment::getStatus, PaymentStatus.PROCESSING)
                     .eq(HolidaysOrderPayment::getId, payment.getId())
@@ -213,17 +214,37 @@ public class StripeWebhookService {
         String currency = MoneyMinorUnitConverter.normalizeCurrency(String.valueOf(object.get("currency")));
         String orderCurrency = currencyResolver.resolve(order.getCurrency());
         long amountMinor = number(object.get("amount_total"));
-        long expectedMinor = MoneyMinorUnitConverter.toMinor(order.getTotalAmount(), orderCurrency);
+        // Compared against what this specific payment row is for (the deposit, the balance, or
+        // the full amount), not always the order total (#136).
+        long expectedMinor = MoneyMinorUnitConverter.toMinor(payment.getAmount(), orderCurrency);
         if (amountMinor != expectedMinor || !currency.equalsIgnoreCase(orderCurrency)) {
             throw new ServiceException("Stripe payment amount or currency does not match order");
         }
         String paymentIntent = string(object.get("payment_intent"));
         if (StringUtils.isBlank(paymentIntent)) throw new ServiceException("Stripe payment intent is missing");
         if (Integer.valueOf(5).equals(order.getStatus())) return null;
-        if (order.getPaidAmount() != null && order.getPaidAmount().signum() > 0) {
-            // Duplicate or out-of-order success events must not reset refund/payment state.
+        if (PaymentStatus.PAID.equals(payment.getStatus()) || payment.getPaidTime() != null) {
+            // Duplicate or out-of-order success event for a payment already recorded as paid.
             return Integer.valueOf(4).equals(order.getStatus()) ? refundService.enqueueLatePaymentRefund(orderId) : null;
         }
+        if (PaymentType.BALANCE.equals(payment.getPaymentType())) {
+            // The balance has no hold/deadline: it only ever moves a DEPOSIT_PAID order to PAID.
+            if (!Integer.valueOf(6).equals(order.getStatus())) return null;
+            orderMapper.update(null, Wrappers.lambdaUpdate(HolidaysOrder.class)
+                .set(HolidaysOrder::getStatus, 1)
+                .set(HolidaysOrder::getPaidAmount, order.getTotalAmount())
+                .eq(HolidaysOrder::getId, orderId)
+                .eq(HolidaysOrder::getStatus, 6));
+            paymentMapper.update(null, Wrappers.lambdaUpdate(HolidaysOrderPayment.class)
+                .set(HolidaysOrderPayment::getStatus, PaymentStatus.PAID)
+                .set(HolidaysOrderPayment::getStripeCheckoutSessionId, string(object.get("id")))
+                .set(HolidaysOrderPayment::getStripePaymentIntentId, paymentIntent)
+                .set(HolidaysOrderPayment::getPaidTime, LocalDateTime.now(stripeClock))
+                .eq(HolidaysOrderPayment::getId, payment.getId()));
+            return null;
+        }
+        // Deposit or full payment: the order's initial payment, which holds its seats against a
+        // deadline until it clears.
         if (!Integer.valueOf(0).equals(order.getStatus()) && !Integer.valueOf(4).equals(order.getStatus())) return null;
         if (order.getPaymentDeadline() == null && order.getCreateTime() != null) {
             order.setPaymentDeadline(order.getCreateTime().plusMinutes(properties.getPaymentExpireMinutes()));
@@ -245,9 +266,10 @@ public class StripeWebhookService {
                 late = false;
             }
         }
+        int targetStatus = PaymentType.DEPOSIT.equals(payment.getPaymentType()) ? 6 : 1;
         int updated = orderMapper.update(null, Wrappers.lambdaUpdate(HolidaysOrder.class)
-            .set(!late, HolidaysOrder::getStatus, 1)
-            .set(HolidaysOrder::getPaidAmount, order.getTotalAmount())
+            .set(!late, HolidaysOrder::getStatus, targetStatus)
+            .set(HolidaysOrder::getPaidAmount, payment.getAmount())
             .eq(HolidaysOrder::getId, orderId)
             .in(HolidaysOrder::getStatus, 0, 4));
         paymentMapper.update(null, Wrappers.lambdaUpdate(HolidaysOrderPayment.class)

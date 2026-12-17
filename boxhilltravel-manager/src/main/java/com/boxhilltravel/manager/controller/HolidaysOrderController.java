@@ -112,6 +112,14 @@ public class HolidaysOrderController extends BaseController {
         return toAjax(holidaysOrderService.resendConfirmation(id));
     }
 
+    @SaCheckPermission("boxhilltravel_manager:order:confirm")
+    @Log(title = "Balance link resend", businessType = BusinessType.UPDATE)
+    @RepeatSubmit
+    @PostMapping("/{id}/resendBalanceLink")
+    public R<Void> resendBalanceLink(@NotNull(message = "{boxhilltravel.validation.orderId.required}") @PathVariable Long id) {
+        return toAjax(holidaysOrderService.resendBalanceLink(id));
+    }
+
     @SaCheckPermission("boxhilltravel_manager:order:cancel")
     @Log(title = "Order cancel", businessType = BusinessType.UPDATE)
     @RepeatSubmit
@@ -173,7 +181,7 @@ public class HolidaysOrderController extends BaseController {
     @Log(title = "Order refund", businessType = BusinessType.UPDATE)
     @RepeatSubmit
     @PostMapping("/{id}/refund")
-    public R<RefundVo> refund(@NotNull(message = "{boxhilltravel.validation.orderId.required}") @PathVariable Long id,
+    public R<java.util.List<RefundVo>> refund(@NotNull(message = "{boxhilltravel.validation.orderId.required}") @PathVariable Long id,
                               @Valid @RequestBody RefundOrderBo bo) {
         return R.ok(stripeRefundService.refund(id, bo));
     }

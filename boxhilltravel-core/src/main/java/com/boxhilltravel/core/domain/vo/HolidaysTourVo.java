@@ -191,6 +191,9 @@ public class HolidaysTourVo implements Serializable {
      * bookings for it are charged under; null means the current standard policy (#33). */
     private String cancellationPolicyCode;
 
+    /** Deposit per traveller for this tour; null means the configured global default (#136). */
+    private BigDecimal depositPerPerson;
+
 }
 
 

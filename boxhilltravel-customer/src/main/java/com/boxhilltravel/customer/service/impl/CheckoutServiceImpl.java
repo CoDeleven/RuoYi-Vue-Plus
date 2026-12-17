@@ -1,6 +1,7 @@
 package com.boxhilltravel.customer.service.impl;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.boxhilltravel.core.config.DepositProperties;
 import com.boxhilltravel.core.domain.HolidaysDeparture;
 import com.boxhilltravel.core.domain.HolidaysTour;
 import com.boxhilltravel.core.domain.HolidaysTourItinerary;
@@ -49,6 +50,7 @@ public class CheckoutServiceImpl implements ICheckoutService {
     private final HolidaysDepartureMapper departureMapper;
     private final HolidaysTourItineraryMapper itineraryMapper;
     private final HolidaysTourItineraryActivityMapper activityMapper;
+    private final DepositProperties depositProperties;
 
     @Override
     public CheckoutBootstrapVo bootstrap(Long tourId, Long departureId, Integer travelerCount) {
@@ -95,6 +97,16 @@ public class CheckoutServiceImpl implements ICheckoutService {
         vo.setTaxesIncluded(true);
         vo.setLineItems(context.lineItems());
         vo.setCancellationPolicyCode(com.boxhilltravel.core.domain.cancellation.CancellationPolicy.forTour(context.tour().getCancellationPolicyCode()).code());
+        BigDecimal depositPerPerson = context.tour().getDepositPerPerson() != null
+            ? context.tour().getDepositPerPerson() : depositProperties.getPerPersonAmount();
+        com.boxhilltravel.core.util.DepositCalculator.Result deposit = com.boxhilltravel.core.util.DepositCalculator.calculate(
+            context.travelerCount(), context.totalAmount(), depositPerPerson,
+            context.departure().getDepartureDate(), LocalDate.now(), depositProperties.getBalanceDueDaysBeforeDeparture());
+        vo.setDepositEligible(deposit.eligible());
+        vo.setDepositPerPersonAmount(deposit.depositPerPersonAmount());
+        vo.setDepositAmount(deposit.depositAmount());
+        vo.setBalanceAmount(deposit.balanceAmount());
+        vo.setBalanceDueDate(deposit.balanceDueDate());
         return vo;
     }
 

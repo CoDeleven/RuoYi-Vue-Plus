@@ -194,7 +194,8 @@ class RoomPricingTest {
         when(tourMapper.selectById(1L)).thenReturn(tour);
         when(departureMapper.selectById(10L)).thenReturn(departure);
         return new CheckoutServiceImpl(mock(IHolidaysTourCustomerService.class), tourMapper, departureMapper,
-            mock(HolidaysTourItineraryMapper.class), mock(HolidaysTourItineraryActivityMapper.class));
+            mock(HolidaysTourItineraryMapper.class), mock(HolidaysTourItineraryActivityMapper.class),
+            new com.boxhilltravel.core.config.DepositProperties());
     }
 
 }
