@@ -58,6 +58,22 @@ public enum CancellationPolicy {
         return STD_2025_12_05;
     }
 
+    /** Resolves a tour's own cancellation-policy override (#33), defaulting to the current
+     * standard policy - not the oldest table - when the tour has none set or an unrecognised
+     * code. Unlike {@link #fromCode}, which assumes a missing code means an old order, a tour
+     * with no override should show and charge the current policy, not a legacy one. */
+    public static CancellationPolicy forTour(String tourPolicyCode) {
+        if (tourPolicyCode == null || tourPolicyCode.isBlank()) {
+            return current();
+        }
+        for (CancellationPolicy policy : values()) {
+            if (policy.code.equals(tourPolicyCode)) {
+                return policy;
+            }
+        }
+        return current();
+    }
+
     /** Charge percentage (0-100) for the given whole days before departure. Negative days
      * (the request arrived on or after the departure date) are treated as the 0-day band. */
     public int percentFor(long daysBeforeDeparture) {

@@ -94,6 +94,7 @@ public class CheckoutServiceImpl implements ICheckoutService {
         vo.setTotalAmount(context.totalAmount());
         vo.setTaxesIncluded(true);
         vo.setLineItems(context.lineItems());
+        vo.setCancellationPolicyCode(com.boxhilltravel.core.domain.cancellation.CancellationPolicy.forTour(context.tour().getCancellationPolicyCode()).code());
         return vo;
     }
 

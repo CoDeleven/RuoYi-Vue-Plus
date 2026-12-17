@@ -50,4 +50,7 @@ public class CheckoutQuoteVo implements Serializable {
 
     private List<QuoteLineItemVo> lineItems;
 
+    /** The cancellation policy this booking would be charged under, e.g. "STD-2026-12-10" (#33). */
+    private String cancellationPolicyCode;
+
 }

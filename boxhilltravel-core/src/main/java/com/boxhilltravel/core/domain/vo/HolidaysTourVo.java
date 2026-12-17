@@ -187,6 +187,9 @@ public class HolidaysTourVo implements Serializable {
      */
     private LocalDateTime deletedAt;
 
+    /** Which cancellation policy's text/table this tour's page should show, and which one new
+     * bookings for it are charged under; null means the current standard policy (#33). */
+    private String cancellationPolicyCode;
 
 }
 
