@@ -44,6 +44,7 @@ public class StripePaymentService {
     private static final Integer ORDER_STATUS_PENDING_PAYMENT = 0;
     private static final Integer ORDER_STATUS_PAID = 1;
     private static final Integer ORDER_STATUS_CANCELLED = 4;
+    private static final Integer ORDER_STATUS_REFUNDED = 5;
     /** Deposit paid, balance still owed (#136). */
     private static final Integer ORDER_STATUS_DEPOSIT_PAID = 6;
 
@@ -77,11 +78,12 @@ public class StripePaymentService {
             throw new ServiceException("Order not found");
         }
         validatePayable(order);
-        // The initial payment (deposit or full) holds this order's seats against a deadline; the
-        // later balance payment on a deposit-plan order does not - the booking is already
-        // committed, so there is nothing left to protect with a hold (#136).
-        boolean isInitialPayment = !ORDER_STATUS_DEPOSIT_PAID.equals(order.getStatus());
         HolidaysOrderPayment payment = getOrCreateCurrentPayment(order);
+        // Only the order's original (deposit or full) payment holds its seats against a deadline;
+        // a later balance payment (#136) or a free-booking-change amendment payment (#137) never
+        // does - the booking is already committed, so there is nothing left to protect with a hold.
+        boolean isInitialPayment = !ORDER_STATUS_DEPOSIT_PAID.equals(order.getStatus())
+            && !PaymentType.AMENDMENT.equals(payment.getPaymentType());
         LocalDateTime now = LocalDateTime.now(stripeClock);
         if (isInitialPayment && order.getPaymentDeadline() == null && payment.getCheckoutExpiresAt() != null) {
             order.setPaymentDeadline(payment.getCheckoutExpiresAt());
@@ -159,6 +161,8 @@ public class StripePaymentService {
             addLineItem(builder, "Deposit - " + order.getTourName(), payment.getAmount(), currency);
         } else if (PaymentType.BALANCE.equals(payment.getPaymentType())) {
             addLineItem(builder, "Balance - " + order.getTourName(), payment.getAmount(), currency);
+        } else if (PaymentType.AMENDMENT.equals(payment.getPaymentType())) {
+            addLineItem(builder, "Booking change - " + order.getTourName(), payment.getAmount(), currency);
         } else {
             addLineItem(builder, order.getTourName(), order.getTourAmount(), currency);
             addLineItem(builder, singleSupplementLineName(order), order.getSingleSupplementAmount(), currency);
@@ -347,6 +351,15 @@ public class StripePaymentService {
     }
 
     private void validatePayable(HolidaysOrder order) {
+        if (ORDER_STATUS_CANCELLED.equals(order.getStatus()) || ORDER_STATUS_REFUNDED.equals(order.getStatus())) {
+            throw new ServiceException("This order cannot be paid");
+        }
+        if (hasPendingAmendment(order.getId())) {
+            // A free-booking-change amendment (#137) is payable whatever the order's own status
+            // is (it's already paid/confirmed) - only a cancelled/refunded order, excluded above,
+            // has nothing left to collect.
+            return;
+        }
         if (ORDER_STATUS_DEPOSIT_PAID.equals(order.getStatus())) {
             // No hold, no deadline: the balance can be paid at any time before departure.
             return;
@@ -362,12 +375,29 @@ public class StripePaymentService {
         }
     }
 
+    private boolean hasPendingAmendment(Long orderId) {
+        return paymentMapper.exists(Wrappers.lambdaQuery(HolidaysOrderPayment.class)
+            .eq(HolidaysOrderPayment::getOrderId, orderId)
+            .eq(HolidaysOrderPayment::getPaymentType, PaymentType.AMENDMENT)
+            .eq(HolidaysOrderPayment::getStatus, PaymentStatus.PENDING));
+    }
+
     /**
-     * Returns the payment that's currently due: the order's original (deposit or full) payment
-     * while pending, or its balance payment once the deposit has been paid - creating that
-     * balance row the first time it's needed (#136).
+     * Returns the payment that's currently due: a pending free-booking-change amendment (#137)
+     * first if there is one, else the order's original (deposit or full) payment while pending,
+     * or its balance payment once the deposit has been paid - creating that balance row the first
+     * time it's needed (#136).
      */
     private HolidaysOrderPayment getOrCreateCurrentPayment(HolidaysOrder order) {
+        HolidaysOrderPayment pendingAmendment = paymentMapper.selectOne(Wrappers.lambdaQuery(HolidaysOrderPayment.class)
+            .eq(HolidaysOrderPayment::getOrderId, order.getId())
+            .eq(HolidaysOrderPayment::getPaymentType, PaymentType.AMENDMENT)
+            .eq(HolidaysOrderPayment::getStatus, PaymentStatus.PENDING)
+            .orderByDesc(HolidaysOrderPayment::getId)
+            .last("limit 1"));
+        if (pendingAmendment != null) {
+            return pendingAmendment;
+        }
         if (!ORDER_STATUS_DEPOSIT_PAID.equals(order.getStatus())) {
             return getPayment(order.getId());
         }
@@ -432,8 +462,11 @@ public class StripePaymentService {
         vo.setCurrency(currencyResolver.resolve(order.getCurrency()));
         vo.setAmount(payment.getAmount());
         vo.setPaymentStatus(payment.getStatus());
-        vo.setExpiresAt(ORDER_STATUS_DEPOSIT_PAID.equals(order.getStatus()) ? payment.getCheckoutExpiresAt()
-            : (order.getPaymentDeadline() != null ? order.getPaymentDeadline() : payment.getCheckoutExpiresAt()));
+        // Only the original (deposit or full) payment has a seat-hold deadline on the order
+        // itself; a balance payment (DEPOSIT_PAID status) or an amendment payment's own checkout
+        // expiry is the only one that means anything for it.
+        boolean usesOrderDeadline = !ORDER_STATUS_DEPOSIT_PAID.equals(order.getStatus()) && !PaymentType.AMENDMENT.equals(payment.getPaymentType());
+        vo.setExpiresAt(usesOrderDeadline && order.getPaymentDeadline() != null ? order.getPaymentDeadline() : payment.getCheckoutExpiresAt());
         return vo;
     }
 

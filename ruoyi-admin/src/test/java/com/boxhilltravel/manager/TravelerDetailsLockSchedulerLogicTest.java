@@ -5,12 +5,14 @@ import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import com.boxhilltravel.core.config.NotifyProperties;
 import com.boxhilltravel.core.constant.TravelerDetailsStatus;
 import com.boxhilltravel.core.domain.HolidaysOrder;
+import com.boxhilltravel.core.mapper.HolidaysDepartureMapper;
 import com.boxhilltravel.core.mapper.HolidaysOrderEventMapper;
 import com.boxhilltravel.core.mapper.HolidaysOrderExtraMapper;
 import com.boxhilltravel.core.mapper.HolidaysOrderMapper;
 import com.boxhilltravel.core.mapper.HolidaysOrderPaymentMapper;
 import com.boxhilltravel.core.mapper.HolidaysOrderRefundMapper;
 import com.boxhilltravel.core.mapper.HolidaysOrderTravelerMapper;
+import com.boxhilltravel.core.mapper.HolidaysTourMapper;
 import com.boxhilltravel.core.service.OrderEventRecorder;
 import com.boxhilltravel.core.service.TeamNotificationService;
 import com.boxhilltravel.manager.service.impl.HolidaysOrderServiceImpl;
@@ -60,6 +62,10 @@ class TravelerDetailsLockSchedulerLogicTest {
     @Mock
     private HolidaysOrderEventMapper eventMapper;
     @Mock
+    private HolidaysDepartureMapper departureMapper;
+    @Mock
+    private HolidaysTourMapper tourMapper;
+    @Mock
     private OrderEventRecorder eventRecorder;
     @Mock
     private StripePaymentService stripePaymentService;
@@ -79,7 +85,7 @@ class TravelerDetailsLockSchedulerLogicTest {
         MybatisConfiguration configuration = new MybatisConfiguration();
         TableInfoHelper.initTableInfo(new MapperBuilderAssistant(configuration, "test"), HolidaysOrder.class);
         service = new HolidaysOrderServiceImpl(orderMapper, travelerMapper, extraMapper, paymentMapper, refundMapper,
-            eventMapper, eventRecorder, stripePaymentService, stripeRefundService, notifyProperties, mailProperties, teamNotificationService);
+            eventMapper, departureMapper, tourMapper, eventRecorder, stripePaymentService, stripeRefundService, notifyProperties, mailProperties, teamNotificationService);
         lenient().when(mailProperties.getEnabled()).thenReturn(true);
         lenient().when(notifyProperties.getSiteUrl()).thenReturn("https://boxhilltravel.com");
     }

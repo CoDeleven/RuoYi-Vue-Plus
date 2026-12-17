@@ -10,6 +10,7 @@ import com.boxhilltravel.core.mapper.HolidaysDepartureMapper;
 import com.boxhilltravel.core.mapper.HolidaysTourItineraryActivityMapper;
 import com.boxhilltravel.core.mapper.HolidaysTourItineraryMapper;
 import com.boxhilltravel.core.mapper.HolidaysTourMapper;
+import com.boxhilltravel.core.util.RoomPricing;
 import com.boxhilltravel.customer.domain.bo.CheckoutQuoteBo;
 import com.boxhilltravel.customer.domain.vo.CheckoutBootstrapVo;
 import com.boxhilltravel.customer.domain.vo.CheckoutQuoteVo;

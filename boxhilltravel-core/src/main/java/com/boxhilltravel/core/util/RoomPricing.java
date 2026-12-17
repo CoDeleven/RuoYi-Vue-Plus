@@ -1,4 +1,4 @@
-package com.boxhilltravel.customer.service.impl;
+package com.boxhilltravel.core.util;
 
 import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.StringUtils;

@@ -8,6 +8,7 @@ import com.boxhilltravel.core.domain.HolidaysOrder;
 import com.boxhilltravel.core.domain.HolidaysOrderPayment;
 import com.boxhilltravel.core.mapper.HolidaysOrderMapper;
 import com.boxhilltravel.core.mapper.HolidaysOrderPaymentMapper;
+import com.boxhilltravel.core.service.OrderEventRecorder;
 import com.boxhilltravel.payment.config.StripeProperties;
 import com.boxhilltravel.payment.service.StripeCurrencyResolver;
 import com.boxhilltravel.payment.service.StripePaymentService;
@@ -76,7 +77,8 @@ class StripeExpirationRegressionTest {
         paymentService = mock(StripePaymentService.class);
         service = new StripeWebhookService(new StripeProperties(), null, paymentService,
             currencies, mock(StripeRefundService.class), null, orders, payments,
-            mock(ApplicationEventPublisher.class), Clock.systemDefaultZone(), mock(com.boxhilltravel.core.service.TeamNotificationService.class));
+            mock(ApplicationEventPublisher.class), Clock.systemDefaultZone(), mock(com.boxhilltravel.core.service.TeamNotificationService.class),
+            mock(OrderEventRecorder.class));
     }
 
     @Test

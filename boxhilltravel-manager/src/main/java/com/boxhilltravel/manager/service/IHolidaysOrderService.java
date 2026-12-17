@@ -5,7 +5,12 @@ import com.boxhilltravel.core.domain.bo.HolidaysOrderBo;
 import com.boxhilltravel.core.domain.vo.CancellationQuoteVo;
 import com.boxhilltravel.core.domain.vo.HolidaysOrderEventVo;
 import com.boxhilltravel.core.domain.vo.HolidaysOrderVo;
+import com.boxhilltravel.manager.domain.bo.AddTravelerBo;
+import com.boxhilltravel.manager.domain.bo.AdjustDatesBo;
+import com.boxhilltravel.manager.domain.bo.ChangeDepartureBo;
 import com.boxhilltravel.manager.domain.bo.OrderCancelBo;
+import com.boxhilltravel.manager.domain.bo.RemoveTravelerBo;
+import com.boxhilltravel.manager.domain.bo.RoomArrangementBo;
 import com.boxhilltravel.manager.domain.bo.StaffTravelerEditBo;
 import com.boxhilltravel.manager.domain.excel.HolidaysOrderExportVo;
 import org.dromara.common.core.domain.PageResult;
@@ -100,5 +105,29 @@ public interface IHolidaysOrderService {
      *
      * @return how many orders were newly flagged */
     int flagOverdueBalances();
+
+    /** Staff-only, free replacement of a traveller with a different person, logged distinctly
+     * from an ordinary detail edit (#137 item 2). */
+    Boolean replaceTraveler(Long id, Long travelerId, StaffTravelerEditBo bo);
+
+    /** Moves the order to a different departure of the same tour: checks seats, moves the
+     * reservation, and recomputes the price difference (free change, #137 item 3). */
+    Boolean changeDeparture(Long id, ChangeDepartureBo bo);
+
+    /** Adds a traveller to the order: checks seats, recomputes the price difference (free
+     * change, #137 item 4). */
+    Boolean addTraveler(Long id, AddTravelerBo bo);
+
+    /** Removes a traveller from the order. This is a cancellation of that traveller's place, not
+     * a free change, so the refund follows the existing cancellation policy (#137 item 4). */
+    Boolean removeTraveler(Long id, Long travelerId, RemoveTravelerBo bo);
+
+    /** Changes the order's single-room count and recomputes the supplement difference (free
+     * change, #137 item 5). */
+    Boolean changeRoomArrangement(Long id, RoomArrangementBo bo);
+
+    /** Adjusts the order's departure/return dates without changing departure or tour - no seat or
+     * price impact (free change, #137 item 6). */
+    Boolean adjustDates(Long id, AdjustDatesBo bo);
 
 }

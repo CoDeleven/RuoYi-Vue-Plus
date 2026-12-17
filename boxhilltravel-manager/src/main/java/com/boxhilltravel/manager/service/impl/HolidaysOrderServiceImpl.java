@@ -6,12 +6,16 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.boxhilltravel.core.config.NotifyProperties;
 import com.boxhilltravel.core.constant.OrderStatus;
+import com.boxhilltravel.core.constant.PaymentType;
 import com.boxhilltravel.core.constant.TravelerDetailsStatus;
+import com.boxhilltravel.core.util.RoomPricing;
 import com.boxhilltravel.core.util.TravelerDetailsChecker;
+import com.boxhilltravel.core.domain.HolidaysDeparture;
 import com.boxhilltravel.core.domain.HolidaysOrder;
 import com.boxhilltravel.core.domain.HolidaysOrderExtra;
 import com.boxhilltravel.core.domain.HolidaysOrderPayment;
 import com.boxhilltravel.core.domain.HolidaysOrderTraveler;
+import com.boxhilltravel.core.domain.HolidaysTour;
 import com.boxhilltravel.core.domain.bo.CancellationQuoteBo;
 import com.boxhilltravel.core.domain.bo.HolidaysOrderBo;
 import com.boxhilltravel.core.domain.vo.CancellationQuoteVo;
@@ -21,10 +25,17 @@ import com.boxhilltravel.core.domain.vo.HolidaysOrderPaymentVo;
 import com.boxhilltravel.core.domain.vo.HolidaysOrderRefundVo;
 import com.boxhilltravel.core.domain.vo.HolidaysOrderTravelerVo;
 import com.boxhilltravel.core.domain.vo.HolidaysOrderVo;
+import com.boxhilltravel.core.mapper.HolidaysDepartureMapper;
 import com.boxhilltravel.core.mapper.HolidaysOrderEventMapper;
+import com.boxhilltravel.core.mapper.HolidaysTourMapper;
 import com.boxhilltravel.core.service.OrderEventRecorder;
 import com.boxhilltravel.core.util.CancellationChargeCalculator;
+import com.boxhilltravel.manager.domain.bo.AddTravelerBo;
+import com.boxhilltravel.manager.domain.bo.AdjustDatesBo;
+import com.boxhilltravel.manager.domain.bo.ChangeDepartureBo;
 import com.boxhilltravel.manager.domain.bo.OrderCancelBo;
+import com.boxhilltravel.manager.domain.bo.RemoveTravelerBo;
+import com.boxhilltravel.manager.domain.bo.RoomArrangementBo;
 import com.boxhilltravel.manager.domain.bo.StaffTravelerEditBo;
 import com.boxhilltravel.manager.domain.excel.HolidaysOrderExportVo;
 import com.boxhilltravel.core.mapper.HolidaysOrderExtraMapper;
@@ -84,6 +95,8 @@ public class HolidaysOrderServiceImpl implements IHolidaysOrderService {
     private final HolidaysOrderPaymentMapper paymentMapper;
     private final HolidaysOrderRefundMapper refundMapper;
     private final HolidaysOrderEventMapper eventMapper;
+    private final HolidaysDepartureMapper departureMapper;
+    private final HolidaysTourMapper tourMapper;
     private final OrderEventRecorder eventRecorder;
     private final StripePaymentService stripePaymentService;
     private final StripeRefundService stripeRefundService;
@@ -596,6 +609,376 @@ public class HolidaysOrderServiceImpl implements IHolidaysOrderService {
         eventRecorder.record(id, null, null, "TRAVELER_EDITED",
             "Traveller #" + traveler.getTravelerNo() + " details updated by staff", LoginHelper.getUserId());
         return true;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Boolean replaceTraveler(Long id, Long travelerId, StaffTravelerEditBo bo) {
+        HolidaysOrder order = orderMapper.selectById(id);
+        if (order == null) {
+            throw new ServiceException("Order not found");
+        }
+        requireAmendable(order);
+        HolidaysOrderTraveler traveler = travelerMapper.selectById(travelerId);
+        if (traveler == null || !traveler.getOrderId().equals(id)) {
+            throw new ServiceException("Traveller not found on this order");
+        }
+        String oldName = travelerFullName(traveler);
+        traveler.setPrimaryTraveler(bo.getPrimaryTraveler());
+        traveler.setTitle(bo.getTitle());
+        traveler.setFirstName(bo.getFirstName());
+        traveler.setMiddleName(bo.getMiddleName());
+        traveler.setLastName(bo.getLastName());
+        traveler.setNoMiddleName(bo.getNoMiddleName());
+        traveler.setDateOfBirth(bo.getDateOfBirth());
+        traveler.setEmail(bo.getEmail());
+        traveler.setPhone(bo.getPhone());
+        traveler.setPlaceOfBirth(bo.getPlaceOfBirth());
+        traveler.setNationality(bo.getNationality());
+        traveler.setPassportNumber(bo.getPassportNumber());
+        traveler.setPassportExpiryDate(bo.getPassportExpiryDate());
+        traveler.setAddress(bo.getAddress());
+        traveler.setCity(bo.getCity());
+        traveler.setRegion(bo.getRegion());
+        traveler.setPostalCode(bo.getPostalCode());
+        traveler.setCountry(bo.getCountry());
+        travelerMapper.updateById(traveler);
+        String newName = travelerFullName(traveler);
+        // A replacement is free regardless of lock state (#79 only restricts customer self-edit),
+        // and logged distinctly from an ordinary detail edit so staff can see it happened (#137).
+        eventRecorder.record(id, null, null, "TRAVELER_REPLACED",
+            "Traveller #" + traveler.getTravelerNo() + " replaced: " + oldName + " -> " + newName + " (free, staff only)",
+            LoginHelper.getUserId());
+        sendAmendmentNotice(order, "a traveller on your booking was replaced", null);
+        return true;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Boolean changeDeparture(Long id, ChangeDepartureBo bo) {
+        HolidaysOrder order = orderMapper.selectByIdForUpdate(id);
+        if (order == null) {
+            throw new ServiceException("Order not found");
+        }
+        requireAmendable(order);
+        if (bo.getNewDepartureId().equals(order.getDepartureId())) {
+            throw new ServiceException("This order is already on that departure");
+        }
+        HolidaysDeparture newDeparture = departureMapper.selectById(bo.getNewDepartureId());
+        if (newDeparture == null || !newDeparture.getTourId().equals(order.getTourId())) {
+            throw new ServiceException("Departure not found for this tour");
+        }
+        if (!Integer.valueOf(1).equals(newDeparture.getStatus())) {
+            throw new ServiceException("That departure is not open for booking");
+        }
+        int travelerCount = order.getTravelerCount() == null ? 1 : order.getTravelerCount();
+
+        // Reserve on the new departure first: if there isn't room, nothing about the order changes.
+        HolidaysOrder reserveStub = new HolidaysOrder();
+        reserveStub.setDepartureId(bo.getNewDepartureId());
+        reserveStub.setTravelerCount(travelerCount);
+        if (!stripePaymentService.reserveSeatsIfAvailable(reserveStub)) {
+            throw new ServiceException("Not enough seats available on that departure");
+        }
+        HolidaysOrder releaseStub = new HolidaysOrder();
+        releaseStub.setDepartureId(order.getDepartureId());
+        releaseStub.setTravelerCount(travelerCount);
+        stripePaymentService.releaseSeats(releaseStub);
+
+        BigDecimal unitPrice = newDeparture.getSalePrice() != null ? newDeparture.getSalePrice() : newDeparture.getBasePrice();
+        HolidaysTour tour = tourMapper.selectById(order.getTourId());
+        BigDecimal singleSupplement = tour == null ? order.getSingleSupplement() : tour.getSingleSupplement();
+        int singleRooms = order.getSingleRooms() == null ? 0 : order.getSingleRooms();
+        RoomPricing.Result pricing = RoomPricing.calculate(travelerCount, singleRooms,
+            unitPrice == null ? BigDecimal.ZERO : unitPrice, singleSupplement);
+        BigDecimal extrasAmount = order.getExtrasAmount() == null ? BigDecimal.ZERO : order.getExtrasAmount();
+        BigDecimal oldTotal = order.getTotalAmount() == null ? BigDecimal.ZERO : order.getTotalAmount();
+        BigDecimal newTotal = pricing.tourAmount().add(pricing.singleSupplementAmount()).add(extrasAmount);
+
+        Long oldDepartureId = order.getDepartureId();
+        LocalDate oldDepartureDate = order.getDepartureDate();
+        order.setDepartureId(bo.getNewDepartureId());
+        order.setDepartureDate(newDeparture.getDepartureDate());
+        order.setReturnDate(newDeparture.getReturnDate());
+        order.setUnitPrice(unitPrice);
+        order.setTourAmount(pricing.tourAmount());
+        order.setSingleSupplementAmount(pricing.singleSupplementAmount());
+        applyPriceDifference(order, oldTotal, newTotal, "DEPARTURE_CHANGED",
+            "Moved from departure #" + oldDepartureId + " (" + oldDepartureDate + ") to #" + bo.getNewDepartureId()
+                + " (" + newDeparture.getDepartureDate() + ")");
+        return true;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Boolean addTraveler(Long id, AddTravelerBo bo) {
+        HolidaysOrder order = orderMapper.selectByIdForUpdate(id);
+        if (order == null) {
+            throw new ServiceException("Order not found");
+        }
+        requireAmendable(order);
+        int currentCount = order.getTravelerCount() == null ? 0 : order.getTravelerCount();
+        int newCount = currentCount + 1;
+
+        HolidaysOrder reserveStub = new HolidaysOrder();
+        reserveStub.setDepartureId(order.getDepartureId());
+        reserveStub.setTravelerCount(1);
+        if (!stripePaymentService.reserveSeatsIfAvailable(reserveStub)) {
+            throw new ServiceException("Not enough seats available on this departure");
+        }
+
+        HolidaysOrderTraveler traveler = new HolidaysOrderTraveler();
+        traveler.setOrderId(id);
+        traveler.setTravelerNo(newCount);
+        traveler.setPrimaryTraveler(false);
+        traveler.setTitle(bo.getTitle());
+        traveler.setFirstName(bo.getFirstName());
+        traveler.setMiddleName(bo.getMiddleName());
+        traveler.setLastName(bo.getLastName());
+        traveler.setNoMiddleName(bo.getNoMiddleName());
+        traveler.setDateOfBirth(bo.getDateOfBirth());
+        traveler.setGender(RoomPricing.normalizeGender(bo.getGender()));
+        traveler.setEmail(bo.getEmail());
+        traveler.setPhone(bo.getPhone());
+        traveler.setPlaceOfBirth(bo.getPlaceOfBirth());
+        traveler.setNationality(bo.getNationality());
+        traveler.setPassportNumber(bo.getPassportNumber());
+        traveler.setPassportExpiryDate(bo.getPassportExpiryDate());
+        traveler.setAddress(bo.getAddress());
+        traveler.setCity(bo.getCity());
+        traveler.setRegion(bo.getRegion());
+        traveler.setPostalCode(bo.getPostalCode());
+        traveler.setCountry(bo.getCountry());
+        travelerMapper.insert(traveler);
+
+        // Same per-person price the order was already booked at - not today's departure price,
+        // which may have changed since the original booking.
+        int singleRooms = order.getSingleRooms() == null ? 0 : order.getSingleRooms();
+        RoomPricing.Result pricing = RoomPricing.calculate(newCount, singleRooms, order.getUnitPrice(), order.getSingleSupplement());
+        BigDecimal extrasAmount = order.getExtrasAmount() == null ? BigDecimal.ZERO : order.getExtrasAmount();
+        BigDecimal oldTotal = order.getTotalAmount() == null ? BigDecimal.ZERO : order.getTotalAmount();
+        BigDecimal newTotal = pricing.tourAmount().add(pricing.singleSupplementAmount()).add(extrasAmount);
+        order.setTravelerCount(newCount);
+        order.setTourAmount(pricing.tourAmount());
+        order.setSingleSupplementAmount(pricing.singleSupplementAmount());
+        applyPriceDifference(order, oldTotal, newTotal, "TRAVELER_ADDED",
+            "Added traveller " + travelerFullName(traveler) + " (" + currentCount + " -> " + newCount + " travellers)");
+        return true;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Boolean removeTraveler(Long id, Long travelerId, RemoveTravelerBo bo) {
+        HolidaysOrder order = orderMapper.selectByIdForUpdate(id);
+        if (order == null) {
+            throw new ServiceException("Order not found");
+        }
+        requireAmendable(order);
+        HolidaysOrderTraveler traveler = travelerMapper.selectById(travelerId);
+        if (traveler == null || !traveler.getOrderId().equals(id)) {
+            throw new ServiceException("Traveller not found on this order");
+        }
+        int currentCount = order.getTravelerCount() == null ? 1 : order.getTravelerCount();
+        if (currentCount <= 1) {
+            throw new ServiceException("Cannot remove the only traveller on an order; cancel the order instead");
+        }
+        int newCount = currentCount - 1;
+
+        // Removing a traveller is a cancellation, not a free change (#137): the refund follows
+        // the existing cancellation policy, same math as quoteCancellation, for 1 traveller.
+        LocalDate requestReceivedDate = bo.getRequestReceivedDate() != null ? bo.getRequestReceivedDate()
+            : LocalDate.now(CancellationChargeCalculator.REQUEST_TIME_ZONE);
+        List<CancellationChargeCalculator.NonRefundableItem> items = bo.getNonRefundableItems() == null
+            ? List.of()
+            : bo.getNonRefundableItems().stream()
+                .map(item -> new CancellationChargeCalculator.NonRefundableItem(item.getLabel(), item.getAmount()))
+                .toList();
+        BigDecimal suggestedRefund = computeTravelerRemovalRefund(order, currentCount, requestReceivedDate, items);
+
+        travelerMapper.deleteById(travelerId);
+        HolidaysOrder releaseStub = new HolidaysOrder();
+        releaseStub.setDepartureId(order.getDepartureId());
+        releaseStub.setTravelerCount(1);
+        stripePaymentService.releaseSeats(releaseStub);
+
+        int singleRooms = order.getSingleRooms() == null ? 0 : order.getSingleRooms();
+        boolean roomsCapped = singleRooms > newCount;
+        if (roomsCapped) {
+            singleRooms = newCount;
+        }
+        RoomPricing.Result pricing = RoomPricing.calculate(newCount, singleRooms, order.getUnitPrice(), order.getSingleSupplement());
+        BigDecimal extrasAmount = order.getExtrasAmount() == null ? BigDecimal.ZERO : order.getExtrasAmount();
+        order.setTravelerCount(newCount);
+        order.setSingleRooms(singleRooms);
+        order.setRoomShare(pricing.roomShare());
+        order.setTourAmount(pricing.tourAmount());
+        order.setSingleSupplementAmount(pricing.singleSupplementAmount());
+        order.setTotalAmount(pricing.tourAmount().add(pricing.singleSupplementAmount()).add(extrasAmount));
+        orderMapper.updateById(order);
+
+        StringBuilder note = new StringBuilder("Removed traveller #" + traveler.getTravelerNo()
+            + " (" + currentCount + " -> " + newCount + " travellers)");
+        if (roomsCapped) {
+            note.append("; single rooms reduced to fit (").append(singleRooms).append(')');
+        }
+        if (suggestedRefund != null && suggestedRefund.signum() > 0) {
+            stripeRefundService.createRefund(id, suggestedRefund, "Traveller removed");
+            note.append(" - refund of ").append(suggestedRefund).append(' ').append(order.getCurrency())
+                .append(" issued per cancellation policy");
+        }
+        if (RoomPricing.isRoomShare(newCount, singleRooms)) {
+            note.append("; remaining travellers are now an odd number - please confirm the room arrangement with the customer");
+        }
+        eventRecorder.record(id, null, null, "TRAVELER_REMOVED", note.toString(), LoginHelper.getUserId());
+        sendAmendmentNotice(order, "a traveller was removed from your booking", null);
+        return true;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Boolean changeRoomArrangement(Long id, RoomArrangementBo bo) {
+        HolidaysOrder order = orderMapper.selectByIdForUpdate(id);
+        if (order == null) {
+            throw new ServiceException("Order not found");
+        }
+        requireAmendable(order);
+        int travelerCount = order.getTravelerCount() == null ? 1 : order.getTravelerCount();
+        RoomPricing.Result pricing = RoomPricing.calculate(travelerCount, bo.getSingleRooms(), order.getUnitPrice(), order.getSingleSupplement());
+        BigDecimal extrasAmount = order.getExtrasAmount() == null ? BigDecimal.ZERO : order.getExtrasAmount();
+        BigDecimal oldTotal = order.getTotalAmount() == null ? BigDecimal.ZERO : order.getTotalAmount();
+        BigDecimal newTotal = pricing.tourAmount().add(pricing.singleSupplementAmount()).add(extrasAmount);
+        int oldSingleRooms = order.getSingleRooms() == null ? 0 : order.getSingleRooms();
+        order.setSingleRooms(pricing.singleRooms());
+        order.setRoomShare(pricing.roomShare());
+        order.setSingleSupplementAmount(pricing.singleSupplementAmount());
+        applyPriceDifference(order, oldTotal, newTotal, "ROOM_ARRANGEMENT_CHANGED",
+            "Single rooms changed from " + oldSingleRooms + " to " + pricing.singleRooms() + " (of " + travelerCount + " travellers)");
+        return true;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Boolean adjustDates(Long id, AdjustDatesBo bo) {
+        HolidaysOrder order = orderMapper.selectByIdForUpdate(id);
+        if (order == null) {
+            throw new ServiceException("Order not found");
+        }
+        requireAmendable(order);
+        if (bo.getDepartureDate() == null && bo.getReturnDate() == null) {
+            throw new ServiceException("Provide at least one date to change");
+        }
+        LocalDate newDeparture = bo.getDepartureDate() != null ? bo.getDepartureDate() : order.getDepartureDate();
+        LocalDate newReturn = bo.getReturnDate() != null ? bo.getReturnDate() : order.getReturnDate();
+        if (newDeparture != null && newReturn != null && newReturn.isBefore(newDeparture)) {
+            throw new ServiceException("Return date cannot be before the departure date");
+        }
+        LocalDate oldDeparture = order.getDepartureDate();
+        LocalDate oldReturn = order.getReturnDate();
+        order.setDepartureDate(newDeparture);
+        order.setReturnDate(newReturn);
+        orderMapper.updateById(order);
+        eventRecorder.record(id, null, null, "DATES_ADJUSTED",
+            "Dates changed: departure " + oldDeparture + " -> " + newDeparture + ", return " + oldReturn + " -> " + newReturn,
+            LoginHelper.getUserId());
+        sendAmendmentNotice(order, "your travel dates were updated", null);
+        return true;
+    }
+
+    /** Cancelled/refunded/completed orders can no longer be changed - only an order still in
+     * progress toward or during travel can (#137). */
+    private void requireAmendable(HolidaysOrder order) {
+        Integer status = order.getStatus();
+        if (ORDER_STATUS_CANCELLED.equals(status) || ORDER_STATUS_REFUNDED.equals(status) || ORDER_STATUS_COMPLETED.equals(status)) {
+            throw new ServiceException("This order cannot be changed");
+        }
+    }
+
+    /** Applies a free-booking-change price difference (#137): charges the difference via a new
+     * pending AMENDMENT payment the customer pays themselves (never auto-charged), or refunds it
+     * in full, then logs the change and emails the customer either way. {@code oldTotal} must be
+     * captured by the caller before mutating the order. */
+    private void applyPriceDifference(HolidaysOrder order, BigDecimal oldTotal, BigDecimal newTotal, String eventType, String changeDescription) {
+        order.setTotalAmount(newTotal);
+        orderMapper.updateById(order);
+        BigDecimal diff = newTotal.subtract(oldTotal).setScale(2, RoundingMode.HALF_UP);
+        StringBuilder note = new StringBuilder(changeDescription);
+        if (diff.signum() > 0) {
+            long amendmentSeq = paymentMapper.selectCount(Wrappers.lambdaQuery(HolidaysOrderPayment.class)
+                .eq(HolidaysOrderPayment::getOrderId, order.getId())
+                .eq(HolidaysOrderPayment::getPaymentType, PaymentType.AMENDMENT)) + 1;
+            HolidaysOrderPayment payment = new HolidaysOrderPayment();
+            payment.setOrderId(order.getId());
+            payment.setPaymentNo("PAY" + order.getOrderNo() + "-AMD" + amendmentSeq);
+            payment.setPaymentMethod("STRIPE_CHECKOUT");
+            payment.setPaymentType(PaymentType.AMENDMENT);
+            payment.setAmount(diff);
+            payment.setCurrency(order.getCurrency());
+            payment.setStatus(PaymentStatus.PENDING);
+            paymentMapper.insert(payment);
+            note.append(" - extra payment of ").append(diff).append(' ').append(order.getCurrency()).append(" required");
+        } else if (diff.signum() < 0) {
+            BigDecimal refundAmount = diff.abs();
+            stripeRefundService.createRefund(order.getId(), refundAmount, eventType);
+            note.append(" - refund of ").append(refundAmount).append(' ').append(order.getCurrency()).append(" issued");
+        }
+        eventRecorder.record(order.getId(), null, null, eventType, note.toString(), LoginHelper.getUserId());
+        sendAmendmentNotice(order, changeDescription, diff.signum() == 0 ? null : diff);
+    }
+
+    /** Same cancellation-charge math as {@link #quoteCancellation}, for exactly 1 traveller out
+     * of {@code travelerCountBeforeRemoval}. Kept separate from quoteCancellation to avoid
+     * touching that already-relied-on method while adding this new caller. */
+    private BigDecimal computeTravelerRemovalRefund(HolidaysOrder order, int travelerCountBeforeRemoval, LocalDate requestReceivedDate,
+                                                      List<CancellationChargeCalculator.NonRefundableItem> items) {
+        if (order.getDepartureDate() == null) {
+            return BigDecimal.ZERO;
+        }
+        long daysBeforeDeparture = CancellationChargeCalculator.daysBeforeDeparture(order.getDepartureDate(), requestReceivedDate);
+        BigDecimal orderTourAmount = order.getTourAmount() == null ? BigDecimal.ZERO : order.getTourAmount();
+        BigDecimal orderPaidAmount = order.getPaidAmount() == null ? BigDecimal.ZERO : order.getPaidAmount();
+        BigDecimal perTravelerShare = BigDecimal.ONE.divide(BigDecimal.valueOf(travelerCountBeforeRemoval), 10, RoundingMode.HALF_UP);
+        BigDecimal chargeBase = orderTourAmount.multiply(perTravelerShare).setScale(2, RoundingMode.HALF_UP);
+        BigDecimal amountConsidered = orderPaidAmount.multiply(perTravelerShare).setScale(2, RoundingMode.HALF_UP);
+        CancellationChargeCalculator.Result result = CancellationChargeCalculator.calculate(
+            chargeBase, amountConsidered, items, daysBeforeDeparture, order.getPolicyCode());
+        return result.suggestedRefund();
+    }
+
+    private String travelerFullName(HolidaysOrderTraveler traveler) {
+        return StringUtils.trimToEmpty(traveler.getFirstName()) + " " + StringUtils.trimToEmpty(traveler.getLastName());
+    }
+
+    /** Emails the customer about any free booking change (#137 item 8), with the extra-payment or
+     * refund amount when there is one; {@code diff} is null for a no-cost change like an adjusted
+     * date or a replaced traveller. */
+    private void sendAmendmentNotice(HolidaysOrder order, String changeDescription, BigDecimal diff) {
+        if (!Boolean.TRUE.equals(mailProperties.getEnabled()) || StringUtils.isBlank(order.getContactEmail())) {
+            return;
+        }
+        try {
+            String link = StringUtils.appendIfMissing(notifyProperties.getSiteUrl(), "/") + "account/orders/" + order.getId();
+            StringBuilder html = new StringBuilder();
+            html.append("<p>Hi ").append(HtmlUtils.htmlEscape(StringUtils.defaultIfBlank(order.getContactName(), "there"))).append(",</p>");
+            html.append("<p>Your booking <strong>").append(HtmlUtils.htmlEscape(order.getOrderNo())).append("</strong> has been updated: ")
+                .append(HtmlUtils.htmlEscape(changeDescription)).append(". There is no change fee for this.</p>");
+            if (diff != null && diff.signum() > 0) {
+                html.append("<p>This change has an extra cost of <strong>").append(diff).append(' ').append(HtmlUtils.htmlEscape(order.getCurrency()))
+                    .append("</strong>. No automatic charge will be made - please pay it yourself from My bookings.</p>");
+            } else if (diff != null && diff.signum() < 0) {
+                html.append("<p>This change reduces your booking total; a refund of <strong>").append(diff.abs()).append(' ')
+                    .append(HtmlUtils.htmlEscape(order.getCurrency())).append("</strong> has been issued.</p>");
+            }
+            html.append("<p><a href=\"").append(link).append("\">View your booking</a></p>");
+            html.append("<p>Best regards,<br>BoxHillTravel Team</p>");
+            MailBuilder.of()
+                .to(order.getContactEmail())
+                .subject("Your booking " + order.getOrderNo() + " has been updated")
+                .html(html.toString())
+                .send();
+        } catch (Exception ex) {
+            // A failed notification email must never break the change it is describing.
+            log.warn("Failed to send booking-change email, orderId={}", order.getId(), ex);
+        }
     }
 
     @Override

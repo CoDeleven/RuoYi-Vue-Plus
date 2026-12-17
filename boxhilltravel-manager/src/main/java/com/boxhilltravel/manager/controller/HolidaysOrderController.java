@@ -7,7 +7,12 @@ import com.boxhilltravel.core.domain.vo.CancellationQuoteVo;
 import com.boxhilltravel.core.domain.vo.HolidaysOrderDocumentVo;
 import com.boxhilltravel.core.domain.vo.HolidaysOrderEventVo;
 import com.boxhilltravel.core.domain.vo.HolidaysOrderVo;
+import com.boxhilltravel.manager.domain.bo.AddTravelerBo;
+import com.boxhilltravel.manager.domain.bo.AdjustDatesBo;
+import com.boxhilltravel.manager.domain.bo.ChangeDepartureBo;
 import com.boxhilltravel.manager.domain.bo.OrderCancelBo;
+import com.boxhilltravel.manager.domain.bo.RemoveTravelerBo;
+import com.boxhilltravel.manager.domain.bo.RoomArrangementBo;
 import com.boxhilltravel.manager.domain.bo.StaffTravelerEditBo;
 import com.boxhilltravel.manager.domain.excel.HolidaysOrderExportVo;
 import com.boxhilltravel.manager.service.IHolidaysOrderDocumentService;
@@ -137,6 +142,62 @@ public class HolidaysOrderController extends BaseController {
                                    @NotNull @PathVariable Long travelerId,
                                    @Valid @RequestBody StaffTravelerEditBo bo) {
         return toAjax(holidaysOrderService.updateTraveler(id, travelerId, bo));
+    }
+
+    @SaCheckPermission("boxhilltravel_manager:order:edit")
+    @Log(title = "Order traveller replace", businessType = BusinessType.UPDATE)
+    @RepeatSubmit
+    @PutMapping("/{id}/travelers/{travelerId}/replace")
+    public R<Void> replaceTraveler(@NotNull(message = "{boxhilltravel.validation.orderId.required}") @PathVariable Long id,
+                                    @NotNull @PathVariable Long travelerId,
+                                    @Valid @RequestBody StaffTravelerEditBo bo) {
+        return toAjax(holidaysOrderService.replaceTraveler(id, travelerId, bo));
+    }
+
+    @SaCheckPermission("boxhilltravel_manager:order:edit")
+    @Log(title = "Order traveller add", businessType = BusinessType.INSERT)
+    @RepeatSubmit
+    @PostMapping("/{id}/travelers")
+    public R<Void> addTraveler(@NotNull(message = "{boxhilltravel.validation.orderId.required}") @PathVariable Long id,
+                                @Valid @RequestBody AddTravelerBo bo) {
+        return toAjax(holidaysOrderService.addTraveler(id, bo));
+    }
+
+    @SaCheckPermission("boxhilltravel_manager:order:refund")
+    @Log(title = "Order traveller remove", businessType = BusinessType.DELETE)
+    @RepeatSubmit
+    @DeleteMapping("/{id}/travelers/{travelerId}")
+    public R<Void> removeTraveler(@NotNull(message = "{boxhilltravel.validation.orderId.required}") @PathVariable Long id,
+                                   @NotNull @PathVariable Long travelerId,
+                                   @RequestBody(required = false) RemoveTravelerBo bo) {
+        return toAjax(holidaysOrderService.removeTraveler(id, travelerId, bo == null ? new RemoveTravelerBo() : bo));
+    }
+
+    @SaCheckPermission("boxhilltravel_manager:order:edit")
+    @Log(title = "Order departure change", businessType = BusinessType.UPDATE)
+    @RepeatSubmit
+    @PutMapping("/{id}/departure")
+    public R<Void> changeDeparture(@NotNull(message = "{boxhilltravel.validation.orderId.required}") @PathVariable Long id,
+                                    @Valid @RequestBody ChangeDepartureBo bo) {
+        return toAjax(holidaysOrderService.changeDeparture(id, bo));
+    }
+
+    @SaCheckPermission("boxhilltravel_manager:order:edit")
+    @Log(title = "Order room arrangement change", businessType = BusinessType.UPDATE)
+    @RepeatSubmit
+    @PutMapping("/{id}/rooms")
+    public R<Void> changeRoomArrangement(@NotNull(message = "{boxhilltravel.validation.orderId.required}") @PathVariable Long id,
+                                          @Valid @RequestBody RoomArrangementBo bo) {
+        return toAjax(holidaysOrderService.changeRoomArrangement(id, bo));
+    }
+
+    @SaCheckPermission("boxhilltravel_manager:order:edit")
+    @Log(title = "Order dates adjust", businessType = BusinessType.UPDATE)
+    @RepeatSubmit
+    @PutMapping("/{id}/dates")
+    public R<Void> adjustDates(@NotNull(message = "{boxhilltravel.validation.orderId.required}") @PathVariable Long id,
+                                @Valid @RequestBody AdjustDatesBo bo) {
+        return toAjax(holidaysOrderService.adjustDates(id, bo));
     }
 
     @SaCheckPermission("boxhilltravel_manager:order:edit")

@@ -10,6 +10,7 @@ import com.boxhilltravel.core.constant.PaymentPlan;
 import com.boxhilltravel.core.constant.PaymentType;
 import com.boxhilltravel.core.constant.TravelerDetailsStatus;
 import com.boxhilltravel.core.util.DepositCalculator;
+import com.boxhilltravel.core.util.RoomPricing;
 import com.boxhilltravel.core.domain.HolidaysDeparture;
 import com.boxhilltravel.core.domain.HolidaysOrder;
 import com.boxhilltravel.core.domain.HolidaysOrderDocument;
