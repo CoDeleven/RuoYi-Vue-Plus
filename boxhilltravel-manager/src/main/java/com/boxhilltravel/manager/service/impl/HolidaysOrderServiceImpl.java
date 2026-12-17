@@ -45,6 +45,7 @@ import org.dromara.common.mail.config.properties.MailProperties;
 import org.dromara.common.mail.core.MailBuilder;
 import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.common.satoken.utils.LoginHelper;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.util.HtmlUtils;
@@ -70,6 +71,16 @@ public class HolidaysOrderServiceImpl implements IHolidaysOrderService {
     private static final Integer ORDER_STATUS_COMPLETED = OrderStatus.COMPLETED.getCode();
     private static final Integer ORDER_STATUS_CANCELLED = OrderStatus.CANCELLED.getCode();
     private static final Integer ORDER_STATUS_REFUNDED = OrderStatus.REFUNDED.getCode();
+
+    /** {@link HolidaysOrderBo#getBalanceFilter()} values (#136). */
+    private static final String BALANCE_FILTER_DUE_SOON = "DUE_SOON";
+    private static final String BALANCE_FILTER_OVERDUE = "OVERDUE";
+
+    /** How many days ahead counts as "due soon" in the admin balance filter; shares the same
+     * setting as the first balance-reminder email so staff see the same orders the customer is
+     * about to be/was just reminded about (#136). */
+    @Value("${holidays.deposit.first-reminder-days:14}")
+    private int balanceDueSoonWindowDays;
 
     /** Hard cap on exported rows: defense-in-depth against an unbounded CSV/Excel pull. */
     private static final int MAX_EXPORT_ROWS = 20000;
@@ -727,10 +738,14 @@ public class HolidaysOrderServiceImpl implements IHolidaysOrderService {
 
     private LambdaQueryWrapper<HolidaysOrder> buildQueryWrapper(HolidaysOrderBo bo) {
         HolidaysOrderBo query = bo == null ? new HolidaysOrderBo() : bo;
+        boolean balanceFilterSet = StringUtils.isNotBlank(query.getBalanceFilter());
         LambdaQueryWrapper<HolidaysOrder> wrapper = Wrappers.lambdaQuery(HolidaysOrder.class)
             .like(StringUtils.isNotBlank(query.getOrderNo()), HolidaysOrder::getOrderNo, query.getOrderNo())
             .like(StringUtils.isNotBlank(query.getTourName()), HolidaysOrder::getTourName, query.getTourName())
             .eq(query.getStatus() != null, HolidaysOrder::getStatus, query.getStatus())
+            // #136: a balance-due filter implies "deposit paid" when no explicit status was asked for.
+            .eq(balanceFilterSet && query.getStatus() == null,
+                HolidaysOrder::getStatus, OrderStatus.DEPOSIT_PAID.getCode())
             // #152 B13: only applies when no specific status was asked for, so filtering by
             // "Cancelled" explicitly still works.
             .ne(query.getStatus() == null && Boolean.TRUE.equals(query.getExcludeAbandoned()),
@@ -738,6 +753,17 @@ public class HolidaysOrderServiceImpl implements IHolidaysOrderService {
             // #134: departure-date range, inclusive.
             .ge(query.getFromDepartureDate() != null, HolidaysOrder::getDepartureDate, query.getFromDepartureDate())
             .le(query.getToDepartureDate() != null, HolidaysOrder::getDepartureDate, query.getToDepartureDate());
+        // #136: "balance due soon" = due within the configured window (inclusive); "overdue" =
+        // due date already passed. Neither matches a FULL-plan order, which has no due date.
+        if (BALANCE_FILTER_OVERDUE.equals(query.getBalanceFilter())) {
+            wrapper.isNotNull(HolidaysOrder::getBalanceDueDate)
+                .lt(HolidaysOrder::getBalanceDueDate, LocalDate.now());
+        } else if (BALANCE_FILTER_DUE_SOON.equals(query.getBalanceFilter())) {
+            LocalDate today = LocalDate.now();
+            wrapper.isNotNull(HolidaysOrder::getBalanceDueDate)
+                .ge(HolidaysOrder::getBalanceDueDate, today)
+                .le(HolidaysOrder::getBalanceDueDate, today.plusDays(balanceDueSoonWindowDays));
+        }
         if (StringUtils.isNotBlank(query.getCustomerKeyword())) {
             // #134: also matches a traveller's name, not just the account/contact on the order.
             String travelerNamePattern = "%" + query.getCustomerKeyword() + "%";
