@@ -61,7 +61,7 @@ public class TmProposalVersionHeaderBo {
     @Valid
     private List<TmProposalItemBo> nonRefundableItems;
 
-    private String cancellationPolicyCode = "TAILOR_MADE";
+    private String cancellationPolicyCode;
 
     @Min(value = 1, message = "Valid days must be at least 1")
     private Integer validDays;
