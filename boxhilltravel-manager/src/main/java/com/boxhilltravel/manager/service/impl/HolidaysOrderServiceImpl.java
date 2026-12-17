@@ -452,7 +452,7 @@ public class HolidaysOrderServiceImpl implements IHolidaysOrderService {
         if (order == null) {
             throw new ServiceException("Order not found");
         }
-        if (!OrderStatus.DEPOSIT_PAID.getCode().equals(order.getStatus())) {
+        if (!OrderStatus.DEPOSIT_PAID.is(order.getStatus())) {
             throw new ServiceException("This order has no balance payment to send");
         }
         if (!sendBalanceEmail(order, "Your balance payment: " + order.getOrderNo())) {
