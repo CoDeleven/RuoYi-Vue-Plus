@@ -211,7 +211,12 @@ public class GlobalExceptionHandler {
             response.setStatus(HttpStatus.HTTP_INTERNAL_ERROR);
             return R.fail(HttpStatus.HTTP_INTERNAL_ERROR, "Something went wrong. Please try again. [Error: " + errorId + "]");
         }
-        return R.fail("发生未知异常，请联系管理员 [错误编号: " + errorId + "]");
+        // TEMPORARY diagnostic (admin outage, no server log access) - revert once the real cause is found
+        Throwable root = e;
+        while (root.getCause() != null && root.getCause() != root) {
+            root = root.getCause();
+        }
+        return R.fail(requestURI + " :: " + root.getClass().getName() + ": " + root.getMessage() + " [错误编号: " + errorId + "]");
     }
 
     /**
