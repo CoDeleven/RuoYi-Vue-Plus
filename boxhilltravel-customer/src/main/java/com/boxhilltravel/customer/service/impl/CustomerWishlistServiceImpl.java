@@ -16,15 +16,18 @@ import com.boxhilltravel.core.mapper.HolidaysTourMapper;
 import com.boxhilltravel.core.mapper.HolidaysTourTagRelMapper;
 import com.boxhilltravel.customer.domain.vo.TourListItemVo;
 import com.boxhilltravel.customer.service.ICustomerWishlistService;
+import com.boxhilltravel.customer.util.PublicImageUrlResolver;
 import lombok.RequiredArgsConstructor;
 import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.satoken.utils.LoginHelper;
+import org.dromara.system.api.OssService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -48,6 +51,7 @@ public class CustomerWishlistServiceImpl implements ICustomerWishlistService {
     private final HolidaysDestinationMapper destinationMapper;
     private final HolidaysTourTagRelMapper tourTagRelMapper;
     private final HolidaysDepartureMapper departureMapper;
+    private final OssService ossService;
 
     @Override
     public List<TourListItemVo> list() {
@@ -139,7 +143,9 @@ public class CustomerWishlistServiceImpl implements ICustomerWishlistService {
         vo.setCode(tour.getCode());
         vo.setName(tour.getName());
         vo.setDescription(tour.getDescription());
-        vo.setCoverImage(tour.getCoverImage());
+        vo.setCoverImage(resolveImageUrl(tour.getCoverImage()));
+        vo.setMapImage(resolveImageUrl(tour.getMapImage()));
+        vo.setImages(resolveImageUrls(tour.getImages()));
         vo.setDurationDays(tour.getDurationDays());
         vo.setTravelStyle(toInteger(tour.getTravelStyle()));
         vo.setBasePrice(tour.getBasePrice());
@@ -235,6 +241,24 @@ public class CustomerWishlistServiceImpl implements ICustomerWishlistService {
 
     private Integer toInteger(Long value) {
         return value == null ? null : value.intValue();
+    }
+
+    private String resolveImageUrl(String value) {
+        return PublicImageUrlResolver.resolve(ossService, value);
+    }
+
+    private List<String> resolveImageUrls(String ossIds) {
+        if (StringUtils.isBlank(ossIds)) {
+            return List.of();
+        }
+        String urls = ossService.selectPublicUrlByIds(ossIds);
+        if (StringUtils.isBlank(urls)) {
+            return List.of();
+        }
+        return Arrays.stream(urls.split(","))
+            .map(StringUtils::trim)
+            .filter(StringUtils::isNotBlank)
+            .toList();
     }
 
 }
