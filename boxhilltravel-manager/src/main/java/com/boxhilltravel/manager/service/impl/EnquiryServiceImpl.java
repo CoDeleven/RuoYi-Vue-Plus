@@ -3,30 +3,20 @@ package com.boxhilltravel.manager.service.impl;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.boxhilltravel.core.config.DepositProperties;
-import com.boxhilltravel.core.config.NotifyProperties;
 import com.boxhilltravel.core.config.TailorMadeProperties;
 import com.boxhilltravel.core.constant.EnquiryPipelineStatus;
-import com.boxhilltravel.core.constant.OrderStatus;
-import com.boxhilltravel.core.constant.OrderType;
-import com.boxhilltravel.core.constant.PaymentPlan;
-import com.boxhilltravel.core.constant.PaymentType;
-import com.boxhilltravel.core.constant.TravelerDetailsStatus;
 import com.boxhilltravel.core.domain.CustomerContactUs;
 import com.boxhilltravel.core.domain.HolidaysOrder;
-import com.boxhilltravel.core.domain.HolidaysOrderPayment;
 import com.boxhilltravel.core.domain.HolidaysTour;
 import com.boxhilltravel.core.domain.vo.CustomerContactUsVo;
 import com.boxhilltravel.core.domain.vo.HolidaysEnquiryNoteVo;
 import com.boxhilltravel.core.mapper.CustomerContactUsMapper;
 import com.boxhilltravel.core.mapper.HolidaysEnquiryNoteMapper;
 import com.boxhilltravel.core.mapper.HolidaysOrderMapper;
-import com.boxhilltravel.core.mapper.HolidaysOrderPaymentMapper;
 import com.boxhilltravel.core.mapper.HolidaysTourMapper;
 import com.boxhilltravel.core.service.EnquiryEventRecorder;
-import com.boxhilltravel.core.service.OrderEventRecorder;
-import com.boxhilltravel.core.util.OrderNoGenerator;
-import com.boxhilltravel.core.util.TailorMadeDepositCalculator;
+import com.boxhilltravel.payment.domain.TailorMadeOrderRequest;
+import com.boxhilltravel.payment.service.TailorMadeOrderFactory;
 import com.boxhilltravel.manager.domain.bo.ConvertEnquiryToOrderBo;
 import com.boxhilltravel.manager.domain.bo.EnquiryAssignBo;
 import com.boxhilltravel.manager.domain.bo.EnquiryBo;
@@ -39,6 +29,7 @@ import com.boxhilltravel.manager.domain.vo.EnquiryListVo;
 import com.boxhilltravel.manager.domain.vo.EnquirySummaryVo;
 import com.boxhilltravel.manager.domain.vo.StaffOptionVo;
 import com.boxhilltravel.manager.service.IEnquiryService;
+import com.boxhilltravel.manager.service.ITmProposalService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.dromara.common.core.constant.SystemConstants;
@@ -46,18 +37,13 @@ import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.core.enums.UserType;
 import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.StringUtils;
-import org.dromara.common.mail.config.properties.MailProperties;
-import org.dromara.common.mail.core.MailBuilder;
 import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.common.satoken.utils.LoginHelper;
 import org.dromara.system.domain.SysUser;
 import org.dromara.system.mapper.SysUserMapper;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.util.HtmlUtils;
 
-import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -81,13 +67,10 @@ public class EnquiryServiceImpl implements IEnquiryService {
     private final EnquiryEventRecorder eventRecorder;
     private final HolidaysTourMapper tourMapper;
     private final HolidaysOrderMapper orderMapper;
-    private final HolidaysOrderPaymentMapper paymentMapper;
-    private final OrderEventRecorder orderEventRecorder;
     private final SysUserMapper userMapper;
-    private final DepositProperties depositProperties;
     private final TailorMadeProperties tailorMadeProperties;
-    private final NotifyProperties notifyProperties;
-    private final MailProperties mailProperties;
+    private final TailorMadeOrderFactory orderFactory;
+    private final ITmProposalService tmProposalService;
 
     @Override
     public PageResult<EnquiryListVo> queryPageList(EnquiryBo bo, PageQuery pageQuery) {
@@ -170,6 +153,7 @@ public class EnquiryServiceImpl implements IEnquiryService {
             .eq(com.boxhilltravel.core.domain.HolidaysEnquiryNote::getEnquiryId, id)
             .orderByAsc(com.boxhilltravel.core.domain.HolidaysEnquiryNote::getCreateTime)
             .orderByAsc(com.boxhilltravel.core.domain.HolidaysEnquiryNote::getId)));
+        detail.setProposals(tmProposalService.listByEnquiry(id));
         return detail;
     }
 
@@ -276,77 +260,36 @@ public class EnquiryServiceImpl implements IEnquiryService {
     @Transactional(rollbackFor = Exception.class)
     public ConvertToOrderResultVo convertToOrder(Long id, ConvertEnquiryToOrderBo bo) {
         CustomerContactUs enquiry = requireEnquiry(id);
-        if (!bo.getEndDate().isAfter(bo.getStartDate()) && !bo.getEndDate().isEqual(bo.getStartDate())) {
-            throw new ServiceException("End date cannot be before the start date");
-        }
-        ensureNoLiveOrder(enquiry);
         SysUser customer = resolveCustomer(bo);
 
-        HolidaysOrder order = new HolidaysOrder();
-        order.setCustomerUserId(customer.getUserId());
-        order.setCustomerUsername(customer.getUserName());
-        order.setCustomerEmail(StringUtils.isNotBlank(customer.getEmail()) ? customer.getEmail() : customer.getUserName());
-        order.setTourId(bo.getTourId());
-        order.setTourName(StringUtils.trim(bo.getTripTitle()));
-        if (bo.getTourId() != null) {
-            HolidaysTour tour = tourMapper.selectById(bo.getTourId());
-            if (tour != null) {
-                order.setTourCode(tour.getCode());
-                order.setTourCoverImage(tour.getCoverImage());
-            }
-        }
-        order.setDepartureId(null);
-        order.setDepartureDate(bo.getStartDate());
-        order.setReturnDate(bo.getEndDate());
-        order.setTravelerCount(bo.getTravelerCount());
-        order.setCurrency(bo.getCurrency().toUpperCase(java.util.Locale.ROOT));
-        BigDecimal totalAmount = bo.getTotalAmount().setScale(2, RoundingMode.HALF_UP);
-        order.setTourAmount(totalAmount);
-        order.setExtrasAmount(BigDecimal.ZERO);
-        order.setTotalAmount(totalAmount);
-        order.setUnitPrice(totalAmount.divide(BigDecimal.valueOf(bo.getTravelerCount()), 2, RoundingMode.HALF_UP));
-        order.setPaidAmount(BigDecimal.ZERO);
-        order.setRefundedAmount(BigDecimal.ZERO);
-        order.setStatus(OrderStatus.PENDING_PAYMENT.getCode());
-        order.setOrderType(OrderType.TAILOR_MADE);
-        order.setEnquiryId(enquiry.getId());
-        order.setNonRefundableAmount(bo.getNonRefundableAmount() == null ? BigDecimal.ZERO : bo.getNonRefundableAmount().setScale(2, RoundingMode.HALF_UP));
-        // Reuses the existing cancellation-policy-code column (#158) rather than adding a second
-        // one; the tailor-made terms are not yet configured (see HolidaysOrderServiceImpl's
-        // quoteCancellation guard for this same order type).
-        order.setPolicyCode(OrderType.TAILOR_MADE);
-        order.setContactName(StringUtils.trim(bo.getContactName()));
-        order.setContactEmail(StringUtils.trim(bo.getContactEmail()));
-        order.setContactPhone(StringUtils.trim(bo.getContactPhone()));
-        order.setTermsAccepted(false);
-        order.setRemark(StringUtils.trim(bo.getRemark()));
-        order.setTravelerStatus(TravelerDetailsStatus.INCOMPLETE);
-        order.setTravelerLockDeadline(order.getDepartureDate().minusDays(30));
+        TailorMadeOrderRequest request = new TailorMadeOrderRequest();
+        request.setEnquiryId(enquiry.getId());
+        request.setCustomer(customer);
+        request.setTourId(bo.getTourId());
+        request.setTripTitle(bo.getTripTitle());
+        request.setStartDate(bo.getStartDate());
+        request.setEndDate(bo.getEndDate());
+        request.setTravelerCount(bo.getTravelerCount());
+        request.setCurrency(bo.getCurrency());
+        request.setTotalAmount(bo.getTotalAmount());
+        request.setNonRefundableAmount(bo.getNonRefundableAmount());
+        request.setPaymentPlanRequested(bo.getPaymentPlan());
         int paymentDeadlineDays = bo.getPaymentDeadlineDays() != null ? bo.getPaymentDeadlineDays() : tailorMadeProperties.getPaymentDeadlineDays();
-        order.setPaymentDeadline(LocalDateTime.now().plusDays(paymentDeadlineDays));
-        applyPaymentPlan(order, bo, totalAmount);
+        request.setPaymentDeadline(LocalDateTime.now().plusDays(paymentDeadlineDays));
+        request.setContactName(bo.getContactName());
+        request.setContactEmail(bo.getContactEmail());
+        request.setContactPhone(bo.getContactPhone());
+        request.setRemark(bo.getRemark());
+        // Set to true when the customer accepts online (Step 2) or pays; a staff-typed
+        // conversion still needs the customer to accept terms at payment.
+        request.setTermsAccepted(false);
 
-        OrderNoGenerator.insertWithUniqueNo(orderMapper, order);
-        insertPayment(order);
-        orderEventRecorder.record(order.getId(), null, order.getStatus(), "ORDER_CREATED",
-            "Tailor-made order created from enquiry #" + enquiry.getId(), LoginHelper.getUserId());
+        TailorMadeOrderFactory.Result result = orderFactory.createOrder(enquiry, request);
 
-        String fromStatus = StringUtils.blankToDefault(enquiry.getPipelineStatus(), EnquiryPipelineStatus.NEW.name());
-        contactUsMapper.update(null, Wrappers.lambdaUpdate(CustomerContactUs.class)
-            .set(CustomerContactUs::getOrderId, order.getId())
-            .set(CustomerContactUs::getPipelineStatus, EnquiryPipelineStatus.ACCEPTED.name())
-            .set(enquiry.getCustomerUserId() == null, CustomerContactUs::getCustomerUserId, customer.getUserId())
-            .set(CustomerContactUs::getUpdateTime, LocalDateTime.now())
-            .eq(CustomerContactUs::getId, enquiry.getId()));
-        eventRecorder.record(enquiry.getId(), "SYSTEM", "Converted to order " + order.getOrderNo(),
-            fromStatus, EnquiryPipelineStatus.ACCEPTED.name(), LoginHelper.getUserId());
-
-        sendPayLinkEmail(order);
-
-        ConvertToOrderResultVo result = new ConvertToOrderResultVo();
-        result.setOrderId(order.getId());
-        result.setOrderNo(order.getOrderNo());
-        return result;
+        ConvertToOrderResultVo vo = new ConvertToOrderResultVo();
+        vo.setOrderId(result.orderId());
+        vo.setOrderNo(result.orderNo());
+        return vo;
     }
 
     @Override
@@ -381,16 +324,6 @@ public class EnquiryServiceImpl implements IEnquiryService {
         return enquiry;
     }
 
-    private void ensureNoLiveOrder(CustomerContactUs enquiry) {
-        if (enquiry.getOrderId() == null) {
-            return;
-        }
-        HolidaysOrder existing = orderMapper.selectById(enquiry.getOrderId());
-        if (existing != null && !OrderStatus.CANCELLED.is(existing.getStatus())) {
-            throw new ServiceException("This enquiry already has an order (" + existing.getOrderNo() + ")");
-        }
-    }
-
     private SysUser resolveCustomer(ConvertEnquiryToOrderBo bo) {
         if (bo.getCustomerUserId() != null) {
             return requireCustomerAccount(bo.getCustomerUserId());
@@ -415,71 +348,6 @@ public class EnquiryServiceImpl implements IEnquiryService {
             throw new ServiceException("Customer account not found");
         }
         return user;
-    }
-
-    /** Never trusts the staff-chosen plan directly: a DEPOSIT request is recomputed the same way
-     * as customer checkout (#136) and refused, rather than silently downgraded, when it is not
-     * actually eligible - the trip starts too soon, or the deposit would already cover the total. */
-    private void applyPaymentPlan(HolidaysOrder order, ConvertEnquiryToOrderBo bo, BigDecimal totalAmount) {
-        if (!PaymentPlan.DEPOSIT.equalsIgnoreCase(bo.getPaymentPlan())) {
-            order.setPaymentPlan(PaymentPlan.FULL);
-            return;
-        }
-        BigDecimal perPerson = tailorMadeProperties.getDepositPerPerson() != null
-            ? tailorMadeProperties.getDepositPerPerson() : depositProperties.getPerPersonAmount();
-        TailorMadeDepositCalculator.Result deposit = TailorMadeDepositCalculator.calculate(
-            bo.getTravelerCount(), totalAmount, order.getNonRefundableAmount(), perPerson,
-            order.getDepartureDate(), LocalDate.now(), depositProperties.getBalanceDueDaysBeforeDeparture());
-        if (!deposit.depositAllowed()) {
-            throw new ServiceException("A deposit is not available for this trip (it starts too soon, or the deposit would already cover the full amount). Please choose Full payment.");
-        }
-        order.setPaymentPlan(PaymentPlan.DEPOSIT);
-        order.setDepositAmount(deposit.depositNow());
-        order.setBalanceAmount(deposit.balance());
-        order.setBalanceDueDate(deposit.balanceDueDate());
-    }
-
-    private void insertPayment(HolidaysOrder order) {
-        boolean deposit = PaymentPlan.DEPOSIT.equals(order.getPaymentPlan());
-        HolidaysOrderPayment payment = new HolidaysOrderPayment();
-        payment.setOrderId(order.getId());
-        payment.setPaymentNo("PAY" + order.getOrderNo());
-        payment.setPaymentMethod("STRIPE_CHECKOUT");
-        payment.setPaymentType(deposit ? PaymentType.DEPOSIT : PaymentType.FULL);
-        payment.setAmount(deposit ? order.getDepositAmount() : order.getTotalAmount());
-        payment.setCurrency(order.getCurrency());
-        payment.setStatus(com.boxhilltravel.payment.constant.PaymentStatus.PENDING);
-        paymentMapper.insert(payment);
-    }
-
-    private void sendPayLinkEmail(HolidaysOrder order) {
-        if (!Boolean.TRUE.equals(mailProperties.getEnabled()) || StringUtils.isBlank(order.getContactEmail())) {
-            return;
-        }
-        try {
-            boolean deposit = PaymentPlan.DEPOSIT.equals(order.getPaymentPlan());
-            BigDecimal dueNow = deposit ? order.getDepositAmount() : order.getTotalAmount();
-            String link = StringUtils.appendIfMissing(notifyProperties.getSiteUrl(), "/") + "account/orders/" + order.getId();
-            StringBuilder html = new StringBuilder();
-            html.append("<p>Hi ").append(HtmlUtils.htmlEscape(StringUtils.defaultIfBlank(order.getContactName(), "there"))).append(",</p>");
-            html.append("<p>Here is your tailor-made trip: <strong>").append(HtmlUtils.htmlEscape(order.getTourName())).append("</strong>.</p>");
-            html.append("<p>Amount due now: <strong>").append(dueNow).append(' ').append(HtmlUtils.htmlEscape(order.getCurrency())).append("</strong>");
-            if (deposit) {
-                html.append(" (balance of ").append(order.getBalanceAmount()).append(' ').append(HtmlUtils.htmlEscape(order.getCurrency()))
-                    .append(" due by ").append(order.getBalanceDueDate()).append(")");
-            }
-            html.append(".</p>");
-            html.append("<p>Please pay by <strong>").append(order.getPaymentDeadline()).append("</strong>.</p>");
-            html.append("<p><a href=\"").append(link).append("\">View and pay</a></p>");
-            html.append("<p>Best regards,<br>BoxHillTravel Team</p>");
-            MailBuilder.of()
-                .to(order.getContactEmail())
-                .subject("Your tailor-made trip: " + order.getOrderNo())
-                .html(html.toString())
-                .send();
-        } catch (Exception ex) {
-            log.warn("Failed to send the tailor-made pay-link email, orderId={}", order.getId(), ex);
-        }
     }
 
     private EnquiryListVo toListVo(CustomerContactUsVo vo) {
