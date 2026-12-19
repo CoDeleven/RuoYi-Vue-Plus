@@ -946,6 +946,13 @@ public class HolidaysOrderServiceImpl implements IHolidaysOrderService {
         return true;
     }
 
+    @Override
+    public com.boxhilltravel.manager.domain.vo.OrderFilterConfigVo getFilterConfig() {
+        com.boxhilltravel.manager.domain.vo.OrderFilterConfigVo vo = new com.boxhilltravel.manager.domain.vo.OrderFilterConfigVo();
+        vo.setBalanceDueSoonWindowDays(balanceDueSoonWindowDays);
+        return vo;
+    }
+
     /** Cancelled/refunded/completed orders can no longer be changed - only an order still in
      * progress toward or during travel can (#137). */
     private void requireAmendable(HolidaysOrder order) {
@@ -1255,13 +1262,18 @@ public class HolidaysOrderServiceImpl implements IHolidaysOrderService {
         List<HolidaysOrderExtraVo> extras = extraMapper.selectVoList(Wrappers.lambdaQuery(HolidaysOrderExtra.class)
             .eq(HolidaysOrderExtra::getOrderId, vo.getId())
             .orderByAsc(HolidaysOrderExtra::getId));
-        HolidaysOrderPaymentVo payment = paymentMapper.selectVoOne(Wrappers.lambdaQuery(HolidaysOrderPayment.class)
+        // #230: return every payment (deposit AND balance, with each one's own paid date), not
+        // just the first row - admin needs to see the balance payment too, same as the customer
+        // side already does in CustomerOrderServiceImpl.fillChildren.
+        List<HolidaysOrderPaymentVo> payments = paymentMapper.selectVoList(Wrappers.lambdaQuery(HolidaysOrderPayment.class)
             .eq(HolidaysOrderPayment::getOrderId, vo.getId())
-            .orderByAsc(HolidaysOrderPayment::getId)
-            .last("limit 1"));
+            .orderByAsc(HolidaysOrderPayment::getId));
         vo.setTravelers(travelers);
         vo.setExtras(extras);
-        vo.setPayment(payment);
+        vo.setPayments(payments);
+        // The most recent payment is the one currently relevant (the balance, once a deposit has
+        // been paid) (#136).
+        vo.setPayment(payments.isEmpty() ? null : payments.get(payments.size() - 1));
         List<HolidaysOrderRefundVo> refunds = refundMapper.selectVoList(Wrappers.lambdaQuery(com.boxhilltravel.core.domain.HolidaysOrderRefund.class)
             .eq(com.boxhilltravel.core.domain.HolidaysOrderRefund::getOrderId, vo.getId())
             .orderByDesc(com.boxhilltravel.core.domain.HolidaysOrderRefund::getId));
