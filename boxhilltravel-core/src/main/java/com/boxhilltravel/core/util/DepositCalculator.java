@@ -45,4 +45,19 @@ public final class DepositCalculator {
                           BigDecimal balanceAmount, LocalDate balanceDueDate) {
     }
 
+    /**
+     * The configured default deposit amount ({@code boxhilltravel.deposit.per-person-amount}) is
+     * denominated in USD (owner rule, #136) and is applied as a literal number in whatever
+     * currency the order happens to be, with no conversion. That's only correct when the order
+     * actually is in USD. A tour-specific override is assumed to have been set by staff in that
+     * tour's own currency on purpose, so it's always trusted (#230).
+     *
+     * @param hasTourSpecificDepositOverride true if the tour has its own deposit-per-person value
+     * @param currency                       the order/tour's currency
+     * @return false if offering the configured default here would silently charge the wrong amount
+     */
+    public static boolean canOfferDeposit(boolean hasTourSpecificDepositOverride, String currency) {
+        return hasTourSpecificDepositOverride || "USD".equalsIgnoreCase(currency);
+    }
+
 }

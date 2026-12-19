@@ -186,10 +186,15 @@ public class CustomerOrderServiceImpl implements ICustomerOrderService {
             order.setPaymentPlan(PaymentPlan.FULL);
             return;
         }
-        BigDecimal depositPerPerson = quote.tour().getDepositPerPerson() != null
-            ? quote.tour().getDepositPerPerson() : depositProperties.getPerPersonAmount();
-        DepositCalculator.Result deposit = DepositCalculator.calculate(quote.travelerCount(), quote.totalAmount(),
-            depositPerPerson, quote.departure().getDepartureDate(), LocalDate.now(), depositProperties.getBalanceDueDaysBeforeDeparture());
+        BigDecimal tourDepositOverride = quote.tour().getDepositPerPerson();
+        BigDecimal depositPerPerson = tourDepositOverride != null
+            ? tourDepositOverride : depositProperties.getPerPersonAmount();
+        // #230: the configured default is USD 500; don't offer it on a non-USD tour that has no
+        // currency-specific override, since that would silently charge the wrong amount.
+        DepositCalculator.Result deposit = DepositCalculator.canOfferDeposit(tourDepositOverride != null, quote.currency())
+            ? DepositCalculator.calculate(quote.travelerCount(), quote.totalAmount(),
+                depositPerPerson, quote.departure().getDepartureDate(), LocalDate.now(), depositProperties.getBalanceDueDaysBeforeDeparture())
+            : new DepositCalculator.Result(false, depositPerPerson, null, null, null);
         if (!deposit.eligible()) {
             throw new ServiceException("A deposit is not available for this booking; please pay in full");
         }

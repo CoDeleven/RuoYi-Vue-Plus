@@ -134,4 +134,8 @@ public interface IHolidaysOrderService {
      * price impact (free change, #137 item 6). */
     Boolean adjustDates(Long id, AdjustDatesBo bo);
 
+    /** Server-side values the order list's balance filter needs, so the admin doesn't hard-code
+     * its own copy of the due-soon window (#230). */
+    com.boxhilltravel.manager.domain.vo.OrderFilterConfigVo getFilterConfig();
+
 }

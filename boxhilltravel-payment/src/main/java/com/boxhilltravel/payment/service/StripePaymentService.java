@@ -438,6 +438,11 @@ public class StripePaymentService {
      * a deposit-paid order (#227 gaps 1-2) - else the order's original (deposit or full) payment
      * while pending, or its balance payment once the deposit has been paid - creating that
      * balance row the first time it's needed (#136).
+     * <p>
+     * #230 asked whether this amendment-before-balance ordering (and the website hiding "Pay
+     * balance" while a change difference is unpaid) is a gap. It's intentional: an order with a
+     * pending price change shouldn't let the customer pay off the old balance while that change is
+     * still in flight, since the change could itself affect what's owed. Left as-is.
      */
     private HolidaysOrderPayment getOrCreateCurrentPayment(HolidaysOrder order) {
         HolidaysOrderPayment outstandingAmendment = paymentMapper.selectOne(Wrappers.lambdaQuery(HolidaysOrderPayment.class)
