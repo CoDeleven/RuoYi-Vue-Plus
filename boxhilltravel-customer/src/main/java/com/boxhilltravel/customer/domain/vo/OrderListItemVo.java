@@ -55,6 +55,11 @@ public class OrderListItemVo implements Serializable {
 
     private LocalDate balanceDueDate;
 
+    /** max(totalAmount - paidAmount, 0) - an explicit, correctly-rounded figure so the website
+     * doesn't have to compute it itself (#227). Reflects any booking-change price increase: a
+     * price-increasing amendment raises totalAmount immediately, before its own payment is made. */
+    private BigDecimal amountDue;
+
     private LocalDateTime createTime;
 
 }

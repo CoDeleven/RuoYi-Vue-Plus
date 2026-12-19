@@ -14,10 +14,12 @@ import com.boxhilltravel.core.util.RoomPricing;
 import com.boxhilltravel.core.domain.HolidaysDeparture;
 import com.boxhilltravel.core.domain.HolidaysOrder;
 import com.boxhilltravel.core.domain.HolidaysOrderDocument;
+import com.boxhilltravel.core.domain.HolidaysOrderEvent;
 import com.boxhilltravel.core.domain.HolidaysOrderExtra;
 import com.boxhilltravel.core.domain.HolidaysOrderPayment;
 import com.boxhilltravel.core.domain.HolidaysOrderTraveler;
 import com.boxhilltravel.core.domain.cancellation.CancellationPolicy;
+import com.boxhilltravel.core.domain.vo.CustomerSafeOrderEventVo;
 import com.boxhilltravel.core.domain.vo.HolidaysOrderDocumentVo;
 import com.boxhilltravel.core.domain.vo.HolidaysOrderExtraVo;
 import com.boxhilltravel.core.domain.vo.HolidaysOrderPaymentVo;
@@ -26,6 +28,7 @@ import com.boxhilltravel.core.domain.vo.HolidaysOrderTravelerVo;
 import com.boxhilltravel.core.domain.vo.HolidaysOrderVo;
 import com.boxhilltravel.core.mapper.HolidaysDepartureMapper;
 import com.boxhilltravel.core.mapper.HolidaysOrderDocumentMapper;
+import com.boxhilltravel.core.mapper.HolidaysOrderEventMapper;
 import com.boxhilltravel.core.mapper.HolidaysOrderExtraMapper;
 import com.boxhilltravel.core.mapper.HolidaysOrderMapper;
 import com.boxhilltravel.core.mapper.HolidaysOrderPaymentMapper;
@@ -91,6 +94,7 @@ public class CustomerOrderServiceImpl implements ICustomerOrderService {
     private final HolidaysOrderMapper orderMapper;
     private final HolidaysOrderTravelerMapper travelerMapper;
     private final OrderEventRecorder eventRecorder;
+    private final HolidaysOrderEventMapper eventMapper;
     private final HolidaysOrderExtraMapper extraMapper;
     private final HolidaysOrderPaymentMapper paymentMapper;
     private final HolidaysOrderRefundMapper refundMapper;
@@ -558,6 +562,39 @@ public class CustomerOrderServiceImpl implements ICustomerOrderService {
             .eq(com.boxhilltravel.core.domain.HolidaysOrderRefund::getOrderId, vo.getId())
             .orderByDesc(com.boxhilltravel.core.domain.HolidaysOrderRefund::getId));
         vo.setRefunds(refunds);
+        vo.setChangeHistory(loadCustomerSafeChangeHistory(vo.getId()));
+    }
+
+    /** Only a fixed, purpose-written description per event type is ever shown to the customer -
+     * never the raw internal {@code note}, which can include staff-only asides (#227 gap 5). Event
+     * types not in this list (traveller-detail lock/unlock, balance-overdue reminders, and other
+     * internal-only events) are left out of the customer's history entirely. */
+    private List<CustomerSafeOrderEventVo> loadCustomerSafeChangeHistory(Long orderId) {
+        List<HolidaysOrderEvent> events = eventMapper.selectList(Wrappers.lambdaQuery(HolidaysOrderEvent.class)
+            .eq(HolidaysOrderEvent::getOrderId, orderId)
+            .in(HolidaysOrderEvent::getEventType, List.of("TRAVELER_ADDED", "TRAVELER_REMOVED", "TRAVELER_REPLACED",
+                "TRAVELER_EDITED", "DATES_ADJUSTED", "DEPARTURE_CHANGED", "ROOM_ARRANGEMENT_CHANGED",
+                "AMENDMENT_PAYMENT_RECEIVED"))
+            .orderByDesc(HolidaysOrderEvent::getCreateTime)
+            .orderByDesc(HolidaysOrderEvent::getId));
+        return events.stream()
+            .map(event -> new CustomerSafeOrderEventVo(event.getEventType(),
+                customerSafeDescription(event.getEventType()), event.getCreateTime()))
+            .toList();
+    }
+
+    private String customerSafeDescription(String eventType) {
+        return switch (eventType) {
+            case "TRAVELER_ADDED" -> "A traveller was added to your booking.";
+            case "TRAVELER_REMOVED" -> "A traveller was removed from your booking.";
+            case "TRAVELER_REPLACED" -> "A traveller on your booking was replaced.";
+            case "TRAVELER_EDITED" -> "Traveller details were updated.";
+            case "DATES_ADJUSTED" -> "Your travel dates were changed.";
+            case "DEPARTURE_CHANGED" -> "Your departure was changed.";
+            case "ROOM_ARRANGEMENT_CHANGED" -> "Your room arrangement was updated.";
+            case "AMENDMENT_PAYMENT_RECEIVED" -> "A payment for a booking change was received.";
+            default -> "Your booking was updated.";
+        };
     }
 
     private OrderListItemVo toListItemVo(HolidaysOrder order) {
@@ -579,8 +616,18 @@ public class CustomerOrderServiceImpl implements ICustomerOrderService {
         vo.setPaidAmount(order.getPaidAmount());
         vo.setBalanceAmount(order.getBalanceAmount());
         vo.setBalanceDueDate(order.getBalanceDueDate());
+        vo.setAmountDue(computeAmountDue(order.getTotalAmount(), order.getPaidAmount()));
         vo.setCreateTime(order.getCreateTime());
         return vo;
+    }
+
+    /** max(total - paid, 0): never negative, e.g. after a refund brings paidAmount above the
+     * post-refund total (#227 gap 6). */
+    private static BigDecimal computeAmountDue(BigDecimal totalAmount, BigDecimal paidAmount) {
+        BigDecimal total = totalAmount == null ? BigDecimal.ZERO : totalAmount;
+        BigDecimal paid = paidAmount == null ? BigDecimal.ZERO : paidAmount;
+        BigDecimal due = total.subtract(paid);
+        return due.signum() > 0 ? due : BigDecimal.ZERO;
     }
 
     private HolidaysOrder findPendingOrderForDeparture(Long userId, Long departureId) {

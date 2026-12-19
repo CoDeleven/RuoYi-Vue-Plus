@@ -30,4 +30,14 @@ public class PaymentStatusVo implements Serializable {
 
     private LocalDateTime paymentDeadline;
 
+    /** FULL | DEPOSIT | BALANCE | AMENDMENT - which payment {@code paymentStatus} describes
+     * (#227): an outstanding booking-change amendment if there is one, else the order's current
+     * payment. Lets the Stripe return page confirm the right payment without re-deriving it from
+     * {@code session_id} itself. */
+    private String paymentType;
+
+    private Long paymentId;
+
+    private String stripeCheckoutSessionId;
+
 }

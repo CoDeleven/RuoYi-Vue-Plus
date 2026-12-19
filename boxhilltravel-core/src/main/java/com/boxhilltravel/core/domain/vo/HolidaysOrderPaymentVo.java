@@ -50,4 +50,8 @@ public class HolidaysOrderPaymentVo implements Serializable {
 
     private LocalDateTime paidTime;
 
+    /** When this payment row was created - lets the website order/label multiple amendment
+     * payments on one order (#227). */
+    private LocalDateTime createTime;
+
 }
