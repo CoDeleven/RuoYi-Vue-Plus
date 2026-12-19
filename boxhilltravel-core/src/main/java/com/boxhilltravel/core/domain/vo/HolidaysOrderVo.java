@@ -160,4 +160,9 @@ public class HolidaysOrderVo implements Serializable {
 
     private List<HolidaysOrderRefundVo> refunds;
 
+    /** Customer-safe booking-change history, newest first (#227). Only set on the customer-facing
+     * order detail view; null on the admin view, which has its own full {@code HolidaysOrderEventVo}
+     * history via a separate endpoint. */
+    private List<CustomerSafeOrderEventVo> changeHistory;
+
 }

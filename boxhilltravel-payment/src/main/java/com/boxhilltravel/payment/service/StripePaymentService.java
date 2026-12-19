@@ -48,6 +48,14 @@ public class StripePaymentService {
     /** Deposit paid, balance still owed (#136). */
     private static final Integer ORDER_STATUS_DEPOSIT_PAID = 6;
 
+    /** Statuses on a free-booking-change amendment payment (#137) that still mean "this needs to
+     * be paid" - not yet paid, and not currently mid-flight on an async payment method. A fresh
+     * Checkout Session can be created for any of these (#227 gap 1); {@code PROCESSING} is
+     * deliberately excluded (still possibly settling) and {@code PAID}/refund statuses are
+     * terminal. */
+    private static final List<String> AMENDMENT_RETRYABLE_STATUSES = List.of(
+        PaymentStatus.PENDING, PaymentStatus.CHECKOUT_CREATED, PaymentStatus.PAYMENT_FAILED, PaymentStatus.EXPIRED);
+
     /**
      * Added on top of the real Stripe Checkout Session expiry when extending the local payment
      * deadline to match it (#152 B2): Stripe enforces its own minimum session lifetime, so the
@@ -208,11 +216,14 @@ public class StripePaymentService {
     }
 
     /**
-     * Queries payment state for a customer order.
+     * Queries payment state for a customer order. Reports on whichever payment is currently
+     * relevant - an outstanding free-booking-change amendment first, else the latest payment row
+     * - rather than always the latest row by id, which used to under-report an amendment's own
+     * status once something else became the most recently created payment (#227 gap 4).
      */
     public PaymentStatusVo queryPaymentStatus(Long orderId, Long userId) {
         HolidaysOrder order = getUserOrder(orderId, userId);
-        HolidaysOrderPayment payment = getPayment(orderId);
+        HolidaysOrderPayment payment = getCurrentRelevantPayment(order);
         PaymentStatusVo vo = new PaymentStatusVo();
         vo.setOrderId(order.getId());
         vo.setOrderStatus(order.getStatus());
@@ -221,7 +232,27 @@ public class StripePaymentService {
         vo.setRefundedAmount(order.getRefundedAmount() == null ? BigDecimal.ZERO : order.getRefundedAmount());
         vo.setCurrency(currencyResolver.resolve(order.getCurrency()));
         vo.setPaymentDeadline(order.getPaymentDeadline());
+        vo.setPaymentType(payment.getPaymentType());
+        vo.setPaymentId(payment.getId());
+        vo.setStripeCheckoutSessionId(payment.getStripeCheckoutSessionId());
         return vo;
+    }
+
+    /**
+     * Read-only counterpart to {@link #getOrCreateCurrentPayment}: the same "an outstanding
+     * amendment first" preference, but never creates a balance row as a side effect of a status
+     * check, and also treats a {@code PROCESSING} amendment as current (still worth reporting on,
+     * even though it isn't offered a fresh Checkout Session while in flight).
+     */
+    private HolidaysOrderPayment getCurrentRelevantPayment(HolidaysOrder order) {
+        HolidaysOrderPayment amendment = paymentMapper.selectOne(Wrappers.lambdaQuery(HolidaysOrderPayment.class)
+            .eq(HolidaysOrderPayment::getOrderId, order.getId())
+            .eq(HolidaysOrderPayment::getPaymentType, PaymentType.AMENDMENT)
+            .in(HolidaysOrderPayment::getStatus, PaymentStatus.PENDING, PaymentStatus.CHECKOUT_CREATED,
+                PaymentStatus.PAYMENT_FAILED, PaymentStatus.EXPIRED, PaymentStatus.PROCESSING)
+            .orderByDesc(HolidaysOrderPayment::getId)
+            .last("limit 1"));
+        return amendment != null ? amendment : getPayment(order.getId());
     }
 
     /**
@@ -252,6 +283,23 @@ public class StripePaymentService {
                 PaymentStatus.PROCESSING));
         releaseSeats(order);
         return true;
+    }
+
+    /**
+     * Expires one free-booking-change amendment payment's Checkout Session (#227 gap 3), without
+     * touching the order's own status or seats - unlike {@link #expireOrder}, an amendment never
+     * holds a seat reservation and the order it belongs to is already paid/confirmed. Only moves a
+     * row still in flight ({@code CHECKOUT_CREATED}/{@code PROCESSING}); a no-op for anything
+     * already resolved, so a stale webhook for a session already superseded by a retry (which
+     * overwrites this same row's session id) cannot undo that retry.
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public boolean expireAmendmentPayment(Long paymentId) {
+        return paymentMapper.update(null, Wrappers.lambdaUpdate(HolidaysOrderPayment.class)
+            .set(HolidaysOrderPayment::getStatus, PaymentStatus.EXPIRED)
+            .eq(HolidaysOrderPayment::getId, paymentId)
+            .eq(HolidaysOrderPayment::getPaymentType, PaymentType.AMENDMENT)
+            .in(HolidaysOrderPayment::getStatus, PaymentStatus.CHECKOUT_CREATED, PaymentStatus.PROCESSING)) > 0;
     }
 
     /** Returns expired local sessions whose remote closure still needs to be confirmed. */
@@ -354,10 +402,11 @@ public class StripePaymentService {
         if (ORDER_STATUS_CANCELLED.equals(order.getStatus()) || ORDER_STATUS_REFUNDED.equals(order.getStatus())) {
             throw new ServiceException("This order cannot be paid");
         }
-        if (hasPendingAmendment(order.getId())) {
+        if (hasOutstandingAmendment(order.getId())) {
             // A free-booking-change amendment (#137) is payable whatever the order's own status
             // is (it's already paid/confirmed) - only a cancelled/refunded order, excluded above,
-            // has nothing left to collect.
+            // has nothing left to collect. Includes a previously-failed or expired amendment
+            // attempt, not just a never-tried one (#227 gap 1).
             return;
         }
         if (ORDER_STATUS_DEPOSIT_PAID.equals(order.getStatus())) {
@@ -375,28 +424,30 @@ public class StripePaymentService {
         }
     }
 
-    private boolean hasPendingAmendment(Long orderId) {
+    private boolean hasOutstandingAmendment(Long orderId) {
         return paymentMapper.exists(Wrappers.lambdaQuery(HolidaysOrderPayment.class)
             .eq(HolidaysOrderPayment::getOrderId, orderId)
             .eq(HolidaysOrderPayment::getPaymentType, PaymentType.AMENDMENT)
-            .eq(HolidaysOrderPayment::getStatus, PaymentStatus.PENDING));
+            .in(HolidaysOrderPayment::getStatus, AMENDMENT_RETRYABLE_STATUSES));
     }
 
     /**
-     * Returns the payment that's currently due: a pending free-booking-change amendment (#137)
-     * first if there is one, else the order's original (deposit or full) payment while pending,
-     * or its balance payment once the deposit has been paid - creating that balance row the first
-     * time it's needed (#136).
+     * Returns the payment that's currently due: an outstanding free-booking-change amendment
+     * (#137) first if there is one - including one stuck in {@code CHECKOUT_CREATED} from an
+     * earlier attempt, not paid, not currently payable with a different (BALANCE) session even on
+     * a deposit-paid order (#227 gaps 1-2) - else the order's original (deposit or full) payment
+     * while pending, or its balance payment once the deposit has been paid - creating that
+     * balance row the first time it's needed (#136).
      */
     private HolidaysOrderPayment getOrCreateCurrentPayment(HolidaysOrder order) {
-        HolidaysOrderPayment pendingAmendment = paymentMapper.selectOne(Wrappers.lambdaQuery(HolidaysOrderPayment.class)
+        HolidaysOrderPayment outstandingAmendment = paymentMapper.selectOne(Wrappers.lambdaQuery(HolidaysOrderPayment.class)
             .eq(HolidaysOrderPayment::getOrderId, order.getId())
             .eq(HolidaysOrderPayment::getPaymentType, PaymentType.AMENDMENT)
-            .eq(HolidaysOrderPayment::getStatus, PaymentStatus.PENDING)
+            .in(HolidaysOrderPayment::getStatus, AMENDMENT_RETRYABLE_STATUSES)
             .orderByDesc(HolidaysOrderPayment::getId)
             .last("limit 1"));
-        if (pendingAmendment != null) {
-            return pendingAmendment;
+        if (outstandingAmendment != null) {
+            return outstandingAmendment;
         }
         if (!ORDER_STATUS_DEPOSIT_PAID.equals(order.getStatus())) {
             return getPayment(order.getId());

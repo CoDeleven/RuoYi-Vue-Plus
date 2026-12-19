@@ -66,7 +66,7 @@ class CustomerTravelerDetailsLockTest {
         MybatisConfiguration configuration = new MybatisConfiguration();
         TableInfoHelper.initTableInfo(new MapperBuilderAssistant(configuration, "test"), HolidaysOrder.class);
         service = new CustomerOrderServiceImpl(mock(CheckoutServiceImpl.class), mock(ISysUserService.class),
-            orderMapper, travelerMapper, eventRecorder, null, null, null, null, null,
+            orderMapper, travelerMapper, eventRecorder, null, null, null, null, null, null,
             mock(StripePaymentService.class), null, notifyProperties, mailProperties, null);
         loginHelper = mockStatic(LoginHelper.class);
         loginHelper.when(LoginHelper::getUserId).thenReturn(55L);

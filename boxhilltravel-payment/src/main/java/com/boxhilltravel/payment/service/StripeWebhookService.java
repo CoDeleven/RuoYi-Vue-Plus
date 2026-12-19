@@ -330,9 +330,16 @@ public class StripeWebhookService {
     }
 
     private void expire(Map<String, Object> object) {
+        // An amendment's checkout session expiring (#227 gap 3) never cancels the order or
+        // releases seats - it just means this specific extra-payment attempt needs a fresh
+        // session next time, unlike the order's own original payment handled below.
+        HolidaysOrderPayment payment = paymentForWebhookObject(object);
+        if (payment != null && PaymentType.AMENDMENT.equals(payment.getPaymentType())) {
+            paymentService.expireAmendmentPayment(payment.getId());
+            return;
+        }
         Long orderId = metadataOrderId(object);
         if (orderId == null) {
-            HolidaysOrderPayment payment = paymentForWebhookObject(object);
             orderId = payment == null ? null : payment.getOrderId();
         }
         if (orderId != null) {
