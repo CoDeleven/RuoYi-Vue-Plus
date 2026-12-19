@@ -78,6 +78,12 @@ public class HolidaysOrderController extends BaseController {
         return R.ok(holidaysOrderService.queryPageList(bo, pageQuery));
     }
 
+    @SaCheckPermission("boxhilltravel_manager:order:list")
+    @GetMapping("/filterConfig")
+    public R<com.boxhilltravel.manager.domain.vo.OrderFilterConfigVo> filterConfig() {
+        return R.ok(holidaysOrderService.getFilterConfig());
+    }
+
     @SaCheckPermission("boxhilltravel_manager:order:export")
     @Log(title = "Order export", businessType = BusinessType.EXPORT)
     @PostMapping("/export")

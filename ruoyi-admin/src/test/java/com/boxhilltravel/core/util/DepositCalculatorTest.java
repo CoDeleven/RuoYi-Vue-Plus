@@ -72,4 +72,25 @@ class DepositCalculatorTest {
         assertEquals(new BigDecimal("2000.00"), result.depositAmount());
         assertEquals(new BigDecimal("6000.00"), result.balanceAmount());
     }
+
+    // #230: the configured default deposit is USD 500; it must not be silently applied to a
+    // non-USD order with no tour-specific override.
+
+    @Test
+    void canOfferTheConfiguredDefaultDepositOnAUsdOrder() {
+        assertTrue(DepositCalculator.canOfferDeposit(false, "USD"));
+        assertTrue(DepositCalculator.canOfferDeposit(false, "usd"), "currency match is case-insensitive");
+    }
+
+    @Test
+    void refusesTheConfiguredDefaultDepositOnANonUsdOrderWithNoOverride() {
+        assertFalse(DepositCalculator.canOfferDeposit(false, "AUD"));
+        assertFalse(DepositCalculator.canOfferDeposit(false, null));
+    }
+
+    @Test
+    void aTourSpecificOverrideIsAlwaysTrustedRegardlessOfCurrency() {
+        assertTrue(DepositCalculator.canOfferDeposit(true, "AUD"));
+        assertTrue(DepositCalculator.canOfferDeposit(true, null));
+    }
 }

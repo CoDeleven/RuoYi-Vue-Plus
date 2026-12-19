@@ -272,6 +272,41 @@ class HolidaysOrderAdminActionsTest {
     }
 
     @Test
+    void queryByIdReturnsEveryPaymentNotJustTheFirstOne() {
+        // #230: the admin order detail used to return only the earliest payment row, so staff
+        // could never see the balance payment (or its paid date) on a deposit-plan order.
+        HolidaysOrderVo vo = new HolidaysOrderVo();
+        vo.setId(12L);
+        when(orderMapper.selectVoById(12L)).thenReturn(vo);
+        com.boxhilltravel.core.domain.vo.HolidaysOrderPaymentVo deposit = new com.boxhilltravel.core.domain.vo.HolidaysOrderPaymentVo();
+        deposit.setId(1L);
+        deposit.setPaymentType("DEPOSIT");
+        deposit.setPaidTime(java.time.LocalDateTime.of(2026, 1, 1, 10, 0));
+        com.boxhilltravel.core.domain.vo.HolidaysOrderPaymentVo balance = new com.boxhilltravel.core.domain.vo.HolidaysOrderPaymentVo();
+        balance.setId(2L);
+        balance.setPaymentType("BALANCE");
+        balance.setPaidTime(java.time.LocalDateTime.of(2026, 6, 1, 10, 0));
+        when(paymentMapper.selectVoList(any())).thenReturn(List.of(deposit, balance));
+
+        try (MockedStatic<StpUtil> stp = mockStatic(StpUtil.class)) {
+            stp.when(() -> StpUtil.hasPermission("boxhilltravel_manager:order:pii")).thenReturn(true);
+
+            HolidaysOrderVo result = service.queryById(12L);
+
+            assertEquals(2, result.getPayments().size());
+            assertEquals("DEPOSIT", result.getPayments().get(0).getPaymentType());
+            assertEquals("BALANCE", result.getPayments().get(1).getPaymentType());
+            assertEquals("BALANCE", result.getPayment().getPaymentType(), "the single 'payment' field keeps showing the most recent one");
+            assertEquals(balance.getPaidTime(), result.getPayment().getPaidTime());
+        }
+    }
+
+    @Test
+    void getFilterConfigReturnsTheConfiguredBalanceDueSoonWindow() {
+        assertEquals(14, service.getFilterConfig().getBalanceDueSoonWindowDays());
+    }
+
+    @Test
     void listMarksAnOrderIncompleteWhenAnyTravelerIsMissingAPassport() {
         HolidaysOrderVo complete = new HolidaysOrderVo();
         complete.setId(20L);

@@ -98,11 +98,17 @@ public class CheckoutServiceImpl implements ICheckoutService {
         vo.setTaxesIncluded(true);
         vo.setLineItems(context.lineItems());
         vo.setCancellationPolicyCode(com.boxhilltravel.core.domain.cancellation.CancellationPolicy.forTour(context.tour().getCancellationPolicyCode()).code());
-        BigDecimal depositPerPerson = context.tour().getDepositPerPerson() != null
-            ? context.tour().getDepositPerPerson() : depositProperties.getPerPersonAmount();
-        com.boxhilltravel.core.util.DepositCalculator.Result deposit = com.boxhilltravel.core.util.DepositCalculator.calculate(
-            context.travelerCount(), context.totalAmount(), depositPerPerson,
-            context.departure().getDepartureDate(), LocalDate.now(), depositProperties.getBalanceDueDaysBeforeDeparture());
+        BigDecimal tourDepositOverride = context.tour().getDepositPerPerson();
+        BigDecimal depositPerPerson = tourDepositOverride != null
+            ? tourDepositOverride : depositProperties.getPerPersonAmount();
+        // #230: the configured default is USD 500; don't offer it on a non-USD tour that has no
+        // currency-specific override, since that would silently charge the wrong amount.
+        com.boxhilltravel.core.util.DepositCalculator.Result deposit = com.boxhilltravel.core.util.DepositCalculator.canOfferDeposit(
+            tourDepositOverride != null, context.currency())
+            ? com.boxhilltravel.core.util.DepositCalculator.calculate(
+                context.travelerCount(), context.totalAmount(), depositPerPerson,
+                context.departure().getDepartureDate(), LocalDate.now(), depositProperties.getBalanceDueDaysBeforeDeparture())
+            : new com.boxhilltravel.core.util.DepositCalculator.Result(false, depositPerPerson, null, null, null);
         vo.setDepositEligible(deposit.eligible());
         vo.setDepositPerPersonAmount(deposit.depositPerPersonAmount());
         vo.setDepositAmount(deposit.depositAmount());
