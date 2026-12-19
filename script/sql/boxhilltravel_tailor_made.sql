@@ -155,9 +155,20 @@ FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_dict_data WHERE dict_type = 'holid
 -- they are; both pages can read/write the same table until the admin is switched over.
 -- ----------------------------------------------------------------------------
 
+-- 2026-12-19 incident: on prod, no menu is actually named 'BoxHillTravel管理' (every top-level
+-- feature menu, e.g. Home Banner, was added directly under the root instead), so the lookup below
+-- silently matched nothing and this row got parent_id = NULL. A NULL parent_id (vs. the normal top
+-- level value of 0) crashes /system/menu/getRouters for every admin user with a NullPointerException
+-- ("element cannot be mapped to a null key"), since the menu tree is built by grouping on parent_id.
+-- COALESCE(..., 0) makes this fall back to a top-level menu, matching what every other feature menu
+-- on prod already does, instead of silently producing a bad NULL.
 INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query_param, is_frame, is_cache, menu_type, visible, status, perms, icon, active_menu, ext, create_dept, create_by, create_time, update_by, update_time, remark)
-SELECT 1762500000000000001, 'Enquiries', (SELECT menu_id FROM sys_menu WHERE menu_name = 'BoxHillTravel管理'), 2, 'enquiry', 'boxhilltravel_manager/enquiry/index', '', 'N', 'Y', 'C', '0', '0', 'boxhilltravel_manager:enquiry:list', 'message', '', '', 1761000000000000103, 1761100000000000001, sysdate(), NULL, NULL, 'Tailor-made enquiry pipeline (#142)'
+SELECT 1762500000000000001, 'Enquiries', COALESCE((SELECT menu_id FROM sys_menu WHERE menu_name = 'BoxHillTravel管理'), 0), 2, 'enquiry', 'boxhilltravel_manager/enquiry/index', '', 'N', 'Y', 'C', '0', '0', 'boxhilltravel_manager:enquiry:list', 'message', '', '', 1761000000000000103, 1761100000000000001, sysdate(), NULL, NULL, 'Tailor-made enquiry pipeline (#142)'
 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE perms = 'boxhilltravel_manager:enquiry:list');
+
+-- Prod already has a copy of this row with a broken NULL parent_id from the first time this script
+-- ran, before this fix. Repair it in place (no-op if parent_id is already correct).
+UPDATE sys_menu SET parent_id = 0 WHERE perms = 'boxhilltravel_manager:enquiry:list' AND parent_id IS NULL;
 
 INSERT INTO sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query_param, is_frame, is_cache, menu_type, visible, status, perms, icon, active_menu, ext, create_dept, create_by, create_time, update_by, update_time, remark)
 SELECT 1762500000000000002, 'Enquiry query', (SELECT menu_id FROM sys_menu WHERE perms = 'boxhilltravel_manager:enquiry:list'), 1, '#', '', '', 'N', 'Y', 'F', '0', '0', 'boxhilltravel_manager:enquiry:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), NULL, NULL, ''
