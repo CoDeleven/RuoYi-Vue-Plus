@@ -11,6 +11,7 @@ import com.boxhilltravel.core.constant.PaymentPlan;
 import com.boxhilltravel.core.constant.PaymentType;
 import com.boxhilltravel.core.constant.TravelerDetailsStatus;
 import com.boxhilltravel.core.domain.CustomerContactUs;
+import com.boxhilltravel.core.domain.cancellation.CancellationPolicy;
 import com.boxhilltravel.core.domain.HolidaysOrder;
 import com.boxhilltravel.core.domain.HolidaysOrderPayment;
 import com.boxhilltravel.core.domain.HolidaysTour;
@@ -107,8 +108,11 @@ public class TailorMadeOrderFactory {
         order.setNonRefundableAmount(request.getNonRefundableAmount() == null
             ? BigDecimal.ZERO : request.getNonRefundableAmount().setScale(2, RoundingMode.HALF_UP));
         // Reuses the existing cancellation-policy-code column (#158) rather than adding a second
-        // one; see HolidaysOrderServiceImpl's quoteCancellation guard for tailor-made orders.
-        order.setPolicyCode(OrderType.TAILOR_MADE);
+        // one. Tailor-made trips are charged under the same standard band table as fixed tours
+        // (issue #142 comment, 2026-12-10) plus the order's own non-refundable amount, so this
+        // holds a real, resolvable policy code like every other order's - not a sentinel string -
+        // for correct display and so a future cheaper-table grandfather comparison still works.
+        order.setPolicyCode(CancellationPolicy.current().code());
         order.setContactName(StringUtils.trim(request.getContactName()));
         order.setContactEmail(StringUtils.trim(request.getContactEmail()));
         order.setContactPhone(StringUtils.trim(request.getContactPhone()));

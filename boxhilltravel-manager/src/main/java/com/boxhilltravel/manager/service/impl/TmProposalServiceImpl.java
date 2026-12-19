@@ -8,6 +8,7 @@ import com.boxhilltravel.core.constant.EnquiryPipelineStatus;
 import com.boxhilltravel.core.constant.TmProposalStatus;
 import com.boxhilltravel.core.constant.TmProposalVersionStatus;
 import com.boxhilltravel.core.domain.CustomerContactUs;
+import com.boxhilltravel.core.domain.cancellation.CancellationPolicy;
 import com.boxhilltravel.core.domain.HolidaysOrder;
 import com.boxhilltravel.core.domain.HolidaysTmProposal;
 import com.boxhilltravel.core.domain.HolidaysTmProposalDay;
@@ -113,7 +114,7 @@ public class TmProposalServiceImpl implements ITmProposalService {
         version.setCurrency("USD");
         version.setTotalPrice(BigDecimal.ZERO);
         version.setNonRefundableAmount(BigDecimal.ZERO);
-        version.setCancellationPolicyCode("TAILOR_MADE");
+        version.setCancellationPolicyCode(CancellationPolicy.current().code());
         version.setValidDays(tailorMadeProperties.getProposalValidDays());
         version.setViewCount(0);
         versionMapper.insert(version);
@@ -270,7 +271,7 @@ public class TmProposalServiceImpl implements ITmProposalService {
             mapped.setAmount(item.getAmount());
             return mapped;
         }).toList());
-        version.setCancellationPolicyCode(StringUtils.blankToDefault(bo.getCancellationPolicyCode(), "TAILOR_MADE"));
+        version.setCancellationPolicyCode(StringUtils.blankToDefault(bo.getCancellationPolicyCode(), CancellationPolicy.current().code()));
         version.setValidDays(bo.getValidDays() != null ? bo.getValidDays() : tailorMadeProperties.getProposalValidDays());
         version.setCustomerMessage(bo.getCustomerMessage());
         version.setInternalNote(bo.getInternalNote());
