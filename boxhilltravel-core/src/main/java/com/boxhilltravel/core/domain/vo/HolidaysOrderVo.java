@@ -141,6 +141,14 @@ public class HolidaysOrderVo implements Serializable {
 
     private LocalDateTime balanceOverdueNotifiedAt;
 
+    /** STANDARD | TAILOR_MADE (#142). */
+    private String orderType;
+
+    /** The enquiry this order was converted from, for a TAILOR_MADE order (#142). */
+    private Long enquiryId;
+
+    private BigDecimal nonRefundableAmount;
+
     private LocalDateTime createTime;
 
     /** True when every traveller has a passport number and expiry date on file. Only set on the

@@ -10,6 +10,7 @@ import lombok.EqualsAndHashCode;
 import org.dromara.common.mybatis.core.domain.BaseEntity;
 
 import java.io.Serial;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /**
@@ -67,6 +68,50 @@ public class CustomerContactUs {
      * convention elsewhere in the project, so it is a plain flag checked explicitly in queries
      * rather than a global {@code @TableLogic}. */
     private Integer deleted;
+
+    /** GENERAL | TAILOR_MADE, see {@code EnquiryCategory} (#142). */
+    private String enquiryCategory;
+
+    /** The tailor-made pipeline stage, see {@code EnquiryPipelineStatus} (#142). Unused for a
+     * GENERAL enquiry, which stays on {@code readStatus}/{@code handleStatus} as before. */
+    private String pipelineStatus;
+
+    /** sys_user.user_id of the linked website account, if any (#142). */
+    private Long customerUserId;
+
+    private String destination;
+
+    /** The tour the customer wants to customise, if any (#142). */
+    private Long tourId;
+
+    private String travelWhen;
+
+    private LocalDate startDate;
+
+    private Integer adults;
+
+    private Integer children;
+
+    private String budgetPerPerson;
+
+    /** EMAIL | WHATSAPP (#142). */
+    private String replyChannel;
+
+    /** Required when {@code pipelineStatus} moves to LOST (#142). */
+    private String lostReason;
+
+    /** Required when {@code lostReason} is OTHER (#142). */
+    private String lostNote;
+
+    /** The order created from this enquiry, if converted (#142). */
+    private Long orderId;
+
+    private LocalDateTime lastContactTime;
+
+    private LocalDate nextFollowUp;
+
+    /** home | tailor-made | contact | tour page (#142). */
+    private String sourcePage;
 
     /**
      * 创建时间

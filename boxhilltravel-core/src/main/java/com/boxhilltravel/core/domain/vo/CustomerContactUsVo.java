@@ -9,6 +9,7 @@ import org.dromara.common.translation.constant.TransConstant;
 
 import java.io.Serial;
 import java.io.Serializable;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /**
@@ -66,6 +67,44 @@ public class CustomerContactUsVo implements Serializable {
 
     /** Internal note for staff only; never shown or emailed to the customer (#152 B11). */
     private String staffNote;
+
+    /** GENERAL | TAILOR_MADE (#142). */
+    private String enquiryCategory;
+
+    /** The tailor-made pipeline stage, see {@code EnquiryPipelineStatus} (#142). */
+    private String pipelineStatus;
+
+    private Long customerUserId;
+
+    private String destination;
+
+    private Long tourId;
+
+    private String travelWhen;
+
+    private LocalDate startDate;
+
+    private Integer adults;
+
+    private Integer children;
+
+    private String budgetPerPerson;
+
+    /** EMAIL | WHATSAPP (#142). */
+    private String replyChannel;
+
+    private String lostReason;
+
+    private String lostNote;
+
+    /** The order created from this enquiry, if converted (#142). */
+    private Long orderId;
+
+    private LocalDateTime lastContactTime;
+
+    private LocalDate nextFollowUp;
+
+    private String sourcePage;
 
     private LocalDateTime createTime;
 

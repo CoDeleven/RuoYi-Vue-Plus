@@ -15,8 +15,12 @@ import org.dromara.common.core.utils.StringUtils;
 import org.dromara.common.core.validate.AddGroup;
 import org.dromara.common.core.validate.EditGroup;
 
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+
 import java.io.Serial;
 import java.io.Serializable;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.Map;
@@ -65,6 +69,37 @@ public class CustomerContactUsBo implements Serializable {
     private Long assigneeId;
 
     private String ipAddress;
+
+    /** GENERAL | TAILOR_MADE (#142); if blank, inferred from {@link #enquiryType}. */
+    @Pattern(regexp = "^$|^(GENERAL|TAILOR_MADE)$", message = "Invalid enquiry category", groups = { AddGroup.class })
+    private String enquiryCategory;
+
+    @Size(max = 200, message = "Destination cannot exceed 200 characters", groups = { AddGroup.class })
+    private String destination;
+
+    private Long tourId;
+
+    @Size(max = 100, message = "Travel-when text cannot exceed 100 characters", groups = { AddGroup.class })
+    private String travelWhen;
+
+    private LocalDate startDate;
+
+    @Min(value = 1, message = "Adults must be at least 1", groups = { AddGroup.class })
+    @Max(value = 50, message = "Adults cannot exceed 50", groups = { AddGroup.class })
+    private Integer adults;
+
+    @Min(value = 0, message = "Children cannot be negative", groups = { AddGroup.class })
+    @Max(value = 20, message = "Children cannot exceed 20", groups = { AddGroup.class })
+    private Integer children;
+
+    @Size(max = 50, message = "Budget cannot exceed 50 characters", groups = { AddGroup.class })
+    private String budgetPerPerson;
+
+    @Pattern(regexp = "^$|^(EMAIL|WHATSAPP)$", message = "Invalid reply channel", groups = { AddGroup.class })
+    private String replyChannel;
+
+    @Size(max = 100, message = "Source page cannot exceed 100 characters", groups = { AddGroup.class })
+    private String sourcePage;
 
     @Pattern(regexp = "^$|^(WHATSAPP|WECHAT|TELEGRAM|LINE|VIBER|OTHER)$", message = "Invalid messaging app", groups = { AddGroup.class })
     private String messagingApp;

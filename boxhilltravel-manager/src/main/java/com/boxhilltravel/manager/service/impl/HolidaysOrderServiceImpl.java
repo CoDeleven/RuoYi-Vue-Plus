@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.boxhilltravel.core.config.NotifyProperties;
 import com.boxhilltravel.core.constant.OrderStatus;
+import com.boxhilltravel.core.constant.OrderType;
 import com.boxhilltravel.core.constant.PaymentType;
 import com.boxhilltravel.core.constant.TravelerDetailsStatus;
 import com.boxhilltravel.core.util.RoomPricing;
@@ -233,6 +234,7 @@ public class HolidaysOrderServiceImpl implements IHolidaysOrderService {
             : bo.getNonRefundableItems().stream()
                 .map(item -> new CancellationChargeCalculator.NonRefundableItem(item.getLabel(), item.getAmount()))
                 .toList();
+        nonRefundableItems = withTailorMadeNonRefundable(order, nonRefundableItems, perTravelerShare);
 
         CancellationChargeCalculator.Result result = CancellationChargeCalculator.calculate(
             chargeBase, amountConsidered, nonRefundableItems, daysBeforeDeparture, order.getPolicyCode());
@@ -483,6 +485,55 @@ public class HolidaysOrderServiceImpl implements IHolidaysOrderService {
             throw new ServiceException("Unable to send the balance email");
         }
         return true;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public com.boxhilltravel.payment.domain.vo.PaymentCheckoutVo createPaymentLink(Long id, boolean sendEmail) {
+        HolidaysOrder order = orderMapper.selectById(id);
+        if (order == null) {
+            throw new ServiceException("Order not found");
+        }
+        if (order.getCustomerUserId() == null) {
+            throw new ServiceException("This order has no customer account to pay with");
+        }
+        com.boxhilltravel.payment.domain.vo.PaymentCheckoutVo checkout =
+            stripePaymentService.createCheckoutSession(id, order.getCustomerUserId());
+        if (sendEmail && !sendPaymentLinkEmail(order, checkout)) {
+            throw new ServiceException("Payment link created, but the email could not be sent");
+        }
+        return checkout;
+    }
+
+    /** Emails the website order page, not the raw Stripe URL, so the link still works after the
+     * Checkout Session's own 24h expiry (#142 1.6) - the page calls /pay again for a fresh one. */
+    private boolean sendPaymentLinkEmail(HolidaysOrder order, com.boxhilltravel.payment.domain.vo.PaymentCheckoutVo checkout) {
+        if (!Boolean.TRUE.equals(mailProperties.getEnabled()) || StringUtils.isBlank(order.getContactEmail())) {
+            return false;
+        }
+        try {
+            String link = StringUtils.appendIfMissing(notifyProperties.getSiteUrl(), "/") + "account/orders/" + order.getId();
+            StringBuilder html = new StringBuilder();
+            html.append("<p>Hi ").append(HtmlUtils.htmlEscape(StringUtils.defaultIfBlank(order.getContactName(), "there"))).append(",</p>");
+            html.append("<p>Here is your payment link for booking <strong>").append(HtmlUtils.htmlEscape(order.getOrderNo()))
+                .append("</strong>: <strong>").append(checkout.getAmount()).append(' ').append(HtmlUtils.htmlEscape(checkout.getCurrency()))
+                .append("</strong>");
+            if (checkout.getExpiresAt() != null) {
+                html.append(", due by <strong>").append(checkout.getExpiresAt()).append("</strong>");
+            }
+            html.append(".</p>");
+            html.append("<p><a href=\"").append(link).append("\">View and pay</a></p>");
+            html.append("<p>Best regards,<br>BoxHillTravel Team</p>");
+            MailBuilder.of()
+                .to(order.getContactEmail())
+                .subject("Your payment link: " + order.getOrderNo())
+                .html(html.toString())
+                .send();
+            return true;
+        } catch (Exception ex) {
+            log.warn("Failed to send the payment-link email, orderId={}", order.getId(), ex);
+            return false;
+        }
     }
 
     private static final List<Integer> BALANCE_DUE_ELIGIBLE_STATUSES = List.of(OrderStatus.DEPOSIT_PAID.getCode());
@@ -950,9 +1001,26 @@ public class HolidaysOrderServiceImpl implements IHolidaysOrderService {
         BigDecimal perTravelerShare = BigDecimal.ONE.divide(BigDecimal.valueOf(travelerCountBeforeRemoval), 10, RoundingMode.HALF_UP);
         BigDecimal chargeBase = orderTourAmount.multiply(perTravelerShare).setScale(2, RoundingMode.HALF_UP);
         BigDecimal amountConsidered = orderPaidAmount.multiply(perTravelerShare).setScale(2, RoundingMode.HALF_UP);
+        items = withTailorMadeNonRefundable(order, items, perTravelerShare);
         CancellationChargeCalculator.Result result = CancellationChargeCalculator.calculate(
             chargeBase, amountConsidered, items, daysBeforeDeparture, order.getPolicyCode());
         return result.suggestedRefund();
+    }
+
+    /** Tailor-made orders have no itemized non-refundable proposal lines (#142) - just a single
+     * lump sum on the order (from the accepted proposal's "non-refundable" field) - so it's added
+     * here as one labelled item, additive to whatever ad-hoc items staff enter for this specific
+     * cancellation, scaled by the same per-traveller share as the rest of the charge. */
+    private List<CancellationChargeCalculator.NonRefundableItem> withTailorMadeNonRefundable(
+            HolidaysOrder order, List<CancellationChargeCalculator.NonRefundableItem> adHocItems, BigDecimal perTravelerShare) {
+        if (!OrderType.TAILOR_MADE.equals(order.getOrderType())
+            || order.getNonRefundableAmount() == null || order.getNonRefundableAmount().signum() <= 0) {
+            return adHocItems;
+        }
+        BigDecimal share = order.getNonRefundableAmount().multiply(perTravelerShare).setScale(2, RoundingMode.HALF_UP);
+        List<CancellationChargeCalculator.NonRefundableItem> combined = new java.util.ArrayList<>(adHocItems);
+        combined.add(new CancellationChargeCalculator.NonRefundableItem("Proposal non-refundable amount", share));
+        return combined;
     }
 
     private String travelerFullName(HolidaysOrderTraveler traveler) {
@@ -1135,7 +1203,8 @@ public class HolidaysOrderServiceImpl implements IHolidaysOrderService {
                 HolidaysOrder::getStatus, ORDER_STATUS_CANCELLED)
             // #134: departure-date range, inclusive.
             .ge(query.getFromDepartureDate() != null, HolidaysOrder::getDepartureDate, query.getFromDepartureDate())
-            .le(query.getToDepartureDate() != null, HolidaysOrder::getDepartureDate, query.getToDepartureDate());
+            .le(query.getToDepartureDate() != null, HolidaysOrder::getDepartureDate, query.getToDepartureDate())
+            .eq(StringUtils.isNotBlank(query.getOrderType()), HolidaysOrder::getOrderType, query.getOrderType());
         // #136: "balance due soon" = due within the configured window (inclusive); "overdue" =
         // due date already passed. Neither matches a FULL-plan order, which has no due date.
         if (BALANCE_FILTER_OVERDUE.equals(query.getBalanceFilter())) {

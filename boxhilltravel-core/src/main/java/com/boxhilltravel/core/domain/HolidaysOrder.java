@@ -175,4 +175,19 @@ public class HolidaysOrder extends BaseEntity {
      * the order (#136). */
     private LocalDateTime balanceOverdueNotifiedAt;
 
+    /** STANDARD | TAILOR_MADE, see {@code OrderType} (#142). */
+    private String orderType;
+
+    /** The enquiry this order was converted from, for a TAILOR_MADE order (#142). */
+    private Long enquiryId;
+
+    /** Sum of supplier items marked non-refundable on a TAILOR_MADE order; always paid in full
+     * with the deposit and never part of a suggested refund (#142). Zero on a STANDARD order. */
+    private BigDecimal nonRefundableAmount;
+
+    /** The accepted proposal version this order was created from, when converted by a customer's
+     * online accept rather than typed in by staff (#142 Step 2). Null for a staff-typed
+     * conversion or a STANDARD order. */
+    private Long proposalVersionId;
+
 }

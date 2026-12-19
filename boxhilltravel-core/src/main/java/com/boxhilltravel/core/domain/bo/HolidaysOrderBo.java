@@ -43,6 +43,9 @@ public class HolidaysOrderBo implements Serializable {
      * means no balance-specific filter. One of {@code DUE_SOON} or {@code OVERDUE} (#136). */
     private String balanceFilter;
 
+    /** STANDARD | TAILOR_MADE; null/blank means no filter (#142). */
+    private String orderType;
+
     private Map<String, Object> params = new HashMap<>();
 
 }
