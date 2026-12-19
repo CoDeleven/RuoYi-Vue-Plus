@@ -13,6 +13,7 @@ import com.boxhilltravel.core.mapper.HolidaysDestinationMapper;
 import com.boxhilltravel.core.mapper.HolidaysTourItineraryMapper;
 import com.boxhilltravel.core.mapper.HolidaysTourMapper;
 import com.boxhilltravel.core.mapper.HolidaysTourTagRelMapper;
+import com.boxhilltravel.core.util.PublicApiCache;
 import com.boxhilltravel.manager.event.TourSearchRebuildEvent;
 import com.boxhilltravel.manager.service.IHolidaysTourService;
 import org.dromara.common.core.domain.PageResult;
@@ -278,12 +279,26 @@ public class HolidaysTourServiceImpl implements IHolidaysTourService {
         if (tourId != null) {
             eventPublisher.publishEvent(TourSearchRebuildEvent.rebuild(tourId));
         }
+        evictPublicTourCaches();
     }
 
     private void publishTourSearchDelete(Long tourId) {
         if (tourId != null) {
             eventPublisher.publishEvent(TourSearchRebuildEvent.delete(tourId));
         }
+        evictPublicTourCaches();
+    }
+
+    /**
+     * A tour add/edit/delete/status change can change what the public tour_counts, tour list, hot
+     * deals and featured endpoints return (#194), so their short-lived cache can't wait out its TTL.
+     */
+    private void evictPublicTourCaches() {
+        PublicApiCache.evict(PublicApiCache.TOUR_LIST);
+        PublicApiCache.evict(PublicApiCache.TOUR_HOT);
+        PublicApiCache.evict(PublicApiCache.TOUR_FEATURED);
+        PublicApiCache.evict(PublicApiCache.DESTINATION_TOUR_COUNTS);
+        PublicApiCache.evict(PublicApiCache.DESTINATION_AVAILABLE_TREE);
     }
 
     private void validateCollectionTag(String collectionTag) {

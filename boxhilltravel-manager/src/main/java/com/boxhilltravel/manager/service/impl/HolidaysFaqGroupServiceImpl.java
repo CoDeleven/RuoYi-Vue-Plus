@@ -8,6 +8,7 @@ import com.boxhilltravel.core.domain.bo.HolidaysFaqGroupBo;
 import com.boxhilltravel.core.domain.vo.HolidaysFaqGroupVo;
 import com.boxhilltravel.core.mapper.HolidaysFaqGroupMapper;
 import com.boxhilltravel.core.mapper.HolidaysFaqItemMapper;
+import com.boxhilltravel.core.util.PublicApiCache;
 import com.boxhilltravel.manager.service.IHolidaysFaqGroupService;
 import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.MessageUtils;
@@ -103,6 +104,7 @@ public class HolidaysFaqGroupServiceImpl implements IHolidaysFaqGroupService {
         boolean flag = holidaysFaqGroupMapper.insert(add) > 0;
         if (flag) {
             bo.setId(add.getId());
+            PublicApiCache.evict(PublicApiCache.FAQ_LIST);
         }
         return flag;
     }
@@ -117,7 +119,11 @@ public class HolidaysFaqGroupServiceImpl implements IHolidaysFaqGroupService {
     public Boolean updateByBo(HolidaysFaqGroupBo bo) {
         HolidaysFaqGroup update = MapstructUtils.convert(bo, HolidaysFaqGroup.class);
         validEntityBeforeSave(update);
-        return holidaysFaqGroupMapper.updateById(update) > 0;
+        boolean flag = holidaysFaqGroupMapper.updateById(update) > 0;
+        if (flag) {
+            PublicApiCache.evict(PublicApiCache.FAQ_LIST);
+        }
+        return flag;
     }
 
     /**
@@ -129,10 +135,14 @@ public class HolidaysFaqGroupServiceImpl implements IHolidaysFaqGroupService {
      */
     @Override
     public Boolean updateStatus(Long id, String status) {
-        return holidaysFaqGroupMapper.lambda()
+        boolean flag = holidaysFaqGroupMapper.lambda()
             .set(HolidaysFaqGroup::getStatus, status)
             .eq(HolidaysFaqGroup::getId, id)
             .update();
+        if (flag) {
+            PublicApiCache.evict(PublicApiCache.FAQ_LIST);
+        }
+        return flag;
     }
 
     /**
@@ -177,7 +187,11 @@ public class HolidaysFaqGroupServiceImpl implements IHolidaysFaqGroupService {
                 throw new ServiceException(MessageUtils.message("boxhilltravel.error.faqGroup.hasItems"));
             }
         }
-        return holidaysFaqGroupMapper.deleteByIds(ids) > 0;
+        boolean flag = holidaysFaqGroupMapper.deleteByIds(ids) > 0;
+        if (flag) {
+            PublicApiCache.evict(PublicApiCache.FAQ_LIST);
+        }
+        return flag;
     }
 }
 

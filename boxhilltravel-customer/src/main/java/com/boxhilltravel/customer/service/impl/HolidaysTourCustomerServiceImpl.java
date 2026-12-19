@@ -20,6 +20,7 @@ import com.boxhilltravel.core.mapper.HolidaysTourItineraryMapper;
 import com.boxhilltravel.core.mapper.HolidaysTourMapper;
 import com.boxhilltravel.core.mapper.HolidaysTourServiceItemMapper;
 import com.boxhilltravel.core.mapper.HolidaysTourTagRelMapper;
+import com.boxhilltravel.core.util.PublicApiCache;
 import com.boxhilltravel.customer.domain.bo.QueryTourBo;
 import com.boxhilltravel.customer.domain.vo.ActivityItemVo;
 import com.boxhilltravel.customer.domain.vo.DestinationVo;
@@ -74,6 +75,11 @@ public class HolidaysTourCustomerServiceImpl implements IHolidaysTourCustomerSer
     @Override
     public PageResult<TourListItemVo> queryPageList(QueryTourBo bo) {
         QueryTourBo queryBo = bo == null ? new QueryTourBo() : bo;
+        return PublicApiCache.getOrLoad(PublicApiCache.TOUR_LIST, PublicApiCache.hashKey(queryBo),
+            () -> doQueryPageList(queryBo));
+    }
+
+    private PageResult<TourListItemVo> doQueryPageList(QueryTourBo queryBo) {
         CustomerTourQuery query = buildCustomerTourQuery(queryBo);
         int pageNum = queryBo.getPageNum() == null || queryBo.getPageNum() <= 0 ? 1 : queryBo.getPageNum();
         int pageSize = queryBo.getPageSize() == null || queryBo.getPageSize() <= 0 ? 10 : queryBo.getPageSize();
@@ -122,24 +128,28 @@ public class HolidaysTourCustomerServiceImpl implements IHolidaysTourCustomerSer
 
     @Override
     public List<HotDealTourVo> queryHotTours(Integer limit) {
-        return hotDealTourMapper.selectHotToursForCustomer(resolveLimit(limit)).stream()
-            .map(tour -> {
-                HotDealTourVo vo = new HotDealTourVo();
-                fillTourCard(vo, tour);
-                return vo;
-            })
-            .toList();
+        int resolvedLimit = resolveLimit(limit);
+        return PublicApiCache.getOrLoad(PublicApiCache.TOUR_HOT, String.valueOf(resolvedLimit),
+            () -> hotDealTourMapper.selectHotToursForCustomer(resolvedLimit).stream()
+                .map(tour -> {
+                    HotDealTourVo vo = new HotDealTourVo();
+                    fillTourCard(vo, tour);
+                    return vo;
+                })
+                .toList());
     }
 
     @Override
     public List<FeaturedTourVo> queryFeaturedTours(Integer limit) {
-        return featuredTourMapper.selectFeaturedToursForCustomer(resolveLimit(limit)).stream()
-            .map(tour -> {
-                FeaturedTourVo vo = new FeaturedTourVo();
-                fillTourCard(vo, tour);
-                return vo;
-            })
-            .toList();
+        int resolvedLimit = resolveLimit(limit);
+        return PublicApiCache.getOrLoad(PublicApiCache.TOUR_FEATURED, String.valueOf(resolvedLimit),
+            () -> featuredTourMapper.selectFeaturedToursForCustomer(resolvedLimit).stream()
+                .map(tour -> {
+                    FeaturedTourVo vo = new FeaturedTourVo();
+                    fillTourCard(vo, tour);
+                    return vo;
+                })
+                .toList());
     }
 
     private CustomerTourQuery buildCustomerTourQuery(QueryTourBo bo) {

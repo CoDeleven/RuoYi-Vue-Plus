@@ -16,6 +16,7 @@ import com.boxhilltravel.core.mapper.HolidaysDestinationPageContentMapper;
 import com.boxhilltravel.core.mapper.HolidaysDestinationTagRelMapper;
 import com.boxhilltravel.core.mapper.HolidaysTourItineraryMapper;
 import com.boxhilltravel.core.mapper.HolidaysTourMapper;
+import com.boxhilltravel.core.util.PublicApiCache;
 import com.boxhilltravel.manager.service.IHolidaysDestinationService;
 import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.MapstructUtils;
@@ -166,6 +167,7 @@ public class HolidaysDestinationServiceImpl implements IHolidaysDestinationServi
         boolean flag = holidaysDestinationMapper.insert(add) > 0;
         if (flag) {
             bo.setId(add.getId());
+            evictPublicDestinationCaches();
         }
         return flag;
     }
@@ -194,6 +196,9 @@ public class HolidaysDestinationServiceImpl implements IHolidaysDestinationServi
                 clear.set(HolidaysDestination::getPlaceType, null);
             }
             holidaysDestinationMapper.update(null, clear);
+        }
+        if (updated) {
+            evictPublicDestinationCaches();
         }
         return updated;
     }
@@ -262,7 +267,17 @@ public class HolidaysDestinationServiceImpl implements IHolidaysDestinationServi
         if (isValid) {
             checkNotInUse(ids);
         }
-        return holidaysDestinationMapper.deleteByIds(ids) > 0;
+        boolean flag = holidaysDestinationMapper.deleteByIds(ids) > 0;
+        if (flag) {
+            evictPublicDestinationCaches();
+        }
+        return flag;
+    }
+
+    /** A destination add/edit/delete can change tour_counts and the available destination tree (#194). */
+    private void evictPublicDestinationCaches() {
+        PublicApiCache.evict(PublicApiCache.DESTINATION_TOUR_COUNTS);
+        PublicApiCache.evict(PublicApiCache.DESTINATION_AVAILABLE_TREE);
     }
 
     /**
