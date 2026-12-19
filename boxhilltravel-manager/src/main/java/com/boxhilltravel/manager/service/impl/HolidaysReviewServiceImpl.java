@@ -6,6 +6,7 @@ import com.boxhilltravel.core.domain.HolidaysReview;
 import com.boxhilltravel.core.domain.bo.HolidaysReviewBo;
 import com.boxhilltravel.core.domain.vo.HolidaysReviewVo;
 import com.boxhilltravel.core.mapper.HolidaysReviewMapper;
+import com.boxhilltravel.core.util.PublicApiCache;
 import com.boxhilltravel.manager.service.IHolidaysReviewService;
 import lombok.RequiredArgsConstructor;
 import org.dromara.common.core.domain.PageResult;
@@ -70,6 +71,7 @@ public class HolidaysReviewServiceImpl implements IHolidaysReviewService {
         boolean flag = holidaysReviewMapper.insert(add) > 0;
         if (flag) {
             bo.setId(add.getId());
+            PublicApiCache.evict(PublicApiCache.REVIEW_HOME);
         }
         return flag;
     }
@@ -85,7 +87,11 @@ public class HolidaysReviewServiceImpl implements IHolidaysReviewService {
             throw new ServiceException("Review not found");
         }
         normalizeBeforeSave(update, existing);
-        return holidaysReviewMapper.updateById(update) > 0;
+        boolean flag = holidaysReviewMapper.updateById(update) > 0;
+        if (flag) {
+            PublicApiCache.evict(PublicApiCache.REVIEW_HOME);
+        }
+        return flag;
     }
 
     @Override
@@ -105,7 +111,12 @@ public class HolidaysReviewServiceImpl implements IHolidaysReviewService {
         } else {
             update.set(HolidaysReview::getFeatured, FEATURED_NO);
         }
-        return holidaysReviewMapper.update(null, update) > 0;
+        boolean flag = holidaysReviewMapper.update(null, update) > 0;
+        if (flag) {
+            // Publishing/rejecting changes exactly what the public review_home endpoint can show (#194).
+            PublicApiCache.evict(PublicApiCache.REVIEW_HOME);
+        }
+        return flag;
     }
 
     @Override
@@ -114,15 +125,23 @@ public class HolidaysReviewServiceImpl implements IHolidaysReviewService {
             throw new ServiceException("Review id is required");
         }
         int normalizedFeatured = Integer.valueOf(1).equals(featured) ? 1 : FEATURED_NO;
-        return holidaysReviewMapper.update(null, Wrappers.lambdaUpdate(HolidaysReview.class)
+        boolean flag = holidaysReviewMapper.update(null, Wrappers.lambdaUpdate(HolidaysReview.class)
             .eq(HolidaysReview::getId, id)
             .eq(HolidaysReview::getStatus, STATUS_PUBLISHED)
             .set(HolidaysReview::getFeatured, normalizedFeatured)) > 0;
+        if (flag) {
+            PublicApiCache.evict(PublicApiCache.REVIEW_HOME);
+        }
+        return flag;
     }
 
     @Override
     public Boolean deleteWithValidByIds(Collection<Long> ids, Boolean isValid) {
-        return holidaysReviewMapper.deleteByIds(ids) > 0;
+        boolean flag = holidaysReviewMapper.deleteByIds(ids) > 0;
+        if (flag) {
+            PublicApiCache.evict(PublicApiCache.REVIEW_HOME);
+        }
+        return flag;
     }
 
     private void normalizeBeforeSave(HolidaysReview review, HolidaysReview existing) {

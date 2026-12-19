@@ -23,6 +23,7 @@ import com.boxhilltravel.core.domain.HolidaysTourItinerary;
 import com.boxhilltravel.core.domain.HolidaysTourItineraryActivity;
 import com.boxhilltravel.core.mapper.HolidaysTourItineraryMapper;
 import com.boxhilltravel.core.mapper.HolidaysTourItineraryActivityMapper;
+import com.boxhilltravel.core.util.PublicApiCache;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -182,6 +183,10 @@ public class HolidaysTourItineraryServiceImpl implements IHolidaysTourItineraryS
         if (tourId != null) {
             eventPublisher.publishEvent(TourSearchRebuildEvent.rebuild(tourId));
         }
+        // An itinerary's from/to destinations decide which countries a tour counts toward (#194).
+        PublicApiCache.evict(PublicApiCache.DESTINATION_TOUR_COUNTS);
+        PublicApiCache.evict(PublicApiCache.DESTINATION_AVAILABLE_TREE);
+        PublicApiCache.evict(PublicApiCache.TOUR_LIST);
     }
 }
 
