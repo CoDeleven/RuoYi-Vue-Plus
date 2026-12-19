@@ -11,6 +11,7 @@ import com.boxhilltravel.core.mapper.CustomerProfileMapper;
 import com.boxhilltravel.core.mapper.HolidaysOrderMapper;
 import com.boxhilltravel.core.mapper.HolidaysReviewMapper;
 import com.boxhilltravel.core.mapper.HolidaysTourMapper;
+import com.boxhilltravel.core.util.PublicApiCache;
 import com.boxhilltravel.customer.domain.bo.CreateReviewBo;
 import com.boxhilltravel.customer.domain.vo.ReviewItemVo;
 import com.boxhilltravel.customer.domain.vo.ReviewSummaryVo;
@@ -71,7 +72,8 @@ public class HolidaysReviewCustomerServiceImpl implements IHolidaysReviewCustome
     @Override
     public List<ReviewItemVo> queryHomeReviews(Integer limit) {
         int resolvedLimit = limit == null || limit <= 0 ? 6 : Math.min(limit, 20);
-        return reviewMapper.selectHomeReviewVoList(resolvedLimit).stream().map(this::toReviewItemVo).toList();
+        return PublicApiCache.getOrLoad(PublicApiCache.REVIEW_HOME, String.valueOf(resolvedLimit),
+            () -> reviewMapper.selectHomeReviewVoList(resolvedLimit).stream().map(this::toReviewItemVo).toList());
     }
 
     @Override

@@ -6,6 +6,7 @@ import com.boxhilltravel.core.domain.HolidaysFaqItem;
 import com.boxhilltravel.core.domain.bo.HolidaysFaqItemBo;
 import com.boxhilltravel.core.domain.vo.HolidaysFaqItemVo;
 import com.boxhilltravel.core.mapper.HolidaysFaqItemMapper;
+import com.boxhilltravel.core.util.PublicApiCache;
 import com.boxhilltravel.manager.service.IHolidaysFaqItemService;
 import org.dromara.common.core.utils.MapstructUtils;
 import org.dromara.common.core.domain.PageResult;
@@ -95,6 +96,7 @@ public class HolidaysFaqItemServiceImpl implements IHolidaysFaqItemService {
         boolean flag = holidaysFaqItemMapper.insert(add) > 0;
         if (flag) {
             bo.setId(add.getId());
+            PublicApiCache.evict(PublicApiCache.FAQ_LIST);
         }
         return flag;
     }
@@ -109,7 +111,11 @@ public class HolidaysFaqItemServiceImpl implements IHolidaysFaqItemService {
     public Boolean updateByBo(HolidaysFaqItemBo bo) {
         HolidaysFaqItem update = MapstructUtils.convert(bo, HolidaysFaqItem.class);
         validEntityBeforeSave(update);
-        return holidaysFaqItemMapper.updateById(update) > 0;
+        boolean flag = holidaysFaqItemMapper.updateById(update) > 0;
+        if (flag) {
+            PublicApiCache.evict(PublicApiCache.FAQ_LIST);
+        }
+        return flag;
     }
 
     /**
@@ -121,10 +127,14 @@ public class HolidaysFaqItemServiceImpl implements IHolidaysFaqItemService {
      */
     @Override
     public Boolean updateStatus(Long id, String status) {
-        return holidaysFaqItemMapper.lambda()
+        boolean flag = holidaysFaqItemMapper.lambda()
             .set(HolidaysFaqItem::getStatus, status)
             .eq(HolidaysFaqItem::getId, id)
             .update();
+        if (flag) {
+            PublicApiCache.evict(PublicApiCache.FAQ_LIST);
+        }
+        return flag;
     }
 
 
@@ -149,7 +159,11 @@ public class HolidaysFaqItemServiceImpl implements IHolidaysFaqItemService {
         if (isValid) {
             // 可在此扩展删除前业务校验
         }
-        return holidaysFaqItemMapper.deleteByIds(ids) > 0;
+        boolean flag = holidaysFaqItemMapper.deleteByIds(ids) > 0;
+        if (flag) {
+            PublicApiCache.evict(PublicApiCache.FAQ_LIST);
+        }
+        return flag;
     }
 }
 

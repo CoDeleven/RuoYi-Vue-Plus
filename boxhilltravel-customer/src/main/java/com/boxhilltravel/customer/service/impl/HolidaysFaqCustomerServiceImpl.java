@@ -7,6 +7,7 @@ import com.boxhilltravel.core.domain.HolidaysFaqGroup;
 import com.boxhilltravel.core.domain.HolidaysFaqItem;
 import com.boxhilltravel.core.mapper.HolidaysFaqGroupMapper;
 import com.boxhilltravel.core.mapper.HolidaysFaqItemMapper;
+import com.boxhilltravel.core.util.PublicApiCache;
 import com.boxhilltravel.customer.domain.vo.FaqGroupVo;
 import com.boxhilltravel.customer.domain.vo.FaqItemVo;
 import com.boxhilltravel.customer.service.IHolidaysFaqCustomerService;
@@ -33,6 +34,11 @@ public class HolidaysFaqCustomerServiceImpl implements IHolidaysFaqCustomerServi
     @Override
     public List<FaqGroupVo> queryFaqTree(Integer module) {
         Integer faqModule = ObjectUtil.defaultIfNull(module, HolidaysFaqConstants.DEFAULT_MODULE);
+        return PublicApiCache.getOrLoad(PublicApiCache.FAQ_LIST, String.valueOf(faqModule),
+            () -> doQueryFaqTree(faqModule));
+    }
+
+    private List<FaqGroupVo> doQueryFaqTree(Integer faqModule) {
         List<HolidaysFaqGroup> groups = faqGroupMapper.selectList(Wrappers.lambdaQuery(HolidaysFaqGroup.class)
             .eq(HolidaysFaqGroup::getModule, faqModule)
             .eq(HolidaysFaqGroup::getStatus, STATUS_ENABLED)
