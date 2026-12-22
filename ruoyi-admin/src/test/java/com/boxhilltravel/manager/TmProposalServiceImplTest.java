@@ -1,5 +1,7 @@
 package com.boxhilltravel.manager;
 
+import static org.junit.jupiter.api.Assertions.assertNull;
+
 import com.boxhilltravel.core.config.DepositProperties;
 import com.boxhilltravel.core.config.NotifyProperties;
 import com.boxhilltravel.core.config.TailorMadeProperties;
@@ -262,4 +264,25 @@ class TmProposalServiceImplTest {
         assertThrows(ServiceException.class, () -> service.withdraw(1L, bo));
     }
 
+
+    @Test
+    void listByEnquiryWorksForADraftProposalWithoutOrder() {
+        com.baomidou.mybatisplus.core.MybatisConfiguration configuration = new com.baomidou.mybatisplus.core.MybatisConfiguration();
+        org.apache.ibatis.builder.MapperBuilderAssistant assistant = new org.apache.ibatis.builder.MapperBuilderAssistant(configuration, "test");
+        com.baomidou.mybatisplus.core.metadata.TableInfoHelper.initTableInfo(assistant, com.boxhilltravel.core.domain.HolidaysTmProposal.class);
+        com.baomidou.mybatisplus.core.metadata.TableInfoHelper.initTableInfo(assistant, HolidaysTmProposalVersion.class);
+        com.boxhilltravel.core.domain.HolidaysTmProposal proposal = new com.boxhilltravel.core.domain.HolidaysTmProposal();
+        proposal.setId(1L);
+        proposal.setEnquiryId(5L);
+        proposal.setTitle("Draft");
+        proposal.setStatus("DRAFT");
+        when(proposalMapper.selectList(any())).thenReturn(List.of(proposal));
+        when(versionMapper.selectList(any())).thenReturn(List.of(draftVersion()));
+
+        var result = service.listByEnquiry(5L);
+
+        assertEquals(1, result.size());
+        assertNull(result.get(0).getOrderNo());
+        assertEquals(1, result.get(0).getVersions().size());
+    }
 }

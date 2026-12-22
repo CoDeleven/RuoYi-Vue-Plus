@@ -152,7 +152,8 @@ public class TmProposalServiceImpl implements ITmProposalService {
             vo.setCurrentVersionId(proposal.getCurrentVersionId());
             vo.setAcceptedVersionId(proposal.getAcceptedVersionId());
             vo.setOrderId(proposal.getOrderId());
-            vo.setOrderNo(orderNos.get(proposal.getOrderId()));
+            // Map.of() (no orders yet) throws on get(null): a draft proposal has no order
+            vo.setOrderNo(proposal.getOrderId() == null ? null : orderNos.get(proposal.getOrderId()));
             vo.setCreateTime(proposal.getCreateTime());
             List<HolidaysTmProposalVersion> versions = versionsByProposal.getOrDefault(proposal.getId(), List.of()).stream()
                 .sorted(Comparator.comparing(HolidaysTmProposalVersion::getVersionNo).reversed()).toList();
