@@ -9,6 +9,7 @@ import org.springframework.dao.DuplicateKeyException;
 import java.security.SecureRandom;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.Base64;
 
 /**
  * Generates and assigns {@code holidays_tm_proposal.proposal_no} (#142 Step 2), e.g.
@@ -60,6 +61,13 @@ public final class ProposalNoGenerator {
             suffix.append(ALPHABET.charAt(RANDOM.nextInt(ALPHABET.length())));
         }
         return suffix.toString();
+    }
+
+    /** A random, URL-safe token for {@code holidays_tm_proposal.access_token} (#240). */
+    public static String generateAccessToken() {
+        byte[] bytes = new byte[24];
+        RANDOM.nextBytes(bytes);
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
     }
 
 }

@@ -179,6 +179,52 @@ class TailorMadeProposalServiceImplTest {
     }
 
     @Test
+    void getByAccessTokenReturnsNotFoundWhenTheProposalDoesNotExist() {
+        when(proposalMapper.selectOne(any())).thenReturn(null);
+
+        ServiceException ex = assertThrows(ServiceException.class,
+            () -> service.getByAccessToken("TM-NOPE", "any-token", null));
+        assertEquals(HttpStatus.NOT_FOUND, ex.getCode());
+    }
+
+    @Test
+    void getByAccessTokenReturnsNotFoundForAWrongToken() {
+        HolidaysTmProposal proposal = proposalOwnedBy(55L);
+        proposal.setAccessToken("correct-token");
+
+        ServiceException ex = assertThrows(ServiceException.class,
+            () -> service.getByAccessToken("TM2612090001", "wrong-token", null));
+        assertEquals(HttpStatus.NOT_FOUND, ex.getCode());
+    }
+
+    @Test
+    void getByAccessTokenReturnsTheCurrentVersionForACorrectToken() {
+        HolidaysTmProposal proposal = proposalOwnedBy(55L);
+        proposal.setAccessToken("correct-token");
+        when(versionMapper.selectById(10L)).thenReturn(sentVersion());
+        when(dayMapper.selectList(any())).thenReturn(java.util.List.of());
+        when(versionMapper.selectList(any())).thenReturn(java.util.List.of(sentVersion()));
+
+        CustomerProposalVo vo = service.getByAccessToken("TM2612090001", "correct-token", null);
+
+        assertEquals("TM2612090001", vo.getProposalNo());
+        assertEquals(1, vo.getVersion().getVersionNo());
+    }
+
+    @Test
+    void getByAccessTokenReturnsNotFoundForADraftVersionNumber() {
+        HolidaysTmProposal proposal = proposalOwnedBy(55L);
+        proposal.setAccessToken("correct-token");
+        HolidaysTmProposalVersion draft = sentVersion();
+        draft.setStatus(TmProposalVersionStatus.DRAFT);
+        when(versionMapper.selectOne(any())).thenReturn(draft);
+
+        ServiceException ex = assertThrows(ServiceException.class,
+            () -> service.getByAccessToken("TM2612090001", "correct-token", 2));
+        assertEquals(HttpStatus.NOT_FOUND, ex.getCode());
+    }
+
+    @Test
     void requestChangesRefusesWhenTheVersionIsNotCurrentlySent() {
         proposalOwnedBy(55L);
         HolidaysTmProposalVersion accepted = sentVersion();

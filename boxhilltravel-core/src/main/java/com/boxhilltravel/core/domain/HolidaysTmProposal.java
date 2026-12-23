@@ -27,6 +27,9 @@ public class HolidaysTmProposal extends BaseEntity {
 
     private String proposalNo;
 
+    /** Random token for the public "view without login" link (#240). */
+    private String accessToken;
+
     private Long enquiryId;
 
     private Long customerUserId;

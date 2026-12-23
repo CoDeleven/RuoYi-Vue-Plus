@@ -668,6 +668,7 @@ CREATE TABLE `holidays_review` (
 CREATE TABLE `holidays_tm_proposal` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT 'Primary key',
   `proposal_no` varchar(30) NOT NULL COMMENT 'e.g. TM2612090001',
+  `access_token` varchar(43) NOT NULL COMMENT 'random token for the public view-without-login link (#240)',
   `enquiry_id` bigint NOT NULL COMMENT 'holidays_customer_contact_us.id',
   `customer_user_id` bigint DEFAULT NULL COMMENT 'sys_user.user_id once linked',
   `title` varchar(200) NOT NULL,
@@ -682,6 +683,7 @@ CREATE TABLE `holidays_tm_proposal` (
   `update_time` datetime DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_proposal_no` (`proposal_no`),
+  UNIQUE KEY `uk_tm_proposal_access_token` (`access_token`),
   KEY `idx_tm_proposal_enquiry` (`enquiry_id`),
   KEY `idx_tm_proposal_customer` (`customer_user_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Tailor-made proposal header (#142 Step 2)';

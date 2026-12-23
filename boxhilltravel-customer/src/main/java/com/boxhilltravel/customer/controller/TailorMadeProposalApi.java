@@ -5,6 +5,7 @@ import com.boxhilltravel.customer.domain.bo.RequestProposalChangesBo;
 import com.boxhilltravel.customer.domain.vo.AcceptProposalResultVo;
 import com.boxhilltravel.customer.domain.vo.CustomerProposalVo;
 import com.boxhilltravel.customer.service.ITailorMadeProposalService;
+import cn.dev33.satoken.annotation.SaIgnore;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -19,6 +20,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -50,6 +52,16 @@ public class TailorMadeProposalApi extends BaseController {
     public R<CustomerProposalVo> versionDetail(@NotBlank(message = "Proposal number is required") @PathVariable String proposalNo,
                                                 @NotNull(message = "Version number is required") @PathVariable Integer versionNo) {
         return R.ok(proposalService.getVersionByNo(proposalNo, versionNo));
+    }
+
+    /** Public "view without login" link (#240), put in the proposal email. Accepting still
+     * requires signing in - this only shows the quote. */
+    @SaIgnore
+    @GetMapping("/p/{proposalNo}/{accessToken}")
+    public R<CustomerProposalVo> openLink(@NotBlank(message = "Proposal number is required") @PathVariable String proposalNo,
+                                           @NotBlank(message = "Access token is required") @PathVariable String accessToken,
+                                           @RequestParam(required = false) Integer version) {
+        return R.ok(proposalService.getByAccessToken(proposalNo, accessToken, version));
     }
 
     @RepeatSubmit(interval = 5000, message = "Your acceptance is already being processed. Please wait a moment.")
