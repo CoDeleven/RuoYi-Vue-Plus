@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import com.boxhilltravel.core.domain.HolidaysDeparture;
 import com.boxhilltravel.core.domain.HolidaysOrder;
+import com.boxhilltravel.core.domain.vo.HolidaysDepartureVo;
 import com.boxhilltravel.core.mapper.HolidaysDepartureMapper;
 import com.boxhilltravel.core.mapper.HolidaysOrderMapper;
 import com.boxhilltravel.manager.service.impl.HolidaysDepartureServiceImpl;
@@ -121,6 +122,46 @@ class HolidaysDepartureServiceImplTest {
         ReflectionTestUtils.invokeMethod(service, "computeDurationDays", entity);
 
         assertEquals(5L, entity.getDurationDays(), "Mon-Fri is an inclusive 5-day trip, not whatever the client sent");
+    }
+
+    @Test
+    void seatBreakdownSplitsPaidFromHeldUnpaidTravelers() {
+        HolidaysOrder paid = new HolidaysOrder();
+        paid.setDepartureId(55L);
+        paid.setStatus(1);
+        paid.setTravelerCount(2);
+        HolidaysOrder depositPaid = new HolidaysOrder();
+        depositPaid.setDepartureId(55L);
+        depositPaid.setStatus(6);
+        depositPaid.setTravelerCount(1);
+        HolidaysOrder pending = new HolidaysOrder();
+        pending.setDepartureId(55L);
+        pending.setStatus(0);
+        pending.setTravelerCount(3);
+        HolidaysOrder cancelled = new HolidaysOrder();
+        cancelled.setDepartureId(55L);
+        cancelled.setStatus(4);
+        cancelled.setTravelerCount(99);
+        when(orderMapper.selectList(any())).thenReturn(List.of(paid, depositPaid, pending));
+
+        HolidaysDepartureVo vo = new HolidaysDepartureVo();
+        vo.setId(55L);
+        ReflectionTestUtils.invokeMethod(service, "enrichSeatBreakdown", List.of(vo));
+
+        assertEquals(3L, vo.getPaidTravelerCount(), "PAID (2) and DEPOSIT_PAID (1) both count as paid");
+        assertEquals(3L, vo.getHeldUnpaidTravelerCount());
+    }
+
+    @Test
+    void seatBreakdownIsZeroWhenNoOrdersHoldThisDeparturesSeats() {
+        when(orderMapper.selectList(any())).thenReturn(List.of());
+
+        HolidaysDepartureVo vo = new HolidaysDepartureVo();
+        vo.setId(55L);
+        ReflectionTestUtils.invokeMethod(service, "enrichSeatBreakdown", List.of(vo));
+
+        assertEquals(0L, vo.getPaidTravelerCount());
+        assertEquals(0L, vo.getHeldUnpaidTravelerCount());
     }
 
     private void invokeValidate(HolidaysDeparture entity) {

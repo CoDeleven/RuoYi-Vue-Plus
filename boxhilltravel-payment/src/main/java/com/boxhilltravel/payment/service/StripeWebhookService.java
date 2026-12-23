@@ -1,14 +1,20 @@
 package com.boxhilltravel.payment.service;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.boxhilltravel.core.constant.PaymentType;
 import com.boxhilltravel.core.domain.HolidaysOrder;
 import com.boxhilltravel.core.domain.HolidaysOrderPayment;
 import com.boxhilltravel.core.domain.StripeWebhookEvent;
+import com.boxhilltravel.core.domain.bo.StripeWebhookEventBo;
+import com.boxhilltravel.core.domain.vo.StripeWebhookEventVo;
 import com.boxhilltravel.core.mapper.HolidaysOrderMapper;
 import com.boxhilltravel.core.mapper.HolidaysOrderPaymentMapper;
 import com.boxhilltravel.core.mapper.StripeWebhookEventMapper;
 import com.boxhilltravel.core.service.OrderEventRecorder;
+import org.dromara.common.core.domain.PageResult;
+import org.dromara.common.mybatis.core.page.PageQuery;
 import com.boxhilltravel.payment.config.StripeProperties;
 import com.boxhilltravel.payment.constant.PaymentStatus;
 import com.boxhilltravel.payment.constant.WebhookStatus;
@@ -183,6 +189,37 @@ public class StripeWebhookService {
                 .in(StripeWebhookEvent::getProcessStatus, WebhookStatus.PENDING, WebhookStatus.FAILED, WebhookStatus.PROCESSING)
                 .orderByAsc(StripeWebhookEvent::getProcessedAt).last("limit 50"))
             .stream().map(StripeWebhookEvent::getId).toList();
+    }
+
+    /** The admin webhook inbox screen (#238 B8): lists events, DEAD ones included, so staff can
+     * see what the automatic recovery scan has given up on. */
+    public PageResult<StripeWebhookEventVo> queryPageList(StripeWebhookEventBo bo, PageQuery pageQuery) {
+        StripeWebhookEventBo query = bo == null ? new StripeWebhookEventBo() : bo;
+        LambdaQueryWrapper<StripeWebhookEvent> wrapper = Wrappers.lambdaQuery(StripeWebhookEvent.class)
+            .eq(StringUtils.isNotBlank(query.getProcessStatus()), StripeWebhookEvent::getProcessStatus, query.getProcessStatus())
+            .eq(StringUtils.isNotBlank(query.getEventType()), StripeWebhookEvent::getEventType, query.getEventType())
+            .eq(StringUtils.isNotBlank(query.getEventId()), StripeWebhookEvent::getEventId, query.getEventId())
+            .orderByDesc(StripeWebhookEvent::getReceivedAt);
+        Page<StripeWebhookEventVo> page = eventMapper.selectVoPage(pageQuery.build(), wrapper);
+        return PageResult.build(page.getRecords(), page.getTotal());
+    }
+
+    /** Staff retry for a webhook event the automatic recovery scan has given up on, or one still
+     * mid-failure (#238 B8). Resets attempts so it gets the usual {@link #MAX_WEBHOOK_ATTEMPTS}
+     * fresh tries rather than immediately going DEAD again on its next failure. */
+    public void retry(Long id) {
+        StripeWebhookEvent event = eventMapper.selectById(id);
+        if (event == null) {
+            throw new ServiceException("Webhook event not found");
+        }
+        if (WebhookStatus.SUCCEEDED.equals(event.getProcessStatus())) {
+            throw new ServiceException("This event already succeeded");
+        }
+        eventMapper.update(null, Wrappers.lambdaUpdate(StripeWebhookEvent.class)
+            .set(StripeWebhookEvent::getProcessStatus, WebhookStatus.PENDING)
+            .set(StripeWebhookEvent::getAttempts, 0)
+            .eq(StripeWebhookEvent::getId, id));
+        selfProvider.getObject().processAsync(id);
     }
 
     private Long markPaid(Map<String, Object> object) {

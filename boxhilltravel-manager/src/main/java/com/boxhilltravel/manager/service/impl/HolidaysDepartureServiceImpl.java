@@ -41,6 +41,16 @@ public class HolidaysDepartureServiceImpl implements IHolidaysDepartureService {
      * confirmed, completed (#152 B4). */
     private static final List<Integer> ACTIVE_ORDER_STATUSES = List.of(0, 1, 2, 3);
 
+    /** Order statuses whose seats are held but not yet paid for (#238 review item 17). */
+    private static final int STATUS_PENDING_PAYMENT = 0;
+
+    /** Order statuses whose seats have received money: paid, confirmed, completed or deposit
+     * paid (#238 review item 17). Deposit-paid is listed separately from 0-5 (#136) so it is
+     * included here even though it is not in {@link #ACTIVE_ORDER_STATUSES}. */
+    private static final List<Integer> PAID_SEAT_STATUSES = List.of(1, 2, 3, 6);
+
+    private static final List<Integer> SEAT_HOLDING_STATUSES = List.of(0, 1, 2, 3, 6);
+
     private final HolidaysDepartureMapper holidaysDepartureMapper;
     private final HolidaysOrderMapper holidaysOrderMapper;
 
@@ -64,6 +74,7 @@ public class HolidaysDepartureServiceImpl implements IHolidaysDepartureService {
         vo.setActiveTravelerCount(activeOrders.stream()
             .mapToLong(order -> order.getTravelerCount() == null ? 0L : order.getTravelerCount())
             .sum());
+        enrichSeatBreakdown(List.of(vo));
         return vo;
     }
 
@@ -78,7 +89,37 @@ public class HolidaysDepartureServiceImpl implements IHolidaysDepartureService {
     public PageResult<HolidaysDepartureVo> queryPageList(HolidaysDepartureBo bo, PageQuery pageQuery) {
         LambdaQueryWrapper<HolidaysDeparture> lqw = buildQueryWrapper(bo);
         Page<HolidaysDepartureVo> result = holidaysDepartureMapper.selectVoPage(pageQuery.build(), lqw);
+        enrichSeatBreakdown(result.getRecords());
         return PageResult.build(result.getRecords(), result.getTotal());
+    }
+
+    /** Paid vs held-but-unpaid seats, out of each departure's existing {@code bookedCount}
+     * (#238 review item 17): one grouped query across the given page instead of one query per
+     * row. */
+    private void enrichSeatBreakdown(List<HolidaysDepartureVo> departures) {
+        if (departures.isEmpty()) {
+            return;
+        }
+        List<Long> departureIds = departures.stream().map(HolidaysDepartureVo::getId).toList();
+        List<HolidaysOrder> orders = holidaysOrderMapper.selectList(com.baomidou.mybatisplus.core.toolkit.Wrappers
+            .lambdaQuery(HolidaysOrder.class)
+            .in(HolidaysOrder::getDepartureId, departureIds)
+            .in(HolidaysOrder::getStatus, SEAT_HOLDING_STATUSES));
+        Map<Long, long[]> byDeparture = new java.util.HashMap<>();
+        for (HolidaysOrder order : orders) {
+            long travelers = order.getTravelerCount() == null ? 0L : order.getTravelerCount();
+            long[] counts = byDeparture.computeIfAbsent(order.getDepartureId(), key -> new long[2]);
+            if (PAID_SEAT_STATUSES.contains(order.getStatus())) {
+                counts[0] += travelers;
+            } else if (STATUS_PENDING_PAYMENT == order.getStatus()) {
+                counts[1] += travelers;
+            }
+        }
+        for (HolidaysDepartureVo vo : departures) {
+            long[] counts = byDeparture.getOrDefault(vo.getId(), new long[2]);
+            vo.setPaidTravelerCount(counts[0]);
+            vo.setHeldUnpaidTravelerCount(counts[1]);
+        }
     }
 
     /**
@@ -90,7 +131,9 @@ public class HolidaysDepartureServiceImpl implements IHolidaysDepartureService {
     @Override
     public List<HolidaysDepartureVo> queryList(HolidaysDepartureBo bo) {
         LambdaQueryWrapper<HolidaysDeparture> lqw = buildQueryWrapper(bo);
-        return holidaysDepartureMapper.selectVoList(lqw);
+        List<HolidaysDepartureVo> departures = holidaysDepartureMapper.selectVoList(lqw);
+        enrichSeatBreakdown(departures);
+        return departures;
     }
 
 

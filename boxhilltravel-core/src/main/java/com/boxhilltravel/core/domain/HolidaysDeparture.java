@@ -51,6 +51,11 @@ public class HolidaysDeparture extends BaseEntity {
 
     private Integer status;
 
+    /** Stops new bookings on this departure without touching {@code status} or cancelling it
+     * (#238 B1). Independent of status: a bookable departure can be sales-closed, and reopening
+     * it later needs no other field changed. */
+    private Boolean salesClosed;
+
     private String remark;
 
 }

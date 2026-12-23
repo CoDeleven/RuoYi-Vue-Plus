@@ -26,4 +26,7 @@ public class DepartureItemVo {
 
     private Integer status;
 
+    /** Not taking new bookings even though status is otherwise bookable (#238 B1). */
+    private Boolean salesClosed;
+
 }

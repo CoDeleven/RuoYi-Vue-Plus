@@ -1,10 +1,11 @@
 package com.boxhilltravel.core.mapper;
 
 import com.boxhilltravel.core.domain.StripeWebhookEvent;
-import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import com.boxhilltravel.core.domain.vo.StripeWebhookEventVo;
+import org.dromara.common.mybatis.core.mapper.BaseMapperPlus;
 
 /**
  * Stripe webhook event mapper.
  */
-public interface StripeWebhookEventMapper extends BaseMapper<StripeWebhookEvent> {
+public interface StripeWebhookEventMapper extends BaseMapperPlus<StripeWebhookEvent, StripeWebhookEventVo> {
 }

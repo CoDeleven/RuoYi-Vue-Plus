@@ -130,6 +130,7 @@ CREATE TABLE `holidays_departure` (
   `sale_price` decimal(10,2) NOT NULL COMMENT '售价',
   `discount_rate` decimal(3,2) DEFAULT NULL COMMENT '折扣率',
   `status` tinyint NOT NULL DEFAULT '1' COMMENT '状态 1可预订 2已满 3已结束 4已取消',
+  `sales_closed` tinyint(1) NOT NULL DEFAULT '0' COMMENT 'stops new bookings without changing status (#238 B1)',
   `remark` varchar(500) DEFAULT NULL COMMENT '备注',
   `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,

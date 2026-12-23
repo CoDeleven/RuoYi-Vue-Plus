@@ -105,6 +105,9 @@ public class HolidaysDepartureBo implements Serializable {
     @NotNull(message = "{boxhilltravel.validation.status.required}", groups = { AddGroup.class, EditGroup.class })
     private Long status;
 
+    /** Stops new bookings without changing status (#238 B1). */
+    private Boolean salesClosed;
+
     /**
      * 备注
      */
