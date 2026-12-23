@@ -172,7 +172,6 @@ public class CustomerContactUsManageServiceImpl implements ICustomerContactUsMan
         reply.setSentAt(LocalDateTime.now());
         try {
             MailBuilder.of()
-                .from(replyFrom)
                 .to(contactUs.getEmailAddress())
                 .replyTo(replyFrom)
                 .subject(subject)
