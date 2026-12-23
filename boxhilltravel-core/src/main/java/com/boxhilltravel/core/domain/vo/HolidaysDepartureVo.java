@@ -47,6 +47,8 @@ public class HolidaysDepartureVo implements Serializable {
 
     private Integer status;
 
+    private Boolean salesClosed;
+
     private String remark;
 
     /** Not mapped from the entity; set by the service for GET /{id} only, so the admin can warn
@@ -54,5 +56,13 @@ public class HolidaysDepartureVo implements Serializable {
     private Long activeOrderCount;
 
     private Long activeTravelerCount;
+
+    /** Not mapped from the entity; set by the service on list and detail. Seats from orders that
+     * have received money (PAID, CONFIRMED, COMPLETED, DEPOSIT_PAID) (#238 review item 17). */
+    private Long paidTravelerCount;
+
+    /** Seats held by a booking still awaiting its first payment (PENDING_PAYMENT), out of the
+     * same {@code bookedCount} total, counted separately from {@link #paidTravelerCount}. */
+    private Long heldUnpaidTravelerCount;
 
 }

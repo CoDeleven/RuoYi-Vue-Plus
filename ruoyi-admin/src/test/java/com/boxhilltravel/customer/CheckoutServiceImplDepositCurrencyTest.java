@@ -21,7 +21,10 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
+import org.dromara.common.core.exception.ServiceException;
+
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.when;
 
@@ -114,5 +117,16 @@ class CheckoutServiceImplDepositCurrencyTest {
         CheckoutQuoteVo vo = service.quote(bo());
 
         assertTrue(vo.getDepositEligible(), "a tour-specific override is trusted regardless of currency");
+    }
+
+    @Test
+    void refusesNewBookingsOnASalesClosedDeparture() {
+        when(tourMapper.selectById(1L)).thenReturn(tour("USD", null));
+        HolidaysDeparture departure = departure();
+        departure.setSalesClosed(true);
+        when(departureMapper.selectById(2L)).thenReturn(departure);
+
+        assertThrows(ServiceException.class, () -> service.quote(bo()),
+            "a sales-closed departure must refuse new bookings even though status is still bookable (#238 B1)");
     }
 }

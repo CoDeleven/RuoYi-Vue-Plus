@@ -222,6 +222,7 @@ public class CheckoutServiceImpl implements ICheckoutService {
         vo.setSalePrice(departure.getSalePrice());
         vo.setAvailableCount(departure.getAvailableCount() == null ? null : departure.getAvailableCount().intValue());
         vo.setStatus(departure.getStatus());
+        vo.setSalesClosed(Boolean.TRUE.equals(departure.getSalesClosed()));
         return vo;
     }
 
@@ -238,6 +239,9 @@ public class CheckoutServiceImpl implements ICheckoutService {
         }
         if (!Integer.valueOf(1).equals(departure.getStatus())) {
             throw new ServiceException("Departure is not available");
+        }
+        if (Boolean.TRUE.equals(departure.getSalesClosed())) {
+            throw new ServiceException("This departure is no longer taking new bookings");
         }
         if (departure.getDepartureDate() == null || departure.getDepartureDate().isBefore(LocalDate.now())) {
             throw new ServiceException("This departure date has already passed. Please choose another date.");

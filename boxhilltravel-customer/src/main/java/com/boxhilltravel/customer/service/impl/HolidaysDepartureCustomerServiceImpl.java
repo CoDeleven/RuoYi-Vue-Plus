@@ -57,6 +57,7 @@ public class HolidaysDepartureCustomerServiceImpl implements IHolidaysDepartureC
         vo.setSalePrice(departure.getSalePrice());
         vo.setAvailableCount(departure.getAvailableCount() == null ? null : departure.getAvailableCount().intValue());
         vo.setStatus(departure.getStatus());
+        vo.setSalesClosed(Boolean.TRUE.equals(departure.getSalesClosed()));
         return vo;
     }
 

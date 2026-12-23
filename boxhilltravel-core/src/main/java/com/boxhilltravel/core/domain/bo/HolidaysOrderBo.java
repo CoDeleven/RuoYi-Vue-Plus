@@ -46,6 +46,11 @@ public class HolidaysOrderBo implements Serializable {
     /** STANDARD | TAILOR_MADE; null/blank means no filter (#142). */
     private String orderType;
 
+    /** Filters by the order's structured contact details (#238 B11). */
+    private String contactPreferredMethod;
+
+    private String contactMessagingApp;
+
     private Map<String, Object> params = new HashMap<>();
 
 }

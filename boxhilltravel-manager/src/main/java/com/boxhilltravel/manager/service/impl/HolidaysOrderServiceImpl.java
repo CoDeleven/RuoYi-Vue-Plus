@@ -1211,7 +1211,10 @@ public class HolidaysOrderServiceImpl implements IHolidaysOrderService {
             // #134: departure-date range, inclusive.
             .ge(query.getFromDepartureDate() != null, HolidaysOrder::getDepartureDate, query.getFromDepartureDate())
             .le(query.getToDepartureDate() != null, HolidaysOrder::getDepartureDate, query.getToDepartureDate())
-            .eq(StringUtils.isNotBlank(query.getOrderType()), HolidaysOrder::getOrderType, query.getOrderType());
+            .eq(StringUtils.isNotBlank(query.getOrderType()), HolidaysOrder::getOrderType, query.getOrderType())
+            // #238 B11: structured contact detail filters.
+            .eq(StringUtils.isNotBlank(query.getContactPreferredMethod()), HolidaysOrder::getContactPreferredMethod, query.getContactPreferredMethod())
+            .eq(StringUtils.isNotBlank(query.getContactMessagingApp()), HolidaysOrder::getContactMessagingApp, query.getContactMessagingApp());
         // #136: "balance due soon" = due within the configured window (inclusive); "overdue" =
         // due date already passed. Neither matches a FULL-plan order, which has no due date.
         if (BALANCE_FILTER_OVERDUE.equals(query.getBalanceFilter())) {
