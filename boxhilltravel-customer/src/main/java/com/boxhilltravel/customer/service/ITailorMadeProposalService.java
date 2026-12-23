@@ -20,6 +20,10 @@ public interface ITailorMadeProposalService {
 
     CustomerProposalVo getVersionByNo(String proposalNo, Integer versionNo);
 
+    /** The public "view without login" link (#240): looked up by proposal number + access token
+     * instead of the logged-in customer's ownership. */
+    CustomerProposalVo getByAccessToken(String proposalNo, String accessToken, Integer versionNo);
+
     AcceptProposalResultVo accept(String proposalNo, AcceptProposalBo bo, String clientIp);
 
     void requestChanges(String proposalNo, RequestProposalChangesBo bo);

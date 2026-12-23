@@ -100,6 +100,34 @@ public class TailorMadeProposalServiceImpl implements ITailorMadeProposalService
     }
 
     @Override
+    public CustomerProposalVo getByAccessToken(String proposalNo, String accessToken, Integer versionNo) {
+        HolidaysTmProposal proposal = proposalMapper.selectOne(Wrappers.lambdaQuery(HolidaysTmProposal.class)
+            .eq(HolidaysTmProposal::getProposalNo, proposalNo));
+        // Same "not found" message whether the proposal number doesn't exist or the token is
+        // wrong/expired - never confirm to a caller that a given proposal number is real.
+        if (proposal == null || !proposal.getAccessToken().equals(accessToken)) {
+            throw new ServiceException("Proposal not found", HttpStatus.NOT_FOUND);
+        }
+        HolidaysTmProposalVersion version;
+        if (versionNo != null) {
+            version = versionMapper.selectOne(Wrappers.lambdaQuery(HolidaysTmProposalVersion.class)
+                .eq(HolidaysTmProposalVersion::getProposalId, proposal.getId())
+                .eq(HolidaysTmProposalVersion::getVersionNo, versionNo));
+            if (version == null || TmProposalVersionStatus.DRAFT.equals(version.getStatus())) {
+                throw new ServiceException("Proposal version not found", HttpStatus.NOT_FOUND);
+            }
+        } else {
+            Long versionId = proposal.getAcceptedVersionId() != null ? proposal.getAcceptedVersionId() : proposal.getCurrentVersionId();
+            if (versionId == null) {
+                throw new ServiceException("Proposal not found", HttpStatus.NOT_FOUND);
+            }
+            version = versionMapper.selectById(versionId);
+        }
+        markViewed(version);
+        return toVo(proposal, version);
+    }
+
+    @Override
     public CustomerProposalVo getVersionByNo(String proposalNo, Integer versionNo) {
         HolidaysTmProposal proposal = requireOwnedProposal(proposalNo);
         HolidaysTmProposalVersion version = versionMapper.selectOne(Wrappers.lambdaQuery(HolidaysTmProposalVersion.class)

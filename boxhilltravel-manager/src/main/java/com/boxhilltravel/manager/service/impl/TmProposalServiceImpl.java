@@ -101,6 +101,7 @@ public class TmProposalServiceImpl implements ITmProposalService {
         proposal.setCustomerUserId(enquiry.getCustomerUserId());
         proposal.setTitle(StringUtils.trim(bo.getTitle()));
         proposal.setStatus(TmProposalStatus.DRAFT);
+        proposal.setAccessToken(ProposalNoGenerator.generateAccessToken());
         ProposalNoGenerator.insertWithUniqueNo(proposalMapper, proposal);
 
         HolidaysTmProposalVersion version = new HolidaysTmProposalVersion();
@@ -521,7 +522,9 @@ public class TmProposalServiceImpl implements ITmProposalService {
             return;
         }
         try {
-            String link = StringUtils.appendIfMissing(notifyProperties.getSiteUrl(), "/") + "account/trips/" + proposal.getProposalNo();
+            String siteBase = StringUtils.appendIfMissing(notifyProperties.getSiteUrl(), "/");
+            String openLink = siteBase + "tailor-made/proposal/" + proposal.getProposalNo() + "/" + proposal.getAccessToken();
+            String signedInLink = siteBase + "account/trips/" + proposal.getProposalNo();
             boolean hasAccount = enquiry.getCustomerUserId() != null || proposal.getCustomerUserId() != null;
             StringBuilder html = new StringBuilder();
             html.append("<p>Hi ").append(HtmlUtils.htmlEscape(StringUtils.defaultIfBlank(enquiry.getFullName(), "there"))).append(",</p>");
@@ -531,11 +534,10 @@ public class TmProposalServiceImpl implements ITmProposalService {
             }
             html.append("<p>Total: <strong>").append(version.getTotalPrice()).append(' ').append(HtmlUtils.htmlEscape(version.getCurrency())).append("</strong>.</p>");
             html.append("<p>This proposal is valid until <strong>").append(version.getValidUntil()).append("</strong>.</p>");
-            if (hasAccount) {
-                html.append("<p><a href=\"").append(link).append("\">View your proposal</a></p>");
-            } else {
-                html.append("<p>To view and accept it, please <a href=\"").append(StringUtils.appendIfMissing(notifyProperties.getSiteUrl(), "/"))
-                    .append("register?email=").append(enquiry.getEmailAddress()).append("\">create a free account</a> with this email address, then visit <a href=\"").append(link).append("\">your trip page</a>.</p>");
+            html.append("<p><a href=\"").append(openLink).append("\">View your proposal</a> - no sign-in needed. Sign in only when you're ready to accept.</p>");
+            if (!hasAccount) {
+                html.append("<p>Ready to book? <a href=\"").append(siteBase).append("register?email=").append(enquiry.getEmailAddress())
+                    .append("\">create a free account</a> with this email address, then visit <a href=\"").append(signedInLink).append("\">your trip page</a> to accept.</p>");
             }
             html.append("<p>Best regards,<br>BoxHillTravel Team</p>");
             MailBuilder.of()
