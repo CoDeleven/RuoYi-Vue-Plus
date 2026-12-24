@@ -202,7 +202,9 @@ mail:
   # 是否需要用户名密码验证
   auth: true
   # 发送方，遵循RFC-822标准
-  from: no-reply@boxhilltravel.com
+  # Requires Aliyun Enterprise Mail to grant the authenticated account (MAIL_USERNAME, below)
+  # "send as" permission for this address - otherwise every system email will be rejected.
+  from: info@boxhilltravel.com
   # 用户名（注意：如果使用foxmail邮箱，此处user为qq号）
   user: ${MAIL_USERNAME}
   # 密码（注意，某些邮箱需要为SMTP服务单独设置密码，详情查看相关帮助）
